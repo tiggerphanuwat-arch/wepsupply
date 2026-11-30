@@ -717,7 +717,7 @@ function heldHome(){
   return '<div class="sec" style="max-width:520px;margin:0 auto 14px"><div class="sec-h" style="border-top-color:var(--warn)"><div><h2>พักไว้ · โอนอีก 3–5 วัน</h2><div class="sub">'+gs.length+' ราย</div></div><div class="tot num">'+money(paySum(all))+'</div></div>'+
     gs.map(x=>{const chk=x.rs.find(needsCheck),r=x.rs.slice().sort((a,b)=>dueStart(a).localeCompare(dueStart(b)))[0],late=today()>dueEnd(r),due=today()>=dueStart(r);
       const pill=late?'<span class="pill bad">เลยกำหนด</span>':due?'<span class="pill bad">ถึงกำหนดโอนแล้ว</span>':'<span class="pill warn">อีก '+days(dueStart(r))+' วัน</span>';
-      return '<div class="req click" data-act="'+(chk?'pay" data-staff="'+chk.staff+'" data-id="'+chk.id+'"':'payq" data-key="'+esc(x.key)+'" data-hold="1"')+'><div class="nm">'+esc(x.name)+(chk?' <span class="tag">รอตรวจ</span>':'')+'</div><div class="amtv num">'+money(x.sum)+'</div><div class="meta">โอน '+esc(dueText(r))+(x.rs.length>1?' · '+x.rs.length+' บิล':'')+'</div>'+pill+'</div>'}).join("")+'</div>'}
+      return '<div class="req click" data-act="'+(chk?'pay" data-staff="'+chk.staff+'" data-id="'+chk.id+'"':'payq" data-key="'+esc(x.key)+'" data-hold="1"')+'><div class="nm">'+esc(x.name)+(chk?' <span class="tag">รอตรวจ</span>':'')+'</div><div class="amtv num">'+money(x.sum)+'</div><div class="meta">โอน '+esc(dueText(r))+(x.rs.length>1?' · '+x.rs.length+' บิล':'')+(x.rs.some(z=>z.note)?'<br>หมายเหตุ: '+x.rs.map(z=>z.note).filter(Boolean).map(esc).join(", "):'')+'</div>'+pill+'</div>'}).join("")+'</div>'}
 function ownerHome(c,w,h){
   const n=draftCount(today()),cur=(c||n)?2:w?3:1;
   const act2=c?"checkq":n?"myreview":"nostep";
@@ -1045,7 +1045,7 @@ function bulkDraw(){
   const ent=S.role==="owner"&&BK.date===S.date?((S.day&&S.day.entries)||{})[d.id]:null;
   const had=(already.length?'ส่งแล้ววันนี้ '+money(paySum(already)):'')+(ent&&!ent.deleted&&ent.amount!=null?(already.length?' · ':'')+'มีในหน้ารายวัน '+money(ent.amount):'');
   const many=rec.bills.length>1,hasT=rec.bills.some(b=>b.p==="transfer");
-  const bill=(b,i)=>'<div class="fld">'+(many?'<label for="bk-a'+i+'">บิล '+(i+1)+'</label>':'')+'<input class="inp bigamt num" id="bk-a'+i+'" data-i="'+i+'" inputmode="decimal" enterkeyhint="next" placeholder="ใส่ยอด" aria-label="ยอดบิล '+(i+1)+'" value="'+esc(b.a)+'"><div class="paypick p3">'+bkWays.map(([v,l])=>'<button type="button" data-way="'+v+'" data-i="'+i+'" aria-pressed="'+(b.p===v)+'">'+l+'</button>').join("")+'</div>'+(BK.g==="market"&&b.p==="cash"&&(BK.more||b.till)?'<button type="button" class="chkrow" data-till="'+i+'" aria-pressed="'+!!b.till+'"><i>✓</i><span>'+TILL_L+'</span></button>':'')+'</div>';
+  const bill=(b,i)=>'<div class="fld">'+(many?'<label for="bk-a'+i+'">บิล '+(i+1)+'</label>':'')+'<input class="inp bigamt num" id="bk-a'+i+'" data-i="'+i+'" inputmode="decimal" enterkeyhint="next" placeholder="ใส่ยอด" aria-label="ยอดบิล '+(i+1)+'" value="'+esc(b.a)+'"><div class="paypick p3">'+bkWays.map(([v,l])=>'<button type="button" data-way="'+v+'" data-i="'+i+'" aria-pressed="'+(b.p===v)+'">'+l+'</button>').join("")+'</div>'+(BK.g==="market"&&b.p==="cash"&&(BK.more||b.till)?'<button type="button" class="chkrow" data-till="'+i+'" aria-pressed="'+!!b.till+'"><i>✓</i><span>'+TILL_L+'</span></button>':'')+'<input class="inp" id="bk-n'+i+'" data-n="'+i+'" placeholder="หมายเหตุ (ถ้ามี)" aria-label="หมายเหตุบิล '+(i+1)+'" value="'+esc(b.n||"")+'" enterkeyhint="next" autocomplete="off"></div>';
   pop('<div class="lnkrow" style="align-items:center"><span class="popsub" style="margin:0">ขั้น 1 จาก '+bkSteps()+' · คนที่ '+(BK.i+1)+' / '+L.length+(BK.date!==today()?' · '+esc(thDs(BK.date)):'')+'</span><button type="button" class="lnk" id="x">หน้าแรก</button></div><div style="'+BIG+'">'+esc(d.name)+'</div>'+(had?'<div class="banner warn" style="margin:0">'+had+' · ระวังกรอกซ้ำ</div>':'')+
     rec.bills.map(bill).join("")+(many?'<div style="display:flex;justify-content:space-between;font-weight:700;font-size:20px"><span>รวม</span><span class="num" id="bk-sum">'+money(bkSum(d.id))+'</span></div>':'')+
     (hasT&&rec.hold&&!BK.more?'<div class="popsub" style="margin:0;text-align:center">รายนี้จะโอนอีก 3–5 วัน</div>':'')+
@@ -1058,6 +1058,9 @@ function bulkDraw(){
     inputs.forEach(inp=>{
       inp.addEventListener("input",()=>{rec.bills[+inp.dataset.i].a=inp.value;const t=p.querySelector("#bk-sum");if(t)t.textContent=money(bkSum(d.id));bkSave()});
       inp.addEventListener("keydown",e=>{if(e.key!=="Enter")return;e.preventDefault();if(e.repeat||Date.now()<enterAfter)return;guard(250);const nx=inputs[+inp.dataset.i+1];if(nx)nx.focus();else bkGo(BK.i+1)})});
+    p.querySelectorAll("input[data-n]").forEach(inp=>{
+      inp.addEventListener("input",()=>{rec.bills[+inp.dataset.n].n=inp.value;bkSave()});
+      inp.addEventListener("keydown",e=>{if(e.key!=="Enter"||e.isComposing)return;e.preventDefault();if(e.repeat||Date.now()<enterAfter)return;guard(250);const nx=inputs[+inp.dataset.n+1];if(nx)nx.focus();else bkGo(BK.i+1)})});
     const again=()=>{bkSave();bulkDraw()};
     p.querySelectorAll("[data-way]").forEach(b=>b.addEventListener("click",()=>{const x=rec.bills[+b.dataset.i];x.p=b.dataset.way;if(x.p!=="cash")x.till=false;again()}));
     p.querySelectorAll("[data-till]").forEach(b=>b.addEventListener("click",()=>{const x=rec.bills[+b.dataset.till];x.till=!x.till;again()}));
@@ -1084,7 +1087,7 @@ function rvDraw(){
   const x=it[BK.ri];
   pop('<div class="lnkrow" style="align-items:center"><span class="popsub" style="margin:0">ขั้น 2 จาก '+bkSteps()+' · ตรวจ '+(BK.ri+1)+' / '+it.length+(BK.sent?' · ผ่านแล้ว '+BK.sent:'')+'</span><button type="button" class="lnk" id="x">หน้าแรก</button></div>'+
     '<button type="button" class="btn block" id="rv-list">☰ เลือกรายชื่อ</button><div class="popsub" style="margin:0;text-align:center">'+esc(GROUPS[x.g].t)+' · '+esc(thD(BK.date))+'</div><div style="'+BIG+'">'+esc(x.d.name)+'</div><div style="'+BIG+'">฿'+money(x.sum)+'</div>'+
-    '<div class="info">'+x.bills.map((b,i)=>'<div class="it" style="grid-template-columns:minmax(0,1fr) auto"><div class="v">บิล '+(i+1)+' · '+wayText(b)+(b.p==="transfer"&&x.hold?' · โอนอีก 3–5 วัน':'')+'</div><div class="v num" style="grid-column:2;font-size:21px">'+money(num(b.a))+'</div></div>').join("")+'</div>'+
+    '<div class="info">'+x.bills.map((b,i)=>'<div class="it" style="grid-template-columns:minmax(0,1fr) auto"><div class="v">บิล '+(i+1)+' · '+wayText(b)+(b.p==="transfer"&&x.hold?' · โอนอีก 3–5 วัน':'')+'</div><div class="v num" style="grid-column:2;font-size:21px">'+money(num(b.a))+'</div>'+((b.n||"").trim()?'<div class="k" style="grid-column:1/-1;font-size:15px;color:var(--ink)">หมายเหตุ: '+esc(b.n.trim())+'</div>':'')+'</div>').join("")+'</div>'+
     '<button type="button" class="btn primary block sendbtn" id="bk-ok">'+(S.role==="owner"?"ถูกต้อง บันทึก → คนถัดไป":"ถูกต้อง ส่ง → คนถัดไป")+'</button><div class="lnkrow"><button type="button" class="lnk" id="rv-skip">ข้ามไว้ก่อน</button><button type="button" class="lnk" id="rv-fix">ไม่ถูก แก้ไข</button></div>',p=>{
     p.scrollTop=0;
     p.querySelector("#x").addEventListener("click",bkHome);
@@ -1096,7 +1099,7 @@ async function bulkSend(x){
   if(BK.sending)return;BK.sending=true;const date=BK.date,run=BK,sp=x.bills.length>1?uid():null;let n=0,t0=Date.now();
   try{
     for(const b of x.bills.slice()){
-      const body=reqBody(b.p,Object.assign({group:x.g,date,supId:x.d.id,name:x.d.name,amount:num(b.a),note:"",createdAt:t0+(n++)},sp?{sp}:{},x.g==="market"&&b.p==="cash"?{till:!!b.till}:{}));
+      const body=reqBody(b.p,Object.assign({group:x.g,date,supId:x.d.id,name:x.d.name,amount:num(b.a),note:(b.n||"").trim(),createdAt:t0+(n++)},sp?{sp}:{},x.g==="market"&&b.p==="cash"?{till:!!b.till}:{}));
       if(b.p==="done")delete body.selfPaid;if(b.p==="done"&&S.role==="staff")body.selfPaid=true;
       if(b.p==="transfer"&&S.role==="owner")body.hold=!!x.hold;else if(b.p==="transfer"&&x.hold)body.hold=true;
       await store.sendReq(body);
@@ -1179,7 +1182,7 @@ function pqDraw(plain){
   const qr=svg?Qp.html:'<div class="banner warn" style="margin:0">ยังไม่มี QR หรือพร้อมเพย์ของรายชื่อนี้</div>';
   const acc=d.account?'<div class="info"><div class="it"><div class="k">'+esc(d.bank||"เลขบัญชี")+(d.holder?' · '+esc(d.holder):'')+'</div><div class="v num" style="font-size:20px">'+esc(d.account)+'</div><button class="cp" data-copy="'+esc(d.account.replace(/\D/g,"")||d.account)+'">คัดลอก</button></div></div>':'';
   pop('<div class="lnkrow" style="align-items:center"><span class="popsub" style="margin:0">ขั้น 3 จาก 3 · คนที่ '+(PQ.i+1)+' / '+PQ.keys.length+'</span><button type="button" class="lnk" id="x">หน้าแรก</button></div><button type="button" class="btn block" id="pq-list">☰ เลือกรายชื่อ (โอนใครก่อนก็ได้)</button><div style="'+BIG+'">'+esc(r0.name)+'</div><div style="'+BIG+'">฿'+money(sum)+'</div>'+qr+(svg&&DL?'<button class="btn" id="saveqr">บันทึกรูป QR</button>':'')+acc+
-    (rs.length>1?'<div style="text-align:center;font-size:15px">รวม '+rs.length+' บิล: '+rs.map(r=>money(r.amount)).join(" + ")+'</div>':(r0.note?'<div style="text-align:center;font-size:15px">'+esc(r0.note)+'</div>':''))+
+    (rs.length>1?'<div style="text-align:center;font-size:15px">รวม '+rs.length+' บิล: '+rs.map(r=>money(r.amount)+(r.note?' ('+esc(r.note)+')':'')).join(" + ")+'</div>':(r0.note?'<div style="text-align:center;font-size:15px">หมายเหตุ: '+esc(r0.note)+'</div>':''))+
     '<button class="btn primary block sendbtn" id="done">โอนแล้ว คนถัดไป</button><div class="lnkrow"><button type="button" class="lnk" id="skip">ข้าม</button><button type="button" class="lnk" id="editb">แก้ / ยกเลิก</button></div>'+
     '<div class="info" id="pq-bills" hidden>'+rs.map((r,i)=>'<div class="it" style="grid-template-columns:minmax(0,1fr) auto"><div class="k">บิล '+(i+1)+' · '+esc(who(r.staff))+' · '+esc(thDs(r.date))+' '+hm(r.createdAt)+(r.note?' · '+esc(r.note):'')+'</div><div class="v num">'+money(r.amount)+'</div><button class="cp" data-one="'+r.staff+'|'+r.id+'">แก้ / ยกเลิก</button></div>').join("")+'</div>',p=>{
     p.querySelectorAll("[data-plainqr]").forEach(b=>b.addEventListener("click",()=>pqDraw(!plain)));
