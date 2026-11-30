@@ -25,15 +25,26 @@ input{font-size:34px;font-weight:700;text-align:center;height:72px;width:100%;bo
 .way{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 .way button[aria-pressed="true"]{border:3px solid #CA9A04;background:#FFF1B3;font-weight:700}
 .li{display:flex;justify-content:space-between;align-items:center;text-align:left;width:100%;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:12px 2px;font-size:21px}
+.who{max-width:420px;margin:0 auto 10px;display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.who button[aria-pressed="true"]{border:3px solid #CA9A04;background:#FACC15;font-weight:700}
 .qr{height:180px;background:#FFF5CC;border-radius:12px;display:flex;align-items:center;justify-content:center}
 </style>
 <div class="tag">หน้าตัวอย่าง ใช้ข้อมูลสมมติ ไม่บันทึกอะไร ไม่ใช่ระบบจริง</div>
+<nav class="who" aria-label="เลือกดูหน้าของใคร"><button id="r-staff">หน้าพนักงาน</button><button id="r-owner">หน้าเจ้าของร้าน</button></nav>
 <main id="d"></main>
 <script>
 (function(){
+var role="staff",sent=false;
 var names=["เจ๊ตัวอย่าง","ลุงทดลอง","ร้าน J R","ปลาสมมติ","น้ำแข็งลองกด"],B,i,view,queue,pi,checked,more;
 var box=document.getElementById("d");
-function reset(){B=names.map(function(){return[{a:"",p:"โอน"}]});i=0;queue=[];pi=0;checked=false;more=false;view="home";draw()}
+function cleanNum(v){v=v.replace(/[๐-๙]/g,function(c){return String("๐๑๒๓๔๕๖๗๘๙".indexOf(c))}).replace(/[^0-9.,]/g,"");var d=v.indexOf(".");return d<0?v:v.slice(0,d+1)+v.slice(d+1).replace(/\./g,"")}
+document.addEventListener("keydown",function(e){var t=e.target;if(!t||t.tagName!=="INPUT"||e.ctrlKey||e.metaKey||e.altKey)return;
+  var m=/^(?:Digit|Numpad)([0-9])$/.exec(e.code||""),ch=m?m[1]:(e.code==="Period"||e.code==="NumpadDecimal")?".":null;
+  if(ch===null||e.key===ch)return;e.preventDefault();document.execCommand("insertText",false,ch)},true);
+document.getElementById("r-staff").onclick=function(){setRole("staff")};
+document.getElementById("r-owner").onclick=function(){setRole("owner")};
+function reset(){B=names.map(function(){return[{a:"",p:"โอน"}]});i=0;queue=[];pi=0;checked=false;sent=false;more=false;view="home";draw()}
+function setRole(r){role=r;view="home";more=false;draw()}
 function f(n){return Number(n).toLocaleString("th-TH",{minimumFractionDigits:2,maximumFractionDigits:2})}
 function val(b){var v=parseFloat(String(b.a).replace(/,/g,""));return v>0?v:0}
 function sum(k,w){return B[k].reduce(function(s,b){return s+((!w||b.p===w)?val(b):0)},0)}
@@ -44,24 +55,30 @@ function go(v){view=v;draw()}
 function next(){more=false;if(i<names.length-1){i++;draw()}else go(filled().length?"check":"home")}
 function step(n,t,s,a,id){return '<button class="st'+(a?" on":"")+'" id="'+id+'"><span class="n">'+n+'</span><span><b style="display:block">'+t+'</b><span class="m">'+s+'</span></span></button>'}
 function draw(){
+["staff","owner"].forEach(function(r){document.getElementById("r-"+r).setAttribute("aria-pressed",String(r===role))});
+var steps=role==="staff"?2:3;
+if(view==="home"&&role==="staff"){var n=filled().length,done=sent||checked,at=done?0:(n?2:1);
+h('<div class="m">พนักงานทำแค่ 2 ขั้น</div>'+step(1,"กรอกยอด",done?"ส่งแล้ว":(n?"กรอกแล้ว "+n+" ราย":"เริ่มตรงนี้"),at===1,"s1")+step(2,"ตรวจแล้วส่ง",done?"ส่งให้เจ้าของแล้ว":(n?"รอตรวจ "+n+" ราย":"ยังไม่มียอด"),at===2,"s2")+
+(at?'<button class="go" id="main">'+(at===1?"เริ่มกรอกยอด":"ตรวจยอด "+n+" ราย")+'</button>':'<div class="big">'+(checked?"เจ้าของตรวจแล้ว":"ส่งแล้ว")+'</div><button class="go" id="main">ลองดูหน้าเจ้าของร้าน</button>')+'<button class="link" id="re">เริ่มลองใหม่</button>');
+on("s1",function(){if(!done)go("fill")});on("s2",function(){if(n&&!done)go("check")});on("main",function(){if(at)go(at===1?"fill":"check");else setRole("owner")});on("re",reset);return}
 if(view==="home"){var c=filled().length,w=queue.length-pi,cur=checked?(w>0?3:0):(c?2:1);
-h(step(1,"กรอกยอด",c?"กรอกแล้ว "+c+" ราย":"เริ่มตรงนี้",cur===1,"s1")+step(2,"ตรวจยอด",checked?"ตรวจแล้ว":(c?"รอตรวจ "+c+" ราย":"ยังไม่มียอด"),cur===2,"s2")+step(3,"โอนเงิน",checked?(w>0?"รอโอน "+w+" ราย":"โอนครบแล้ว"):"ต้องตรวจก่อน",cur===3,"s3")+
+h('<div class="m">เจ้าของร้านทำ 3 ขั้น</div>'+step(1,"กรอกยอด",sent?"พนักงานส่งมาแล้ว":(c?"กรอกแล้ว "+c+" ราย":"เริ่มตรงนี้"),cur===1,"s1")+step(2,"ตรวจยอด",checked?"ตรวจแล้ว":(c?(sent?"พนักงานส่งมา ":"รอตรวจ ")+c+" ราย":"ยังไม่มียอด"),cur===2,"s2")+step(3,"โอนเงิน",checked?(w>0?"รอโอน "+w+" ราย":"โอนครบแล้ว"):"ต้องตรวจก่อน",cur===3,"s3")+
 (cur?'<button class="go" id="main">'+(cur===1?"เริ่มกรอกยอด":cur===2?"ตรวจยอด "+c+" ราย":"เริ่มโอน "+w+" ราย")+'</button>':'<div class="big">เสร็จครบแล้ว</div>')+'<button class="link" id="re">เริ่มลองใหม่</button>');
 on("s1",function(){if(!checked)go("fill")});on("s2",function(){if(filled().length&&!checked)go("check")});on("s3",function(){if(checked&&queue.length>pi)go("pay")});
 on("main",function(){go(cur===1?"fill":cur===2?"check":"pay")});on("re",reset);return}
 if(view==="fill"){
-h('<div class="row"><span class="m">ขั้น 1 จาก 3 · คนที่ '+(i+1)+' / '+names.length+'</span><button class="link" id="home">หน้าแรก</button></div><div class="big">'+names[i]+'</div>'+
+h('<div class="row"><span class="m">ขั้น 1 จาก '+steps+' · คนที่ '+(i+1)+' / '+names.length+'</span><button class="link" id="home">หน้าแรก</button></div><div class="big">'+names[i]+'</div>'+
 B[i].map(function(b,j){return '<input id="a'+j+'" inputmode="decimal" enterkeyhint="next" placeholder="ใส่ยอด" aria-label="บิล '+(j+1)+'" value="'+b.a.replace(/[^0-9.,]/g,"")+'"><div class="way">'+["โอน","โอนแล้ว","เงินสด"].map(function(p){return '<button data-j="'+j+'" data-p="'+p+'" aria-pressed="'+(b.p===p)+'">'+p+'</button>'}).join("")+'</div>'}).join("")+
 (B[i].length>1?'<div class="row"><span>รวม</span><b id="tt">'+f(sum(i))+'</b></div>':'')+
 '<button class="go" id="nx">ถัดไป</button><div class="m" style="text-align:center">ไม่มียอด กดถัดไปได้เลย</div><div class="row"><button class="link" id="bk" '+(i?'':'style="visibility:hidden"')+'>ย้อนกลับ</button><button class="link" id="mo">ตัวเลือกเพิ่ม</button></div>'+(more?'<button id="ad">+ เพิ่มอีกบิล</button>':'')+'<button class="link" id="rv">กรอกครบแล้ว ไปตรวจยอด</button>');
-B[i].forEach(function(b,j){var e=document.getElementById("a"+j);e.oninput=function(){b.a=e.value;var t=document.getElementById("tt");if(t)t.textContent=f(sum(i))};e.onkeydown=function(k){if(k.key==="Enter"&&!k.repeat){k.preventDefault();var n=document.getElementById("a"+(j+1));if(n)n.focus();else next()}}});
+B[i].forEach(function(b,j){var e=document.getElementById("a"+j);e.oninput=function(){var c=cleanNum(e.value);if(c!==e.value)e.value=c;b.a=c;var t=document.getElementById("tt");if(t)t.textContent=f(sum(i))};e.onkeydown=function(k){if(k.key==="Enter"&&!k.repeat){k.preventDefault();var n=document.getElementById("a"+(j+1));if(n)n.focus();else next()}}});
 box.querySelectorAll("[data-p]").forEach(function(x){x.onclick=function(){B[i][+x.dataset.j].p=x.dataset.p;draw()}});
 on("nx",next);on("bk",function(){if(i){i--;draw()}});on("mo",function(){more=!more;draw()});on("ad",function(){B[i].push({a:"",p:"โอน"});more=false;draw()});on("rv",function(){if(filled().length)go("check")});on("home",function(){go("home")});
 document.getElementById("a0").focus({preventScroll:true});return}
 if(view==="check"){var L=filled();
-h('<div class="m">ขั้น 2 จาก 3 · ชื่อและยอดตรงไหม</div>'+L.map(function(k){return '<button class="li" data-k="'+k+'"><span>'+names[k]+'<span class="m" style="display:block">'+B[k].filter(val).map(function(b){return b.p+" "+f(val(b))}).join(" + ")+'</span></span><b>'+f(sum(k))+'</b></button>'}).join("")+'<div class="m">แตะชื่อที่ผิดเพื่อแก้</div><button class="go" id="ok">ตรงแล้ว ไปโอนเงิน</button><button class="link" id="back">กลับไปกรอก</button>');
+h('<div class="m">ขั้น 2 จาก '+steps+' · ชื่อและยอดตรงไหม</div>'+L.map(function(k){return '<button class="li" data-k="'+k+'"><span>'+names[k]+'<span class="m" style="display:block">'+B[k].filter(val).map(function(b){return b.p+" "+f(val(b))}).join(" + ")+'</span></span><b>'+f(sum(k))+'</b></button>'}).join("")+'<div class="m">แตะชื่อที่ผิดเพื่อแก้</div><button class="go" id="ok">'+(role==="staff"?"ตรงแล้ว ส่งให้เจ้าของ":"ตรงแล้ว ไปโอนเงิน")+'</button><button class="link" id="back">กลับไปกรอก</button>');
 box.querySelectorAll("[data-k]").forEach(function(x){x.onclick=function(){i=+x.dataset.k;go("fill")}});
-on("ok",function(){checked=true;queue=L.filter(function(k){return sum(k,"โอน")>0});pi=0;go("home")});on("back",function(){go("fill")});return}
+on("ok",function(){if(role==="staff"){sent=true;go("home");return}checked=true;queue=L.filter(function(k){return sum(k,"โอน")>0});pi=0;go("home")});on("back",function(){go("fill")});return}
 var k=queue[pi];
 h('<div class="row"><span class="m">ขั้น 3 จาก 3 · คนที่ '+(pi+1)+' / '+queue.length+'</span><button class="link" id="home">หน้าแรก</button></div><div class="big">'+names[k]+'</div><div class="big">'+f(sum(k,"โอน"))+'</div><div class="qr m">ตรงนี้คือ QR (ตัวอย่าง)</div><button class="go" id="pd">โอนแล้ว คนถัดไป</button><button class="link" id="sk">ข้าม</button>');
 on("pd",function(){pi++;if(pi>=queue.length)go("home");else draw()});on("sk",function(){queue.push(queue.splice(pi,1)[0]);draw()});on("home",function(){go("home")})}
