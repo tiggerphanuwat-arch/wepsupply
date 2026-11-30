@@ -397,6 +397,19 @@ function ppTarget(id){const d=String(id||"").replace(/\D/g,"");
 function ppPayload(id,amount){const t=ppTarget(id);if(!t)return null;
   const s=tlv("00","01")+tlv("01",amount?"12":"11")+tlv("29",tlv("00","A000000677010111")+t)+tlv("53","764")+(amount?tlv("54",Number(amount).toFixed(2)):"")+tlv("58","TH")+"6304";
   return s+crc16(s)}
+/* QR ที่ร้านค้าให้มา (เก็บเป็นข้อความที่อ่านจากรูป): ใส่ยอดลงไปแล้วคำนวณรหัสตรวจสอบใหม่ ส่วนผู้รับคงเดิมทุกตัวอักษร */
+function qrParts(p){const out=[];let i=0;while(i+4<=p.length){const n=+p.slice(i+2,i+4);if(!Number.isInteger(n)||i+4+n>p.length)return null;out.push([p.slice(i,i+2),p.slice(i+4,i+4+n)]);i+=4+n}return i===p.length?out:null}
+const qrValid=p=>!!p&&p.length>12&&!!qrParts(p)&&crc16(p.slice(0,-4))===p.slice(-4).toUpperCase();
+function qrWithAmount(p,amount){if(!qrValid(p)||!(amount>0))return null;
+  const f=qrParts(p).filter(x=>x[0]!=="54"&&x[0]!=="63").map(x=>x[0]==="01"?["01","12"]:x);
+  let at=f.findIndex(x=>+x[0]>54);if(at<0)at=f.length;f.splice(at,0,["54",Number(amount).toFixed(2)]);
+  const body=f.map(x=>tlv(x[0],x[1])).join("")+"6304";return body+crc16(body)}
+/* เลือก QR: ของร้านค้าที่บันทึกไว้ก่อน ถ้าไม่มีจึงสร้างจากเลขพร้อมเพย์ · plain = QR เดิมที่ไม่ใส่ยอด */
+function payQr(d,amount,plain){
+  if(d&&d.qr&&qrValid(d.qr)){const payload=plain?d.qr:qrWithAmount(d.qr,amount),svg=payload?qrSvg(payload):null;
+    return {payload,svg,stored:true,html:svg?'<div class="qrcard"><div class="pp">QR ของร้านค้า · '+(plain?"QR เดิม ต้องพิมพ์ยอดเอง":"ใส่ยอดแล้ว")+'</div>'+svg+'<div class="qamt num">฿'+money(amount)+'</div><div class="qto">'+esc(d.holder||d.name)+'<br><b>ตรวจชื่อผู้รับและยอดในแอปธนาคารก่อนกดโอน</b></div></div><button type="button" class="lnk" data-plainqr>'+(plain?"กลับไปใช้ QR ที่ใส่ยอดแล้ว":"สแกนไม่ได้หรือยอดไม่ขึ้น? ใช้ QR เดิม")+'</button>':''}}
+  const payload=ppPayload(d&&d.promptpay,amount),svg=payload?qrSvg(payload):null;
+  return {payload,svg,stored:false,html:svg?'<div class="qrcard"><div class="pp">THAI QR PAYMENT · พร้อมเพย์</div>'+svg+'<div class="qamt num">฿'+money(amount)+'</div><div class="qto">'+esc(d.holder||d.name||"")+'<br>พร้อมเพย์ '+esc(d.promptpay)+'</div></div>':''}}
 function qrSvg(text){try{if(typeof qrcode!=="function")return null;const q=qrcode(0,"M");q.addData(text);q.make();return q.createSvgTag({cellSize:6,margin:2,scalable:true})}catch(e){return null}}
 
 /* state */
@@ -847,7 +860,7 @@ function vDir(){
     const list=dirBy(g).filter(d=>!q||[d.name,d.phone,d.account,d.contact,d.line,d.promptpay].join(" ").toLowerCase().includes(q));
     h+=(i===0?'<div class="colstack">':i===1?'</div><div class="colstack">':'')+'<div class="sec g-'+g+'"><div class="sec-h"><div><h2>'+GROUPS[g].t+'</h2><div class="sub">'+dirBy(g).length+' ราย</div></div></div>'+
       (list.length?list.map(d=>{const meta=[d.phone,d.bank&&d.account?d.bank+" "+d.account:d.account].filter(Boolean);
-        return '<div class="drow" data-act="info" data-id="'+d.id+'"><div class="nm">'+esc(d.name)+(d.contact?' <span style="font-weight:400;color:var(--muted)">· '+esc(d.contact)+'</span>':'')+'</div><span class="chev">'+IC.next.replace('<svg','<svg width="16" height="16"')+'</span><div class="meta num">'+(d.hold35?'<span class="qrtag">โอนอีก 3–5 วัน</span> · ':'')+(ppTarget(d.promptpay)?'<span class="qrtag">QR พร้อมเพย์</span> · ':'')+(meta.length?esc(meta.join(" · ")):'<span class="missing">ยังไม่ใส่เบอร์ / บัญชี</span>')+'</div></div>'}).join(""):'<div class="empty">'+(q?"ไม่พบ":"ยังไม่มีรายชื่อ")+'</div>')+'</div>';
+        return '<div class="drow" data-act="info" data-id="'+d.id+'"><div class="nm">'+esc(d.name)+(d.contact?' <span style="font-weight:400;color:var(--muted)">· '+esc(d.contact)+'</span>':'')+'</div><span class="chev">'+IC.next.replace('<svg','<svg width="16" height="16"')+'</span><div class="meta num">'+(d.hold35?'<span class="qrtag">โอนอีก 3–5 วัน</span> · ':'')+(d.qr?'<span class="qrtag">QR ร้านค้า</span> · ':ppTarget(d.promptpay)?'<span class="qrtag">QR พร้อมเพย์</span> · ':'')+(meta.length?esc(meta.join(" · ")):'<span class="missing">ยังไม่ใส่เบอร์ / บัญชี</span>')+'</div></div>'}).join(""):'<div class="empty">'+(q?"ไม่พบ":"ยังไม่มีรายชื่อ")+'</div>')+'</div>';
   });
   return h+'</div></div>';
 }
@@ -919,16 +932,16 @@ function cancelAskPop(staff,r){
     p.querySelector("#noc").addEventListener("click",()=>all(()=>({cancelReq:false,cancelDenied:true}),"ไม่อนุมัติ รายการยังอยู่เหมือนเดิม"));
     arm(p.querySelector("#okc"),"กดอีกครั้งเพื่ออนุมัติ",()=>all(x=>Object.assign({cancelReq:false,cancelledAt:Date.now()},payR(x)==="cash"?{deleted:true}:{status:"cancelled",paidAt:null}),"อนุมัติแล้ว ยกเลิกรายการ"))});
 }
-function payPop(staff,id){
+function payPop(staff,id,plain){
   const r=(S.reqs[staff]||[]).find(x=>x.id===id);if(!r)return;
   if(asked(r))return cancelAskPop(staff,r);
   if(S.role==="owner"&&needsCheck(r))return checkPop();
   const d=S.dir.find(x=>x.id===r.supId)||S.dir.find(x=>x.name===r.name&&x.group==="sup")||{};
-  const payload=ppPayload(d.promptpay,r.amount);const svg=payload?qrSvg(payload):null;
+  const Qp=payQr(Object.assign({name:r.name},d),r.amount,plain),payload=Qp.payload,svg=Qp.svg;
   const paid=r.status==="paid";
   const isNew=r.newName&&!r.supId&&!d.id;
   let qr;
-  if(svg)qr='<div class="qrcard"><div class="pp">THAI QR PAYMENT · พร้อมเพย์</div>'+svg+'<div class="qamt num">฿'+money(r.amount)+'</div><div class="qto">'+esc(d.holder||d.name||r.name)+'<br>พร้อมเพย์ '+esc(d.promptpay)+'</div></div><div style="font-size:13px;color:var(--muted);text-align:center">สแกนด้วยแอปธนาคาร ยอดเงินจะขึ้นให้เอง'+(DL?' · บนมือถือกด “บันทึกรูป QR” แล้วสแกนจากรูปในแอปธนาคาร':'')+'</div>'+(DL?'<button class="btn" id="saveqr">บันทึกรูป QR</button>':'');
+  if(svg)qr=Qp.html+'<div style="font-size:13px;color:var(--muted);text-align:center">สแกนด้วยแอปธนาคาร ยอดเงินจะขึ้นให้เอง'+(DL?' · บนมือถือกด “บันทึกรูป QR” แล้วสแกนจากรูปในแอปธนาคาร':'')+'</div>'+(DL?'<button class="btn" id="saveqr">บันทึกรูป QR</button>':'');
   else if(payload)qr='<div class="empty" style="padding:0">สร้าง QR ไม่ได้ตอนนี้ ใช้เลขบัญชีด้านล่างแทน</div>';
   else qr=isNew||!hasList(gOf(r))?'':'<div class="banner warn" style="margin:0">ยังไม่มีพร้อมเพย์ของ '+esc(r.name)+' เลยสร้าง QR ไม่ได้ <button class="btn sm" id="addpp">เพิ่มพร้อมเพย์</button></div>';
   const newBox=isNew?'<div class="banner" style="margin:0;display:grid;gap:8px"><b>'+(gOf(r)==="sup"?"ซัพใหม่":"รายการใหม่")+'จาก'+esc(who(r.staff))+'</b><span>ชื่อนี้ยังไม่อยู่ในรายชื่อ ถ้าไม่เพิ่ม จะใช้ได้แค่วันนี้วันเดียว</span><button class="btn primary sm" id="addnew">เพิ่ม “'+esc(r.name)+'” เข้ารายชื่อ</button></div>':'';
@@ -937,6 +950,7 @@ function payPop(staff,id){
     (paid?'<div class="payamt num">฿'+money(r.amount)+'</div><span class="pill good" style="justify-self:center">โอนแล้ว '+hm(r.paidAt)+'</span>'+acc+'<button class="btn sm" id="tocash" style="justify-self:center">เปลี่ยนเป็นจ่ายเงินสด</button><button class="btn sm danger" id="cancelreq" style="justify-self:center">ยกเลิกรายการโอน</button><div class="acts"><button class="btn" id="undo">ยกเลิกสถานะโอน</button><button class="btn primary" id="x">ปิด</button></div>':
      qr+acc+'<div class="fld"><label for="p-amt">ยอดที่จะโอน (แก้ได้ถ้าซัพแจ้งยอดใหม่)</label><input class="inp num" id="p-amt" inputmode="decimal" value="'+r.amount+'"></div>'+
      '<button class="btn primary block sendbtn" id="done">โอนแล้ว</button>'+(isHold(r)?'<button class="btn sm" id="unhold" style="justify-self:center">เอาออกจากยังไม่โอน (โอนเลย)</button>':'<button class="btn sm" id="hold" style="justify-self:center">ยังไม่โอน · โอนอีก 3–5 วัน</button>')+'<button class="btn sm" id="tocash" style="justify-self:center">จ่ายเป็นเงินสดแทน</button><button class="btn sm danger" id="cancelreq" style="justify-self:center">ยกเลิกรายการโอน</button><div class="acts"><button class="btn danger" id="rej">ส่งกลับ</button><button class="btn" id="x">ปิด</button></div>'),p=>{
+    p.querySelectorAll("[data-plainqr]").forEach(b=>b.addEventListener("click",()=>payPop(staff,id,!plain)));
     p.querySelectorAll("[data-copy]").forEach(b=>b.addEventListener("click",()=>copy(b.dataset.copy,"คัดลอกเลขบัญชีแล้ว")));
     p.querySelector("#x").addEventListener("click",close);
     const pg=["sup","market","supply"].includes(gOf(r))?gOf(r):"sup";
@@ -1094,19 +1108,20 @@ function payQueue(startKey,hold){
   PQ={keys,hold,i:Math.max(0,keys.indexOf(startKey)),paid:new Set(),count:0,sum:0};pqDraw()}
 const pqRows=key=>(PQ.hold?heldAll():readyAll()).filter(r=>payKey(r)===key&&!PQ.paid.has(r.id)).sort((a,b)=>(a.createdAt||0)-(b.createdAt||0));
 function pqNext(){PQ.i++;pqDraw()}
-function pqDraw(){
+function pqDraw(plain){
   while(PQ.i<PQ.keys.length&&!pqRows(PQ.keys[PQ.i]).length)PQ.i++;
   guard(1000);
   if(PQ.i>=PQ.keys.length){const left=groupPay(PQ.hold?heldAll():readyAll()).filter(x=>x.rs.some(r=>!PQ.paid.has(r.id)));
     pop('<h3>'+(left.length?"จบรายการแล้ว":"โอนครบแล้ว")+'</h3><div style="'+BIG+'">฿'+money(PQ.sum)+'</div><div style="text-align:center">โอนแล้ว '+PQ.count+' ราย'+(left.length?' · ยังเหลือ '+left.length+' ราย':'')+'</div><div class="acts"><button class="btn" id="x">ปิด</button>'+(left.length?'<button class="btn primary" id="again">ดูที่เหลือ</button>':'')+'</div>',p=>{p.querySelector("#x").addEventListener("click",()=>{close();render()});const a=p.querySelector("#again");a&&a.addEventListener("click",()=>{if(Date.now()>=enterAfter)payQueue(null,PQ.hold)})});return}
   const key=PQ.keys[PQ.i],rs=pqRows(key),r0=rs[0],sum=paySum(rs),d=dirEntry(r0)||{};
-  const payload=ppPayload(d.promptpay,sum),svg=payload?qrSvg(payload):null;
-  const qr=svg?'<div class="qrcard"><div class="pp">THAI QR PAYMENT · พร้อมเพย์</div>'+svg+'<div class="qamt num">฿'+money(sum)+'</div><div class="qto">'+esc(d.holder||d.name||r0.name)+'<br>พร้อมเพย์ '+esc(d.promptpay)+'</div></div>':'<div class="banner warn" style="margin:0">ยังไม่มีพร้อมเพย์ของรายชื่อนี้ จึงไม่มี QR</div>';
+  const Qp=payQr(Object.assign({name:r0.name},d),sum,plain),payload=Qp.payload,svg=Qp.svg;
+  const qr=svg?Qp.html:'<div class="banner warn" style="margin:0">ยังไม่มี QR หรือพร้อมเพย์ของรายชื่อนี้</div>';
   const acc=d.account?'<div class="info"><div class="it"><div class="k">'+esc(d.bank||"เลขบัญชี")+(d.holder?' · '+esc(d.holder):'')+'</div><div class="v num" style="font-size:20px">'+esc(d.account)+'</div><button class="cp" data-copy="'+esc(d.account.replace(/\D/g,"")||d.account)+'">คัดลอก</button></div></div>':'';
   pop('<div class="lnkrow" style="align-items:center"><span class="popsub" style="margin:0">ขั้น 3 จาก 3 · คนที่ '+(PQ.i+1)+' / '+PQ.keys.length+'</span><button type="button" class="lnk" id="x">หน้าแรก</button></div><div style="'+BIG+'">'+esc(r0.name)+'</div><div style="'+BIG+'">฿'+money(sum)+'</div>'+qr+(svg&&DL?'<button class="btn" id="saveqr">บันทึกรูป QR</button>':'')+acc+
     (rs.length>1?'<div style="text-align:center;font-size:15px">รวม '+rs.length+' บิล: '+rs.map(r=>money(r.amount)).join(" + ")+'</div>':(r0.note?'<div style="text-align:center;font-size:15px">'+esc(r0.note)+'</div>':''))+
     '<button class="btn primary block sendbtn" id="done">โอนแล้ว คนถัดไป</button><div class="lnkrow"><button type="button" class="lnk" id="skip">ข้าม</button><button type="button" class="lnk" id="editb">แก้ / ยกเลิก</button></div>'+
     '<div class="info" id="pq-bills" hidden>'+rs.map((r,i)=>'<div class="it" style="grid-template-columns:minmax(0,1fr) auto"><div class="k">บิล '+(i+1)+' · '+esc(who(r.staff))+' · '+esc(thDs(r.date))+' '+hm(r.createdAt)+(r.note?' · '+esc(r.note):'')+'</div><div class="v num">'+money(r.amount)+'</div><button class="cp" data-one="'+r.staff+'|'+r.id+'">แก้ / ยกเลิก</button></div>').join("")+'</div>',p=>{
+    p.querySelectorAll("[data-plainqr]").forEach(b=>b.addEventListener("click",()=>pqDraw(!plain)));
     p.querySelector("#editb").addEventListener("click",()=>{if(rs.length===1){payPop(r0.staff,r0.id);return}const el=p.querySelector("#pq-bills");el.hidden=!el.hidden;if(!el.hidden)el.scrollIntoView({block:"nearest"})});
     p.scrollTop=0;
     p.querySelector("#x").addEventListener("click",()=>{close();render()});
@@ -1192,22 +1207,23 @@ function infoPop(id){
 }
 function publishNames(){const list=S.dir.map(d=>({id:d.id,name:d.name,group:d.group,order:d.order||0}));return store.saveNames(list)}
 function editPop(id,preset,after){
-  const d=id?S.dir.find(x=>x.id===id):Object.assign({group:"sup"},preset||{});if(!d)return;let g=d.group;let h35=!!d.hold35;
+  const d=id?S.dir.find(x=>x.id===id):Object.assign({group:"sup"},preset||{});if(!d)return;let g=d.group;let h35=!!d.hold35,dropQr=false;
   const f=(k,l,v,o)=>'<div class="fld"><label for="e-'+k+'">'+l+'</label><input class="inp'+(o&&o.num?" num":"")+'" id="e-'+k+'" value="'+esc(v||"")+'"'+(o&&o.im?' inputmode="'+o.im+'"':'')+(o&&o.ph?' placeholder="'+o.ph+'"':'')+'></div>';
   pop('<h3>'+(id?"แก้ไขข้อมูล":"เพิ่มรายชื่อ")+'</h3>'+f("name","ชื่อ (ที่ใช้ในใบ)",d.name)+
     '<div class="fld"><span class="lbl">อยู่ในกลุ่ม</span><div class="seg">'+["sup","market","supply"].map(k=>'<button type="button" data-g="'+k+'" aria-pressed="'+(k===g)+'">'+GROUPS[k].t+'</button>').join("")+'</div></div>'+
     '<div class="g2">'+f("contact","ชื่อผู้ติดต่อ",d.contact)+f("phone","เบอร์โทร",d.phone,{im:"tel",num:1})+'</div>'+f("line","LINE",d.line,{ph:"LINE ID หรือชื่อกลุ่ม"})+
     f("promptpay","พร้อมเพย์ (เบอร์มือถือหรือเลขบัตร 13 หลัก)",d.promptpay,{im:"numeric",num:1,ph:"ใช้สร้าง QR ตอนโอน"})+
     '<div class="g2">'+bankSel(d.bank)+f("account","เลขบัญชี",d.account,{im:"numeric",num:1})+'</div>'+f("holder","ชื่อบัญชี",d.holder)+f("note","หมายเหตุ",d.note)+(g==="sup"||!id?'<div class="fld" id="e-h35">'+chk("h35",d.hold35,"โอนอีก 3–5 วันหลังกรอก","ยอดใหม่ของเจ้านี้จะเข้า “ยังไม่โอน” และเตือนเมื่อครบ 3 วัน"):'')+
-    '<div style="font-size:12px;color:var(--muted)">ห้ามใส่รหัสผ่านธนาคารในแอปนี้ · พนักงานเห็นแค่ชื่อ ไม่เห็นเบอร์หรือบัญชี</div><div class="acts">'+(id?'<button class="btn danger" id="del">ลบ</button>':'<button class="btn" id="x">ยกเลิก</button>')+'<button class="btn primary" id="sv">บันทึก</button></div>',p=>{
+    (d.qr?'<div class="fld" id="e-qr"><span class="lbl">QR ของร้านค้า: บันทึกไว้แล้ว</span><button type="button" class="btn sm" id="dropqr">ลบ QR นี้ (มีผลเมื่อกดบันทึก)</button></div>':'')+'<div style="font-size:12px;color:var(--muted)">ห้ามใส่รหัสผ่านธนาคารในแอปนี้ · พนักงานเห็นแค่ชื่อ ไม่เห็นเบอร์หรือบัญชี</div><div class="acts">'+(id?'<button class="btn danger" id="del">ลบ</button>':'<button class="btn" id="x">ยกเลิก</button>')+'<button class="btn primary" id="sv">บันทึก</button></div>',p=>{
     const v=k=>p.querySelector("#e-"+k).value.trim();
     p.querySelectorAll(".seg button").forEach(b=>b.addEventListener("click",()=>{g=b.dataset.g;p.querySelectorAll(".seg button").forEach(x=>x.setAttribute("aria-pressed",String(x===b)))}));
     const x=p.querySelector("#x");x&&x.addEventListener("click",close);
+    const dq=p.querySelector("#dropqr");dq&&dq.addEventListener("click",()=>{dropQr=!dropQr;dq.textContent=dropQr?"จะลบ QR เมื่อกดบันทึก (แตะเพื่อยกเลิก)":"ลบ QR นี้ (มีผลเมื่อกดบันทึก)"});
     const hb=p.querySelector("#e-h35 button");hb&&hb.addEventListener("click",()=>{h35=!h35;hb.setAttribute("aria-pressed",String(h35))});
     p.querySelector("#sv").addEventListener("click",()=>{const name=v("name");if(!name){toast("ใส่ชื่อก่อน");return}
       const pp=v("promptpay");if(pp&&!ppTarget(pp)){toast("พร้อมเพย์ต้องเป็นเบอร์มือถือ 10 หลัก หรือเลข 13 หลัก");return}
       const nid=id||uid();const ord=id?d.order:(Math.max(0,...S.dir.map(z=>z.order||0))+1);
-      const body={name,group:g,order:ord,contact:v("contact"),phone:v("phone"),line:v("line"),promptpay:pp,bank:v("bank"),account:v("account"),holder:v("holder"),note:v("note"),hold35:h35};
+      const body={name,group:g,order:ord,contact:v("contact"),phone:v("phone"),line:v("line"),promptpay:pp,bank:v("bank"),account:v("account"),holder:v("holder"),note:v("note"),hold35:h35,qr:dropQr?"":(d.qr||"")};
       close();store.saveDir(nid,body).then(()=>{const i=S.dir.findIndex(z=>z.id===nid);if(i>=0)S.dir[i]=Object.assign({id:nid},body);else S.dir.push(Object.assign({id:nid},body));return publishNames()}).then(()=>after&&after(nid)).then(()=>toast("บันทึกแล้ว")).catch(fail)});
     const del=p.querySelector("#del");del&&arm(del,"กดอีกครั้งเพื่อลบ",()=>{close();store.delDir(id).then(()=>{S.dir=S.dir.filter(z=>z.id!==id);return publishNames()}).then(()=>toast("ลบแล้ว")).catch(fail)});
     setTimeout(()=>p.querySelector("#e-name").focus(),60);
