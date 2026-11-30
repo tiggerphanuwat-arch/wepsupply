@@ -708,6 +708,16 @@ function staffHome(){
     stepCard(2,"ตรวจแล้วส่ง",n?"รอตรวจ "+n+" ราย":"ยังไม่มียอดรอตรวจ",!!n,n?"myreview":"nostep")+
     mainBtn(n?"ตรวจยอด "+n+" ราย":"เริ่มกรอกยอด",n?"myreview":"bulk")+
     '<button type="button" class="lnk" data-act="togglesingle">'+(S.staff.single?"ปิดแบบส่งทีละรายการ":"ส่งทีละรายการ (ชื่อใหม่ หรือหมวดอื่น)")+'</button></div>'}
+/* รายการ “โอนอีก 3–5 วัน” แสดงที่หน้าแรกเสมอ รวมรายที่ยังรอตรวจ · เรียงตามวันครบกำหนด */
+function heldHome(){
+  const all=[];for(const k in S.reqs)S.reqs[k].forEach(r=>{if(!r.deleted&&!r.cancelReq&&isHold(r))all.push(r)});
+  if(!all.length)return"";
+  const gs=groupPay(all);gs.forEach(x=>{x.first=x.rs.map(dueStart).sort()[0]});gs.sort((a,b)=>a.first.localeCompare(b.first));
+  const days=d=>Math.round((pd(d)-pd(today()))/864e5);
+  return '<div class="sec" style="max-width:520px;margin:0 auto 14px"><div class="sec-h" style="border-top-color:var(--warn)"><div><h2>พักไว้ · โอนอีก 3–5 วัน</h2><div class="sub">'+gs.length+' ราย</div></div><div class="tot num">'+money(paySum(all))+'</div></div>'+
+    gs.map(x=>{const chk=x.rs.find(needsCheck),r=x.rs.slice().sort((a,b)=>dueStart(a).localeCompare(dueStart(b)))[0],late=today()>dueEnd(r),due=today()>=dueStart(r);
+      const pill=late?'<span class="pill bad">เลยกำหนด</span>':due?'<span class="pill bad">ถึงกำหนดโอนแล้ว</span>':'<span class="pill warn">อีก '+days(dueStart(r))+' วัน</span>';
+      return '<div class="req click" data-act="'+(chk?'pay" data-staff="'+chk.staff+'" data-id="'+chk.id+'"':'payq" data-key="'+esc(x.key)+'" data-hold="1"')+'><div class="nm">'+esc(x.name)+(chk?' <span class="tag">รอตรวจ</span>':'')+'</div><div class="amtv num">'+money(x.sum)+'</div><div class="meta">โอน '+esc(dueText(r))+(x.rs.length>1?' · '+x.rs.length+' บิล':'')+'</div>'+pill+'</div>'}).join("")+'</div>'}
 function ownerHome(c,w,h){
   const n=draftCount(today()),cur=(c||n)?2:w?3:1;
   const act2=c?"checkq":n?"myreview":"nostep";
@@ -716,7 +726,7 @@ function ownerHome(c,w,h){
     stepCard(3,"โอนเงิน",(w?"รอโอน "+w+" ราย":"ไม่มียอดรอโอน")+(h?" · พักไว้ "+h+" ราย":""),cur===3,w?"payq":"nostep")+
     mainBtn(cur===2?(c?"ตรวจยอด "+c+" ราย":"ตรวจยอด "+n+" ราย"):cur===3?"เริ่มโอน "+w+" ราย":"เริ่มกรอกยอด",cur===2?act2:cur===3?"payq":"bulk")+
     (w||h?'<button type="button" class="btn block" data-act="recheck">↩ ส่งกลับไปตรวจใหม่ทั้งหมด</button>':'')+
-    '<button type="button" class="lnk" data-act="toggleall">'+(S.showAll?"ซ่อนรายการทั้งหมด":"ดูรายการทั้งหมด")+'</button></div>'}
+    '<button type="button" class="lnk" data-act="toggleall">'+(S.showAll?"ซ่อนรายการทั้งหมด":"ดูรายการทั้งหมด")+'</button></div>'+heldHome()}
 function vStaff(){
   const st=S.staff;let h='<div class="staff">'+(S.isOwner?'<div class="banner"><span>คุณกำลังดูหน้าของพนักงาน</span><button class="btn sm" data-act="toowner">กลับหน้าเจ้าของ</button></div>':'')+
     '<div><div class="hello">ส่งยอดให้เจ้าของ</div><div style="color:var(--muted)">'+esc(thD(S.date))+'</div></div>'+staffHome()+
@@ -754,7 +764,7 @@ function vInbox(){
   h+='<div class="cols"><div class="colstack"><div class="sec g-sup"><div class="sec-h"><div><h2>รอโอน</h2><div class="sub">เรียงตามรายชื่อ · แตะเพื่อโอน</div></div></div>'+
     (GP.length?'<div style="padding:10px 14px"><button class="btn primary block sendbtn" data-act="payq">เริ่มโอนทีละราย ('+GP.length+')</button></div>'+GP.map((x,i)=>payRow(x,i,false)).join(""):'<div class="empty"><b>ไม่มียอดรอโอน</b><br>เมื่อพนักงานส่งยอดมา จะขึ้นที่นี่</div>')+
     '<button class="addrow" data-act="ownadd">+ ใส่ยอดเอง</button></div>'+
-    (H.length?'<div class="sec"><div class="sec-h"><div><h2>ยังไม่โอน</h2><div class="sub">โอนอีก 3–5 วัน · '+H.length+' รายการ · ฿'+money(hsum)+'</div></div></div>'+GH.map((x,i)=>payRow(x,i,true)).join("")+'</div>':'')+'</div><div class="colstack"><div class="sec"><div class="sec-h"><div><h2>โอนแล้ววันนี้</h2><div class="sub">'+done.length+' รายการ · '+money(done.reduce((s,r)=>s+(r.amount||0),0))+' บาท</div></div></div>'+
+    '</div><div class="colstack"><div class="sec"><div class="sec-h"><div><h2>โอนแล้ววันนี้</h2><div class="sub">'+done.length+' รายการ · '+money(done.reduce((s,r)=>s+(r.amount||0),0))+' บาท</div></div></div>'+
     (done.length?done.map(r=>'<div class="req click" data-act="pay" data-staff="'+r.staff+'" data-id="'+r.id+'"><div class="nm">'+esc(r.name)+(r.selfPaid?' <span class="tag">พนักงานแจ้งว่าโอนจ่ายแล้ว</span>':'')+'</div><div class="amtv num">'+money(r.amount)+'</div><div class="meta">'+esc(who(r.staff))+'</div>'+statusPill(r)+'</div>').join(""):'<div class="empty">ยังไม่มี</div>')+'</div></div></div>';
   return h;
 }
