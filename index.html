@@ -712,9 +712,10 @@ function ownerHome(c,w,h){
   const n=draftCount(today()),cur=(c||n)?2:w?3:1;
   const act2=c?"checkq":n?"myreview":"nostep";
   return '<div class="home">'+stepCard(1,"กรอกยอด",n?"กรอกค้างไว้ "+n+" ราย":"แตะเมื่อมีบิลใหม่",cur===1,"bulk")+
-    stepCard(2,"ตรวจยอด",c?"พนักงานส่งมา "+c+" ราย":n?"ยอดที่กรอกไว้ "+n+" ราย":"ไม่มียอดรอตรวจ",cur===2,act2)+
+    stepCard(2,"ตรวจยอด",c?"รอตรวจ "+c+" ราย":n?"ยอดที่กรอกไว้ "+n+" ราย":"ไม่มียอดรอตรวจ",cur===2,act2)+
     stepCard(3,"โอนเงิน",(w?"รอโอน "+w+" ราย":"ไม่มียอดรอโอน")+(h?" · พักไว้ "+h+" ราย":""),cur===3,w?"payq":"nostep")+
     mainBtn(cur===2?(c?"ตรวจยอด "+c+" ราย":"ตรวจยอด "+n+" ราย"):cur===3?"เริ่มโอน "+w+" ราย":"เริ่มกรอกยอด",cur===2?act2:cur===3?"payq":"bulk")+
+    (w||h?'<button type="button" class="btn block" data-act="recheck">↩ ส่งกลับไปตรวจใหม่ทั้งหมด</button>':'')+
     '<button type="button" class="lnk" data-act="toggleall">'+(S.showAll?"ซ่อนรายการทั้งหมด":"ดูรายการทั้งหมด")+'</button></div>'}
 function vStaff(){
   const st=S.staff;let h='<div class="staff">'+(S.isOwner?'<div class="banner"><span>คุณกำลังดูหน้าของพนักงาน</span><button class="btn sm" data-act="toowner">กลับหน้าเจ้าของ</button></div>':'')+
@@ -1090,7 +1091,7 @@ async function bulkSend(items){
 function checkPop(){
   const K=groupPay(checkAll());if(!K.length){close();return}guard(800);
   const shown=K.flatMap(x=>x.rs);
-  pop('<div class="popsub" style="margin:0">ขั้น 2 จาก 3</div><h3>ตรวจยอดจากพนักงาน</h3><div class="popsub">'+K.length+' ราย · ชื่อและยอดตรงกับบิลไหม แก้ยอดได้ในช่อง</div>'+K.map((x,n)=>'<div class="info"><div class="it" style="grid-template-columns:1fr auto"><div class="v" style="font-size:22px">'+(n+1)+'. '+esc(x.name)+'</div><div class="v num" style="grid-column:2;font-size:22px">'+money(x.sum)+'</div></div>'+x.rs.map(r=>'<div class="it" style="grid-template-columns:minmax(0,1fr) auto;align-items:center"><input class="inp num" id="ck-'+r.id+'" data-ck="'+r.id+'" inputmode="decimal" value="'+r.amount+'" aria-label="ยอด '+esc(r.name)+'"><button type="button" class="btn sm danger" data-back="'+r.staff+'|'+r.id+'" style="grid-column:2;grid-row:1">ส่งกลับ</button><div class="k" style="grid-column:1/-1">'+esc(who(r.staff))+' · '+esc(thDs(r.date))+' '+hm(r.createdAt)+(r.note?' · '+esc(r.note):'')+'</div></div>').join("")+'</div>').join("")+
+  pop('<div class="popsub" style="margin:0">ขั้น 2 จาก 3</div><h3>ตรวจยอดก่อนโอน</h3><div class="popsub">'+K.length+' ราย · ชื่อและยอดตรงกับบิลไหม แก้ยอดได้ในช่อง</div>'+K.map((x,n)=>'<div class="info"><div class="it" style="grid-template-columns:1fr auto"><div class="v" style="font-size:22px">'+(n+1)+'. '+esc(x.name)+'</div><div class="v num" style="grid-column:2;font-size:22px">'+money(x.sum)+'</div></div>'+x.rs.map(r=>'<div class="it" style="grid-template-columns:minmax(0,1fr) auto;align-items:center"><input class="inp num" id="ck-'+r.id+'" data-ck="'+r.id+'" inputmode="decimal" value="'+r.amount+'" aria-label="ยอด '+esc(r.name)+'"><button type="button" class="btn sm danger" data-back="'+r.staff+'|'+r.id+'" style="grid-column:2;grid-row:1">ส่งกลับ</button><div class="k" style="grid-column:1/-1">'+esc(who(r.staff))+' · '+esc(thDs(r.date))+' '+hm(r.createdAt)+(r.note?' · '+esc(r.note):'')+'</div></div>').join("")+'</div>').join("")+
     '<div class="line" style="display:flex;justify-content:space-between;font-weight:700;font-size:20px"><span>รวมทั้งหมด</span><span class="num">'+money(paySum(shown))+'</span></div><div class="acts"><button class="btn" id="x">ปิด</button><button class="btn primary" id="ck-ok">ตรงแล้ว ไปรอโอน</button></div>',p=>{
     p.querySelector("#x").addEventListener("click",close);
     p.querySelectorAll("[data-ck]").forEach(i=>i.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();i.blur()}}));
@@ -1100,6 +1101,13 @@ function checkPop(){
       ev.currentTarget.disabled=true;
       Promise.all(shown.map((r,i)=>store.updReq(r.staff,r.id,Object.assign({needsCheck:false,checkedAt:Date.now()},am[i]!==r.amount?{amount:am[i]}:{})).then(()=>{r.needsCheck=false;r.amount=am[i]})))
         .then(()=>{close();toast("ตรวจแล้ว ย้ายไปรอโอน");render()}).catch(e=>{fail(e);checkPop()})})})}
+
+/* ส่งทุกรายการที่รอโอน (รวมที่พักไว้) กลับไปตรวจใหม่ แล้วเปิดหน้าตรวจทันที */
+function recheckAll(){
+  const rs=pendingAll();if(!rs.length){if(checkAll().length)checkPop();else toast("ไม่มียอดรอโอน");return}
+  close();
+  Promise.all(rs.map(r=>store.updReq(r.staff,r.id,{needsCheck:true}).then(()=>{r.needsCheck=true})))
+    .then(()=>{render();checkPop()}).catch(e=>{fail(e);render()})}
 
 /* ---- 3. โอนต่อเนื่องตามลำดับรายชื่อ ---- */
 let PQ=null;
@@ -1111,7 +1119,8 @@ function payQueue(startKey,hold){
 function pqAfterPaid(){PQ.i=PQ.jumped?0:PQ.i+1;PQ.jumped=false;pqDraw()}
 function pqList(){
   const first=PQ.keys.findIndex(k=>pqRows(k).length);
-  pop('<h3>เลือกว่าจะโอนใคร</h3><div class="popsub">แตะชื่อเพื่อโอนก่อน โอนเสร็จจะกลับไปคนแรกที่ยังไม่ได้โอน</div><div class="plist">'+PQ.keys.map((k,i)=>{const rs=pqRows(k),done=!rs.length,v=PQ.info[k];return '<button type="button" class="prow" data-pick="'+i+'"'+(done?' disabled style="opacity:.5;min-height:60px"':' style="min-height:60px'+(i===PQ.i?';background:var(--accent-soft)':'')+'"')+'><span class="no">'+(i+1)+'</span><span class="pn" style="font-size:21px">'+esc(v.name)+(done?' <small style="font-size:13px;font-weight:400">✓ เสร็จแล้ว</small>':'')+'</span><span class="num" style="font-weight:700;font-size:19px">'+money(done?v.sum:paySum(rs))+'</span></button>'}).join("")+'</div><button type="button" class="lnk" id="pl-back">กลับ</button>',p=>{
+  pop('<h3>เลือกว่าจะโอนใคร</h3><div class="popsub">แตะชื่อเพื่อโอนก่อน โอนเสร็จจะกลับไปคนแรกที่ยังไม่ได้โอน</div><div class="plist">'+PQ.keys.map((k,i)=>{const rs=pqRows(k),done=!rs.length,v=PQ.info[k];return '<button type="button" class="prow" data-pick="'+i+'"'+(done?' disabled style="opacity:.5;min-height:60px"':' style="min-height:60px'+(i===PQ.i?';background:var(--accent-soft)':'')+'"')+'><span class="no">'+(i+1)+'</span><span class="pn" style="font-size:21px">'+esc(v.name)+(done?' <small style="font-size:13px;font-weight:400">✓ เสร็จแล้ว</small>':'')+'</span><span class="num" style="font-weight:700;font-size:19px">'+money(done?v.sum:paySum(rs))+'</span></button>'}).join("")+'</div><button type="button" class="btn block" id="pl-recheck">↩ ส่งกลับไปตรวจใหม่ทั้งหมด</button><button type="button" class="lnk" id="pl-back">กลับ</button>',p=>{
+    p.querySelector("#pl-recheck").addEventListener("click",()=>{if(Date.now()>=enterAfter)recheckAll()});
     p.querySelector("#pl-back").addEventListener("click",()=>pqDraw());
     p.querySelectorAll("[data-pick]").forEach(b=>b.addEventListener("click",()=>{if(Date.now()<enterAfter)return;PQ.i=+b.dataset.pick;PQ.jumped=PQ.i!==first;pqDraw()}));
     guard(300)})}
@@ -1427,6 +1436,7 @@ function onClick(e){
   else if(a==="ownadd")ownAddPop(el.dataset.g);
   else if(a==="bulk")bulkStart(el.dataset.day==="today"||S.tab!=="day"||S.role==="staff"?(S.role==="staff"?S.date:today()):S.date);
   else if(a==="myreview"){bulkLoad(S.role==="staff"?S.date:today());bulkReview()}
+  else if(a==="recheck")recheckAll();
   else if(a==="toggleall"){S.showAll=!S.showAll;render()}
   else if(a==="togglesingle"){st.single=!st.single;render()}
   else if(a==="nostep")toast("ขั้นนี้ยังไม่มีรายการ")
