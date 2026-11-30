@@ -1104,10 +1104,19 @@ function checkPop(){
 /* ---- 3. โอนต่อเนื่องตามลำดับรายชื่อ ---- */
 let PQ=null;
 function payQueue(startKey,hold){
-  const keys=groupPay(hold?heldAll():readyAll()).map(x=>x.key);if(!keys.length)return;
-  PQ={keys,hold,i:Math.max(0,keys.indexOf(startKey)),paid:new Set(),count:0,sum:0};pqDraw()}
+  const gs=groupPay(hold?heldAll():readyAll()),keys=gs.map(x=>x.key);if(!keys.length)return;
+  const at=Math.max(0,keys.indexOf(startKey));
+  PQ={keys,hold,i:at,jumped:at>0,info:Object.fromEntries(gs.map(x=>[x.key,{name:x.name,sum:x.sum}])),paid:new Set(),count:0,sum:0};pqDraw()}
+/* โอนคนที่เลือกข้ามลำดับเสร็จ → กลับไปคนแรกที่ยังไม่โอน · โอนตามลำดับ → คนถัดไป (คนที่โอนแล้วถูกข้ามเอง) */
+function pqAfterPaid(){PQ.i=PQ.jumped?0:PQ.i+1;PQ.jumped=false;pqDraw()}
+function pqList(){
+  const first=PQ.keys.findIndex(k=>pqRows(k).length);
+  pop('<h3>เลือกว่าจะโอนใคร</h3><div class="popsub">แตะชื่อเพื่อโอนก่อน โอนเสร็จจะกลับไปคนแรกที่ยังไม่ได้โอน</div><div class="plist">'+PQ.keys.map((k,i)=>{const rs=pqRows(k),done=!rs.length,v=PQ.info[k];return '<button type="button" class="prow" data-pick="'+i+'"'+(done?' disabled style="opacity:.5;min-height:60px"':' style="min-height:60px'+(i===PQ.i?';background:var(--accent-soft)':'')+'"')+'><span class="no">'+(i+1)+'</span><span class="pn" style="font-size:21px">'+esc(v.name)+(done?' <small style="font-size:13px;font-weight:400">✓ เสร็จแล้ว</small>':'')+'</span><span class="num" style="font-weight:700;font-size:19px">'+money(done?v.sum:paySum(rs))+'</span></button>'}).join("")+'</div><button type="button" class="lnk" id="pl-back">กลับ</button>',p=>{
+    p.querySelector("#pl-back").addEventListener("click",()=>pqDraw());
+    p.querySelectorAll("[data-pick]").forEach(b=>b.addEventListener("click",()=>{if(Date.now()<enterAfter)return;PQ.i=+b.dataset.pick;PQ.jumped=PQ.i!==first;pqDraw()}));
+    guard(300)})}
 const pqRows=key=>(PQ.hold?heldAll():readyAll()).filter(r=>payKey(r)===key&&!PQ.paid.has(r.id)).sort((a,b)=>(a.createdAt||0)-(b.createdAt||0));
-function pqNext(){PQ.i++;pqDraw()}
+function pqNext(){PQ.i++;PQ.jumped=false;pqDraw()}
 function pqDraw(plain){
   while(PQ.i<PQ.keys.length&&!pqRows(PQ.keys[PQ.i]).length)PQ.i++;
   guard(1000);
@@ -1117,11 +1126,12 @@ function pqDraw(plain){
   const Qp=payQr(Object.assign({name:r0.name},d),sum,plain),payload=Qp.payload,svg=Qp.svg;
   const qr=svg?Qp.html:'<div class="banner warn" style="margin:0">ยังไม่มี QR หรือพร้อมเพย์ของรายชื่อนี้</div>';
   const acc=d.account?'<div class="info"><div class="it"><div class="k">'+esc(d.bank||"เลขบัญชี")+(d.holder?' · '+esc(d.holder):'')+'</div><div class="v num" style="font-size:20px">'+esc(d.account)+'</div><button class="cp" data-copy="'+esc(d.account.replace(/\D/g,"")||d.account)+'">คัดลอก</button></div></div>':'';
-  pop('<div class="lnkrow" style="align-items:center"><span class="popsub" style="margin:0">ขั้น 3 จาก 3 · คนที่ '+(PQ.i+1)+' / '+PQ.keys.length+'</span><button type="button" class="lnk" id="x">หน้าแรก</button></div><div style="'+BIG+'">'+esc(r0.name)+'</div><div style="'+BIG+'">฿'+money(sum)+'</div>'+qr+(svg&&DL?'<button class="btn" id="saveqr">บันทึกรูป QR</button>':'')+acc+
+  pop('<div class="lnkrow" style="align-items:center"><span class="popsub" style="margin:0">ขั้น 3 จาก 3 · คนที่ '+(PQ.i+1)+' / '+PQ.keys.length+'</span><button type="button" class="lnk" id="x">หน้าแรก</button></div><button type="button" class="btn block" id="pq-list">☰ เลือกรายชื่อ (โอนใครก่อนก็ได้)</button><div style="'+BIG+'">'+esc(r0.name)+'</div><div style="'+BIG+'">฿'+money(sum)+'</div>'+qr+(svg&&DL?'<button class="btn" id="saveqr">บันทึกรูป QR</button>':'')+acc+
     (rs.length>1?'<div style="text-align:center;font-size:15px">รวม '+rs.length+' บิล: '+rs.map(r=>money(r.amount)).join(" + ")+'</div>':(r0.note?'<div style="text-align:center;font-size:15px">'+esc(r0.note)+'</div>':''))+
     '<button class="btn primary block sendbtn" id="done">โอนแล้ว คนถัดไป</button><div class="lnkrow"><button type="button" class="lnk" id="skip">ข้าม</button><button type="button" class="lnk" id="editb">แก้ / ยกเลิก</button></div>'+
     '<div class="info" id="pq-bills" hidden>'+rs.map((r,i)=>'<div class="it" style="grid-template-columns:minmax(0,1fr) auto"><div class="k">บิล '+(i+1)+' · '+esc(who(r.staff))+' · '+esc(thDs(r.date))+' '+hm(r.createdAt)+(r.note?' · '+esc(r.note):'')+'</div><div class="v num">'+money(r.amount)+'</div><button class="cp" data-one="'+r.staff+'|'+r.id+'">แก้ / ยกเลิก</button></div>').join("")+'</div>',p=>{
     p.querySelectorAll("[data-plainqr]").forEach(b=>b.addEventListener("click",()=>pqDraw(!plain)));
+    p.querySelector("#pq-list").addEventListener("click",pqList);
     p.querySelector("#editb").addEventListener("click",()=>{if(rs.length===1){payPop(r0.staff,r0.id);return}const el=p.querySelector("#pq-bills");el.hidden=!el.hidden;if(!el.hidden)el.scrollIntoView({block:"nearest"})});
     p.scrollTop=0;
     p.querySelector("#x").addEventListener("click",()=>{close();render()});
@@ -1134,7 +1144,7 @@ function pqDraw(plain){
       const now=pqRows(key);if(paySum(now)!==sum||now.length!==rs.length){toast("ยอดของรายนี้เปลี่ยน ตรวจอีกครั้ง");pqDraw();return}
       dn.disabled=true;const at=Date.now();
       Promise.all(rs.map(r=>store.updReq(r.staff,r.id,{status:"paid",paidAt:at}).then(()=>{PQ.paid.add(r.id);r.status="paid";r.paidAt=at})))
-        .then(()=>{PQ.count++;PQ.sum=r2(PQ.sum+sum);pqNext()}).catch(e=>{fail(e);pqDraw()})})})}
+        .then(()=>{PQ.count++;PQ.sum=r2(PQ.sum+sum);pqAfterPaid()}).catch(e=>{fail(e);pqDraw()})})})}
 
 /* owner: add a supplier amount with the same picker as staff */
 function ownAddPop(g){
