@@ -41,6 +41,11 @@ main{padding-left:max(14px,env(safe-area-inset-left,0px));padding-right:max(14px
 .stepc i{font-style:normal;width:34px;height:34px;border-radius:50%;background:var(--surface-2);display:grid;place-items:center;font-weight:700;flex:none}
 .stepc b{display:block;font-size:19px}.stepc small{display:block;font-size:14px;color:var(--muted)}
 .stepc.on{border:3px solid var(--accent)}.stepc.on i{background:var(--brand)}
+.nav2{display:grid;grid-template-columns:auto 1fr;gap:8px}.nav2.solo{grid-template-columns:1fr}.nav2 .btn{height:56px}
+.tools{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;border-top:1px solid var(--line);padding-top:12px}
+.tool{display:grid;justify-items:center;align-content:center;gap:2px;min-height:62px;padding:6px 2px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2);color:var(--ink);font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+.tool i{font-style:normal;font-size:20px;line-height:1.1}.tool[aria-pressed="true"]{background:var(--accent-soft);border:2px solid var(--accent)}
+.btn.review{border:2px solid var(--accent);height:52px;font-size:17px}
 .lnk{background:none;border:0;color:var(--muted);font:inherit;font-size:15px;padding:8px;text-decoration:underline;cursor:pointer}
 .lnkrow{display:flex;justify-content:space-between;gap:8px}
 .gear{width:38px;height:38px;border-radius:10px;border:1px solid var(--line);background:var(--surface);display:grid;place-items:center}
@@ -1047,19 +1052,21 @@ function bulkDraw(){
   if(!d){pop('<h3>'+GROUPS[BK.g].t+'</h3><div class="empty">ยังไม่มีรายชื่อในหมวดนี้</div><button type="button" class="lnk" id="x">เลือกหมวดอื่น</button>',p=>p.querySelector("#x").addEventListener("click",bulkChoose));return}
   const rec=BK.data[d.id]||(BK.data[d.id]={bills:[],hold:S.role==="owner"&&!!d.hold35});if(!rec.bills.length)rec.bills.push({a:"",p:defPay(BK.g)});
   const had=bkHad(d,BK.g);
+  const nextLabel=()=>BK.fix?"แก้เสร็จ กลับไปตรวจ":bkSum(d.id)?"ถัดไป ▶":"ข้าม ▶";
+  const revLabel=()=>{const n=bkItems().length;return "✓ ตรวจยอด"+(n?" ("+n+" ราย)":"")};
   const many=rec.bills.length>1,hasT=rec.bills.some(b=>b.p==="transfer");
-  const bill=(b,i)=>'<div class="fld">'+(many?'<div class="lnkrow" style="align-items:center"><label for="bk-a'+i+'">บิล '+(i+1)+'</label><button type="button" class="btn sm danger" data-del="'+i+'">✕ ลบบิลนี้</button></div>':'')+'<input class="inp bigamt num" id="bk-a'+i+'" data-i="'+i+'" inputmode="decimal" enterkeyhint="next" placeholder="'+(had.yes?"กรอกไปแล้ว":"ใส่ยอด")+'" aria-label="ยอดบิล '+(i+1)+(had.yes?" กรอกไปแล้ว":"")+'" value="'+esc(b.a)+'"><div class="paypick p3">'+bkWays.map(([v,l])=>'<button type="button" data-way="'+v+'" data-i="'+i+'" aria-pressed="'+(b.p===v)+'">'+l+'</button>').join("")+'</div>'+(BK.g==="market"&&b.p==="cash"&&(BK.more||b.till)?'<button type="button" class="chkrow" data-till="'+i+'" aria-pressed="'+!!b.till+'"><i>✓</i><span>'+TILL_L+'</span></button>':'')+'<input class="inp" id="bk-n'+i+'" data-n="'+i+'" placeholder="หมายเหตุ (ถ้ามี)" aria-label="หมายเหตุบิล '+(i+1)+'" value="'+esc(b.n||"")+'" enterkeyhint="next" autocomplete="off"></div>';
+  const bill=(b,i)=>'<div class="fld">'+(many?'<div class="lnkrow" style="align-items:center"><label for="bk-a'+i+'">บิล '+(i+1)+'</label><button type="button" class="btn sm danger" data-del="'+i+'">✕ ลบบิลนี้</button></div>':'')+'<input class="inp bigamt num" id="bk-a'+i+'" data-i="'+i+'" inputmode="decimal" enterkeyhint="next" placeholder="'+(had.yes?"กรอกไปแล้ว":"ใส่ยอด")+'" aria-label="ยอดบิล '+(i+1)+(had.yes?" กรอกไปแล้ว":"")+'" value="'+esc(b.a)+'"><div class="paypick p3">'+bkWays.map(([v,l])=>'<button type="button" data-way="'+v+'" data-i="'+i+'" aria-pressed="'+(b.p===v)+'">'+l+'</button>').join("")+'</div>'+(BK.g==="market"&&b.p==="cash"?'<button type="button" class="chkrow" data-till="'+i+'" aria-pressed="'+!!b.till+'"><i>✓</i><span>'+TILL_L+'</span></button>':'')+'<input class="inp" id="bk-n'+i+'" data-n="'+i+'" placeholder="หมายเหตุ (ถ้ามี)" aria-label="หมายเหตุบิล '+(i+1)+'" value="'+esc(b.n||"")+'" enterkeyhint="next" autocomplete="off"></div>';
   pop('<div class="lnkrow" style="align-items:center"><span class="popsub" style="margin:0">ขั้น 1 จาก '+bkSteps()+' · คนที่ '+(BK.i+1)+' / '+L.length+(BK.date!==today()?' · '+esc(thDs(BK.date)):'')+'</span><button type="button" class="lnk" id="x">หน้าแรก</button></div><div style="'+BIG+'">'+esc(d.name)+'</div>'+(had.yes?'<div class="banner warn" style="margin:0;justify-content:center;text-align:center;font-size:17px"><span><b>✓ กรอกไปแล้ว ฿'+money(had.sum)+'</b>'+(had.bills>1?' ('+had.bills+' บิล)':'')+'<br>ถ้าไม่มีบิลใหม่ กดถัดไปได้เลย</span></div>':'')+
     rec.bills.map(bill).join("")+(many?'<div style="display:flex;justify-content:space-between;font-weight:700;font-size:20px"><span>รวม</span><span class="num" id="bk-sum">'+money(bkSum(d.id))+'</span></div>':'')+
-    (hasT&&rec.hold&&!BK.more?'<div class="popsub" style="margin:0;text-align:center">รายนี้จะโอนอีก 3–5 วัน</div>':'')+
-    '<button type="button" class="btn primary block sendbtn" id="bk-next">'+(BK.fix?"แก้เสร็จ กลับไปตรวจ":"ถัดไป ▶")+'</button><div class="popsub" style="margin:0;text-align:center">ไม่มียอด กดถัดไปได้เลย</div>'+
-    '<div class="lnkrow"><button type="button" class="lnk" id="bk-prev"'+(BK.i?'':' style="visibility:hidden"')+'>ย้อนกลับ</button><button type="button" class="lnk" id="bk-more">ตัวเลือกเพิ่ม</button></div>'+
-    (BK.more?'<button type="button" class="btn" id="bk-add">+ เพิ่มอีกบิล</button>'+(hasT?'<button type="button" class="chkrow" id="bk-hold" aria-pressed="'+!!rec.hold+'"><i>✓</i><span>โอนอีก 3–5 วัน</span></button>':''):'')+
-    '<button type="button" class="lnk" id="bk-rev">กรอกครบแล้ว ไปตรวจยอด</button><div class="lnkrow"><button type="button" class="lnk" id="bk-list">'+(BK.list?"ซ่อนรายชื่อ":"ดูรายชื่อทั้งหมด")+'</button><button type="button" class="lnk" id="bk-cat">เปลี่ยนหมวด</button></div>'+
+    
+    (hasT?'<button type="button" class="chkrow" id="bk-hold" aria-pressed="'+!!rec.hold+'"><i>✓</i><span>โอนอีก 3–5 วัน</span></button>':'')+
+    '<div class="nav2'+(BK.i&&!BK.fix?'':' solo')+'">'+(BK.i&&!BK.fix?'<button type="button" class="btn" id="bk-prev">◀ ย้อน</button>':'')+'<button type="button" class="btn primary sendbtn" id="bk-next">'+nextLabel()+'</button></div>'+
+    '<div class="tools"><button type="button" class="tool" id="bk-add"><i>＋</i>เพิ่มบิล</button><button type="button" class="tool" id="bk-list" aria-pressed="'+!!BK.list+'"><i>☰</i>'+(BK.list?"ซ่อนรายชื่อ":"รายชื่อ")+'</button><button type="button" class="tool" id="bk-cat"><i>⇄</i>เปลี่ยนหมวด</button></div>'+
+    '<button type="button" class="btn block review" id="bk-rev">'+revLabel()+'</button>'+
     (BK.list?'<div class="plist">'+L.map((z,i)=>'<button type="button" class="prow" data-jump="'+i+'"'+(i===BK.i?' style="background:var(--accent-soft)"':'')+'><span class="no">'+(i+1)+'</span><span class="pn">'+esc(z.name)+(bkHad(z,BK.g).yes?' <span class="pill good">✓ กรอกไปแล้ว</span>':'')+(bkSum(z.id)?' <span class="pill warn">ยังไม่ส่ง</span>':'')+'</span><span class="num">'+(bkSum(z.id)?money(bkSum(z.id)):bkHad(z,BK.g).yes?money(bkHad(z,BK.g).sum):'')+'</span></button>').join("")+'</div>':''),p=>{
     const inputs=[...p.querySelectorAll("input[data-i]")];
     inputs.forEach(inp=>{
-      inp.addEventListener("input",()=>{rec.bills[+inp.dataset.i].a=inp.value;const t=p.querySelector("#bk-sum");if(t)t.textContent=money(bkSum(d.id));bkSave()});
+      inp.addEventListener("input",()=>{rec.bills[+inp.dataset.i].a=inp.value;const t=p.querySelector("#bk-sum");if(t)t.textContent=money(bkSum(d.id));p.querySelector("#bk-next").textContent=nextLabel();p.querySelector("#bk-rev").textContent=revLabel();bkSave()});
       inp.addEventListener("keydown",e=>{if(e.key!=="Enter")return;e.preventDefault();if(e.repeat||Date.now()<enterAfter)return;guard(250);const nx=inputs[+inp.dataset.i+1];if(nx)nx.focus();else bkGo(BK.i+1)})});
     p.querySelectorAll("input[data-n]").forEach(inp=>{
       inp.addEventListener("input",()=>{rec.bills[+inp.dataset.n].n=inp.value;bkSave()});
@@ -1070,17 +1077,16 @@ function bulkDraw(){
       btn.addEventListener("click",e=>{if(!num(rec.bills[i].a)&&!(rec.bills[i].n||"").trim()){drop();return}if(btn.dataset.a){drop();return}btn.dataset.a=1;btn.textContent="กดอีกครั้งเพื่อลบ";setTimeout(()=>{if(btn.isConnected){delete btn.dataset.a;btn.textContent="✕ ลบบิลนี้"}},3000)})});
     p.querySelectorAll("[data-way]").forEach(b=>b.addEventListener("click",()=>{const x=rec.bills[+b.dataset.i];x.p=b.dataset.way;if(x.p!=="cash")x.till=false;again()}));
     p.querySelectorAll("[data-till]").forEach(b=>b.addEventListener("click",()=>{const x=rec.bills[+b.dataset.till];x.till=!x.till;again()}));
-    p.querySelector("#bk-more").addEventListener("click",()=>{BK.more=!BK.more;bulkDraw()});
     const ad=p.querySelector("#bk-add");ad&&ad.addEventListener("click",()=>{rec.bills.push({a:"",p:defPay(BK.g)});again();const n=document.getElementById("bk-a"+(rec.bills.length-1));n&&n.focus()});
     const hb=p.querySelector("#bk-hold");hb&&hb.addEventListener("click",()=>{rec.hold=!rec.hold;again()});
     p.querySelector("#bk-list").addEventListener("click",()=>{BK.list=!BK.list;bulkDraw()});
     p.querySelector("#bk-cat").addEventListener("click",bulkChoose);
     p.querySelectorAll("[data-jump]").forEach(b=>b.addEventListener("click",()=>bkGo(+b.dataset.jump)));
-    p.querySelector("#bk-prev").addEventListener("click",()=>bkGo(BK.i-1));
+    const pv=p.querySelector("#bk-prev");pv&&pv.addEventListener("click",()=>bkGo(BK.i-1));
     p.querySelector("#bk-next").addEventListener("click",()=>bkGo(BK.i+1));
     p.querySelector("#bk-rev").addEventListener("click",bulkReview);
     p.querySelector("#x").addEventListener("click",bkHome);
-    p.scrollTop=0;const f=p.querySelector("#bk-a0");if(f&&!BK.list&&!BK.more)f.focus({preventScroll:true})})}
+    p.scrollTop=0;const f=p.querySelector("#bk-a0");if(f&&!BK.list)f.focus({preventScroll:true})})}
 
 /* ---- 2. ตรวจยอดก่อนส่ง: ทีละรายชื่อ ยืนยันแล้วส่งเฉพาะรายนั้น ---- */
 const wayText=b=>b.till?"เงินในเก๊ะ":bkWays.find(w=>w[0]===b.p)[1];
