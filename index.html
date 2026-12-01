@@ -46,6 +46,8 @@ main{padding-left:max(14px,env(safe-area-inset-left,0px));padding-right:max(14px
 .tool{display:grid;justify-items:center;align-content:center;gap:2px;min-height:62px;padding:6px 2px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2);color:var(--ink);font:inherit;font-size:14px;font-weight:600;cursor:pointer}
 .tool i{font-style:normal;font-size:20px;line-height:1.1}.tool[aria-pressed="true"]{background:var(--accent-soft);border:2px solid var(--accent)}
 .btn.review{border:2px solid var(--accent);height:52px;font-size:17px}
+.donebox{background:var(--bad);color:#fff;border-radius:14px;padding:16px;text-align:center;font-size:19px}
+.donebox b{display:block;font-size:30px;line-height:1.3}
 .lnk{background:none;border:0;color:var(--muted);font:inherit;font-size:15px;padding:8px;text-decoration:underline;cursor:pointer}
 .lnkrow{display:flex;justify-content:space-between;gap:8px}
 .gear{width:38px;height:38px;border-radius:10px;border:1px solid var(--line);background:var(--surface);display:grid;place-items:center}
@@ -1045,25 +1047,26 @@ function bulkChoose(){
 function bkHad(d,g){
   const rs=[];reqsG(BK.date,g).concat(S.role==="staff"?S.staff.mine.filter(r=>r.date===BK.date&&gOf(r)===g&&live(r)&&!r.deleted):[]).forEach(r=>{if((r.supId===d.id||(!r.supId&&r.name===d.name))&&!rs.some(z=>z.id===r.id))rs.push(r)});
   const e=S.role==="owner"&&BK.date===S.date?((S.day&&S.day.entries)||{})[d.id]:null,eAmt=e&&!e.deleted&&e.amount!=null?e.amount:null;
-  return {yes:rs.length>0||eAmt!=null,sum:r2(paySum(rs)+(eAmt||0)),bills:rs.length+(eAmt!=null?1:0)}}
+  return {yes:rs.length>0||eAmt!=null,sum:r2(paySum(rs)+(eAmt||0)),bills:rs.length+(eAmt!=null?1:0),rs,entry:eAmt!=null?e:null}}
 function bkGo(i){if(BK.fix){BK.fix=null;bkSave();rvDraw();return}const n=bkNames(BK.g).length;if(i>=n){bulkReview();return}BK.i=Math.max(0,i);BK.more=BK.list=false;bkSave();bulkDraw()}
 function bulkDraw(){
   const L=bkNames(BK.g);if(BK.i>=L.length)BK.i=0;const d=L[BK.i];
   if(!d){pop('<h3>'+GROUPS[BK.g].t+'</h3><div class="empty">ยังไม่มีรายชื่อในหมวดนี้</div><button type="button" class="lnk" id="x">เลือกหมวดอื่น</button>',p=>p.querySelector("#x").addEventListener("click",bulkChoose));return}
   const rec=BK.data[d.id]||(BK.data[d.id]={bills:[],hold:S.role==="owner"&&!!d.hold35});if(!rec.bills.length)rec.bills.push({a:"",p:defPay(BK.g)});
   const had=bkHad(d,BK.g);
-  const nextLabel=()=>BK.fix?"แก้เสร็จ กลับไปตรวจ":bkSum(d.id)?"ถัดไป ▶":"ข้าม ▶";
+  const nextLabel=()=>BK.fix?"แก้เสร็จ กลับไปตรวจ":locked||bkSum(d.id)?"ถัดไป ▶":"ข้าม ▶";
   const revLabel=()=>{const n=bkItems().length;return "✓ ตรวจยอด"+(n?" ("+n+" ราย)":"")};
-  const many=rec.bills.length>1,hasT=rec.bills.some(b=>b.p==="transfer");
+  const locked=had.yes&&!(BK.open2&&BK.open2[d.id])&&!bkSum(d.id)&&!BK.fix;
+  const many=rec.bills.length>1,hasT=!locked&&rec.bills.some(b=>b.p==="transfer");
   const bill=(b,i)=>'<div class="fld">'+(many?'<div class="lnkrow" style="align-items:center"><label for="bk-a'+i+'">บิล '+(i+1)+'</label><button type="button" class="btn sm danger" data-del="'+i+'">✕ ลบบิลนี้</button></div>':'')+'<input class="inp bigamt num" id="bk-a'+i+'" data-i="'+i+'" inputmode="decimal" enterkeyhint="next" placeholder="'+(had.yes?"กรอกไปแล้ว":"ใส่ยอด")+'" aria-label="ยอดบิล '+(i+1)+(had.yes?" กรอกไปแล้ว":"")+'" value="'+esc(b.a)+'"><div class="paypick p3">'+bkWays.map(([v,l])=>'<button type="button" data-way="'+v+'" data-i="'+i+'" aria-pressed="'+(b.p===v)+'">'+l+'</button>').join("")+'</div>'+(BK.g==="market"&&b.p==="cash"?'<button type="button" class="chkrow" data-till="'+i+'" aria-pressed="'+!!b.till+'"><i>✓</i><span>'+TILL_L+'</span></button>':'')+'<input class="inp" id="bk-n'+i+'" data-n="'+i+'" placeholder="หมายเหตุ (ถ้ามี)" aria-label="หมายเหตุบิล '+(i+1)+'" value="'+esc(b.n||"")+'" enterkeyhint="next" autocomplete="off"></div>';
-  pop('<div class="lnkrow" style="align-items:center"><span class="popsub" style="margin:0">ขั้น 1 จาก '+bkSteps()+' · คนที่ '+(BK.i+1)+' / '+L.length+(BK.date!==today()?' · '+esc(thDs(BK.date)):'')+'</span><button type="button" class="lnk" id="x">หน้าแรก</button></div><div style="'+BIG+'">'+esc(d.name)+'</div>'+(had.yes?'<div class="banner warn" style="margin:0;justify-content:center;text-align:center;font-size:17px"><span><b>✓ กรอกไปแล้ว ฿'+money(had.sum)+'</b>'+(had.bills>1?' ('+had.bills+' บิล)':'')+'<br>ถ้าไม่มีบิลใหม่ กดถัดไปได้เลย</span></div>':'')+
-    rec.bills.map(bill).join("")+(many?'<div style="display:flex;justify-content:space-between;font-weight:700;font-size:20px"><span>รวม</span><span class="num" id="bk-sum">'+money(bkSum(d.id))+'</span></div>':'')+
+  pop('<div class="lnkrow" style="align-items:center"><span class="popsub" style="margin:0">ขั้น 1 จาก '+bkSteps()+' · คนที่ '+(BK.i+1)+' / '+L.length+(BK.date!==today()?' · '+esc(thDs(BK.date)):'')+'</span><button type="button" class="lnk" id="x">หน้าแรก</button></div><div style="'+BIG+'">'+esc(d.name)+'</div>'+(had.yes?'<div class="donebox" role="alert"><b>⛔ กรอกไปแล้ว</b>฿'+money(had.sum)+(had.bills>1?' ('+had.bills+' บิล)':'')+'</div>':'')+
+    (locked?'<button type="button" class="btn block review" id="bk-edit">✎ แก้ไข</button>':rec.bills.map(bill).join(""))+(!locked&&many?'<div style="display:flex;justify-content:space-between;font-weight:700;font-size:20px"><span>รวม</span><span class="num" id="bk-sum">'+money(bkSum(d.id))+'</span></div>':'')+
     
     (hasT?'<button type="button" class="chkrow" id="bk-hold" aria-pressed="'+!!rec.hold+'"><i>✓</i><span>โอนอีก 3–5 วัน</span></button>':'')+
-    '<div class="nav2'+(BK.i&&!BK.fix?'':' solo')+'">'+(BK.i&&!BK.fix?'<button type="button" class="btn" id="bk-prev">◀ ย้อน</button>':'')+'<button type="button" class="btn primary sendbtn" id="bk-next">'+nextLabel()+'</button></div>'+
-    '<div class="tools"><button type="button" class="tool" id="bk-add"><i>＋</i>เพิ่มบิล</button><button type="button" class="tool" id="bk-list" aria-pressed="'+!!BK.list+'"><i>☰</i>'+(BK.list?"ซ่อนรายชื่อ":"รายชื่อ")+'</button><button type="button" class="tool" id="bk-cat"><i>⇄</i>เปลี่ยนหมวด</button></div>'+
+    '<div class="nav2'+(BK.i&&!BK.fix?'':' solo')+'">'+(BK.i&&!BK.fix?'<button type="button" class="btn" id="bk-prev">◀ ย้อน</button>':'')+'<button type="button" class="btn primary block sendbtn" id="bk-next">'+nextLabel()+'</button></div>'+
+    '<div class="tools"'+(locked?' style="grid-template-columns:1fr 1fr"':'')+'>'+(locked?'':'<button type="button" class="tool" id="bk-add"><i>＋</i>เพิ่มบิล</button>')+'<button type="button" class="tool" id="bk-list" aria-pressed="'+!!BK.list+'"><i>☰</i>'+(BK.list?"ซ่อนรายชื่อ":"รายชื่อ")+'</button><button type="button" class="tool" id="bk-cat"><i>⇄</i>เปลี่ยนหมวด</button></div>'+
     '<button type="button" class="btn block review" id="bk-rev">'+revLabel()+'</button>'+
-    (BK.list?'<div class="plist">'+L.map((z,i)=>'<button type="button" class="prow" data-jump="'+i+'"'+(i===BK.i?' style="background:var(--accent-soft)"':'')+'><span class="no">'+(i+1)+'</span><span class="pn">'+esc(z.name)+(bkHad(z,BK.g).yes?' <span class="pill good">✓ กรอกไปแล้ว</span>':'')+(bkSum(z.id)?' <span class="pill warn">ยังไม่ส่ง</span>':'')+'</span><span class="num">'+(bkSum(z.id)?money(bkSum(z.id)):bkHad(z,BK.g).yes?money(bkHad(z,BK.g).sum):'')+'</span></button>').join("")+'</div>':''),p=>{
+    (BK.list?'<div class="plist">'+L.map((z,i)=>'<button type="button" class="prow" data-jump="'+i+'"'+(i===BK.i?' style="background:var(--accent-soft)"':'')+'><span class="no">'+(i+1)+'</span><span class="pn">'+esc(z.name)+(bkHad(z,BK.g).yes?' <span class="pill bad">⛔ กรอกไปแล้ว</span>':'')+(bkSum(z.id)?' <span class="pill warn">ยังไม่ส่ง</span>':'')+'</span><span class="num">'+(bkSum(z.id)?money(bkSum(z.id)):bkHad(z,BK.g).yes?money(bkHad(z,BK.g).sum):'')+'</span></button>').join("")+'</div>':''),p=>{
     const inputs=[...p.querySelectorAll("input[data-i]")];
     inputs.forEach(inp=>{
       inp.addEventListener("input",()=>{rec.bills[+inp.dataset.i].a=inp.value;const t=p.querySelector("#bk-sum");if(t)t.textContent=money(bkSum(d.id));p.querySelector("#bk-next").textContent=nextLabel();p.querySelector("#bk-rev").textContent=revLabel();bkSave()});
@@ -1082,11 +1085,40 @@ function bulkDraw(){
     p.querySelector("#bk-list").addEventListener("click",()=>{BK.list=!BK.list;bulkDraw()});
     p.querySelector("#bk-cat").addEventListener("click",bulkChoose);
     p.querySelectorAll("[data-jump]").forEach(b=>b.addEventListener("click",()=>bkGo(+b.dataset.jump)));
+    const ed=p.querySelector("#bk-edit");ed&&ed.addEventListener("click",()=>bkEdit(d,BK.g));
     const pv=p.querySelector("#bk-prev");pv&&pv.addEventListener("click",()=>bkGo(BK.i-1));
     p.querySelector("#bk-next").addEventListener("click",()=>bkGo(BK.i+1));
     p.querySelector("#bk-rev").addEventListener("click",bulkReview);
     p.querySelector("#x").addEventListener("click",bkHome);
     p.scrollTop=0;const f=p.querySelector("#bk-a0");if(f&&!BK.list)f.focus({preventScroll:true})})}
+
+/* แก้ยอดที่กรอกไปแล้ว · แก้ยอดโอนที่ยังไม่จ่าย ต้องกลับไปรอตรวจใหม่ */
+const bkCanEdit=r=>!asked(r)&&(payR(r)==="cash"||r.status==="pending");
+function bkEdit(d,g){
+  const had=bkHad(d,g);if(!had.yes){bulkDraw();return}
+  const date=BK.date,rows=had.rs.map(r=>({r,amount:r.amount,note:r.note||"",can:bkCanEdit(r),label:asked(r)?"รออนุมัติยกเลิก":payR(r)==="cash"?cashName(r):r.status==="paid"?"โอนแล้ว":needsCheck(r)?"รอตรวจ":"รอโอน"}));
+  if(had.entry)rows.push({entry:true,amount:had.entry.amount,note:had.entry.note||"",can:true,label:"ในหน้ารายวัน"});
+  guard(500);
+  pop('<h3>แก้ไข · '+esc(d.name)+'</h3><div class="popsub">'+esc(thD(date))+'</div>'+rows.map((x,i)=>'<div class="info"><div class="it" style="grid-template-columns:minmax(0,1fr);gap:8px"><div class="k" style="grid-column:1">บิล '+(i+1)+' · '+x.label+(x.can?'':' · แก้ตรงนี้ไม่ได้')+'</div>'+
+      (x.can?'<input class="inp bigamt num" id="ed-a'+i+'" inputmode="decimal" value="'+x.amount+'" aria-label="ยอดบิล '+(i+1)+'"><input class="inp" id="ed-n'+i+'" placeholder="หมายเหตุ (ถ้ามี)" value="'+esc(x.note)+'" autocomplete="off" aria-label="หมายเหตุบิล '+(i+1)+'">'+(S.role==="owner"&&x.r?'<button type="button" class="btn sm danger" data-rm="'+i+'">ยกเลิกบิลนี้</button>':''):'<div class="v num">'+money(x.amount)+'</div>')+'</div></div>').join("")+
+    (rows.some(x=>x.can)?'<button type="button" class="btn primary block sendbtn" id="ed-save">บันทึกการแก้ไข</button>':'')+
+    (S.role==="staff"?'<div class="popsub" style="margin:0">ถ้าจะยกเลิกบิล ให้แตะรายการใน “ที่ส่งวันนี้” ที่หน้าแรก</div>':'')+
+    '<button type="button" class="btn block" id="ed-new">＋ มีบิลใหม่อีกใบ (คนละใบกับข้างบน)</button><button type="button" class="lnk" id="ed-back">กลับ</button>',p=>{
+    const back=()=>{if(BK.open)bulkDraw()};
+    const upd=(r,patch)=>store.updReq(r.staff||S.me,r.id,patch).then(()=>{Object.assign(r,patch)});
+    p.querySelector("#ed-back").addEventListener("click",back);
+    p.querySelector("#ed-new").addEventListener("click",()=>{(BK.open2=BK.open2||{})[d.id]=true;BK.data[d.id]={bills:[{a:"",p:defPay(g)}],hold:(BK.data[d.id]||{}).hold||false};bkSave();bulkDraw()});
+    p.querySelectorAll("[data-rm]").forEach(b=>arm(b,"กดอีกครั้งเพื่อยกเลิกบิลนี้",()=>{const r=rows[+b.dataset.rm].r;b.disabled=true;
+      upd(r,payR(r)==="cash"?{deleted:true}:{status:"cancelled",cancelledAt:Date.now()}).then(()=>{toast("ยกเลิกบิลแล้ว");render();bkEdit(d,g)}).catch(fail)}));
+    const sv=p.querySelector("#ed-save");sv&&sv.addEventListener("click",()=>{if(Date.now()<enterAfter)return;
+      const jobs=[];
+      for(let i=0;i<rows.length;i++){const x=rows[i];if(!x.can)continue;
+        const am=num(p.querySelector("#ed-a"+i).value),nt=p.querySelector("#ed-n"+i).value.trim();if(am==null||am<=0){toast("ยอดต้องมากกว่า 0");return}
+        const changed=am!==x.amount;if(!changed&&nt===x.note)continue;
+        if(x.entry)jobs.push(()=>store.patchDay(date,{entries:{[d.id]:{name:d.name,group:g,amount:am,note:nt}}}).then(()=>{Object.assign(had.entry,{amount:am,note:nt})}));
+        else{const again=changed&&payR(x.r)==="transfer"&&x.r.status==="pending";jobs.push(()=>upd(x.r,Object.assign({amount:am,note:nt},again?{needsCheck:true}:{})))}}
+      if(!jobs.length){back();return}
+      sv.disabled=true;Promise.all(jobs.map(j=>j())).then(()=>{toast("แก้ไขแล้ว");render();back()}).catch(e=>{sv.disabled=false;fail(e)})})})}
 
 /* ---- 2. ตรวจยอดก่อนส่ง: ทีละรายชื่อ ยืนยันแล้วส่งเฉพาะรายนั้น ---- */
 const wayText=b=>b.till?"เงินในเก๊ะ":bkWays.find(w=>w[0]===b.p)[1];
@@ -1116,7 +1148,7 @@ async function bulkSend(x){
       if(b.p==="transfer"&&S.role==="owner")body.hold=!!x.hold;else if(b.p==="transfer"&&x.hold)body.hold=true;
       await store.sendReq(body);
       const rec=run.data[x.d.id];rec.bills.splice(rec.bills.indexOf(b),1);bkSave()}   // ส่งแล้วเอาออกจากร่าง ลองใหม่จะไม่ซ้ำ
-    delete run.data[x.d.id];bkSave();run.sending=false;run.sent++;if(run.jumped)run.ri=0;run.jumped=false;toast((S.role==="owner"?"บันทึก ":"ส่ง ")+x.d.name+" แล้ว");
+    delete run.data[x.d.id];if(run.open2)delete run.open2[x.d.id];bkSave();run.sending=false;run.sent++;if(run.jumped)run.ri=0;run.jumped=false;toast((S.role==="owner"?"บันทึก ":"ส่ง ")+x.d.name+" แล้ว");
     if(run===BK&&BK.open){render();rvDraw()}
   }catch(e){run.sending=false;fail(e);if(run===BK&&BK.open)rvDraw()}
 }
