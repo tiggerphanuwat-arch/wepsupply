@@ -55,7 +55,7 @@ main{padding-left:max(14px,env(safe-area-inset-left,0px));padding-right:max(14px
 .banner{border-radius:12px;padding:10px 14px;font-size:13px;margin-bottom:10px;background:var(--accent-soft);color:var(--accent);display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
 .banner.warn{background:var(--warn-soft);color:var(--warn)}
 
-.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--surface);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding:0 env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--surface);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);padding:0 env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
 .tab{background:none;border:0;padding:9px 2px 8px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;color:var(--muted);position:relative}
 .tab svg{width:23px;height:23px}
 .tab[aria-current="page"]{color:var(--accent);font-weight:700}
@@ -354,12 +354,13 @@ const IC={
  day:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4M9 11h7M9 15h7M9 19h4"/></svg>',
  dir:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M21 20c0-2.6-1.6-4.8-4-5.6"/></svg>',
  sum:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 20V11M10 20V5M16 20v-6M22 20H2"/></svg>',
+ rev:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>',
  prev:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg>',
  next:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg>',
  pen:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>',
  pdf:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6z"/><path d="M12 10v7M9 14l3 3 3-3"/></svg>'
 };
-const TABS=[["inbox","หน้าแรก"],["day","รายวัน"],["dir","รายชื่อ"],["sum","สรุปเดือน"]];
+const TABS=[["inbox","หน้าแรก"],["day","รายวัน"],["rev","ยอดขาย"],["dir","รายชื่อ"],["sum","สรุปเดือน"]];
 
 /* helpers */
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -444,6 +445,7 @@ function reqChanges(old,patch){
 function dayChanges(day,patch){
   const out=[],c=(day&&day.cash)||{};
   for(const k in patch.cash||{})if((patch.cash[k]??null)!==(c[k]??null))out.push({name:k==="opening"?"เงินตั้งต้น":"เงินที่เหลือ",what:showAmt(c[k])+" → "+showAmt(patch.cash[k])});
+  const sl=(day&&day.sales)||{};for(const k in patch.sales||{})if((patch.sales[k]??null)!==(sl[k]??null))out.push({name:SALES_L[k]||k,what:showAmt(sl[k])+" → "+showAmt(patch.sales[k])});
   for(const id in patch.entries||{}){const n=patch.entries[id],o=((day&&day.entries)||{})[id];
     if(!o){const bits=[n.amount!=null?"ยอด "+money(n.amount):"",n.note?"หมายเหตุ "+n.note:""].filter(Boolean);if(bits.length)out.push({name:n.name,what:"เพิ่มรายการ "+bits.join(" · ")});continue}
     const w=n.deleted?["ลบรายการ ยอด "+showAmt(o.amount)]:diffFields(Object.assign({},o,{pay:payE(o),name:o.name||n.name,group:o.group||n.group}),n);
@@ -677,7 +679,7 @@ function render(){
   const v=document.getElementById("view");
   const ae=document.activeElement;const keep=ae&&ae.id&&v.contains(ae)?{id:ae.id,v:ae.value,s:ae.selectionStart,e:ae.selectionEnd}:null;
   if(S.role==="staff")v.innerHTML=vStaff();
-  else v.innerHTML=editBanner()+holdBanner()+(S.tab==="inbox"?vInbox():S.tab==="day"?vDay():S.tab==="dir"?vDir():vSum());
+  else v.innerHTML=editBanner()+holdBanner()+(S.tab==="inbox"?vInbox():S.tab==="day"?vDay():S.tab==="rev"?vRev():S.tab==="dir"?vDir():vSum());
   v.querySelectorAll("[data-edits]").forEach(b=>b.addEventListener("click",()=>editsPop(b.dataset.edits)));
   v.querySelectorAll(".banner [data-tab]").forEach(b=>b.addEventListener("click",()=>setTab(b.dataset.tab)));
   if(keep){const el=document.getElementById(keep.id);if(el){if(el.tagName==="INPUT"&&el.type!=="date")el.value=keep.v;el.focus();try{el.setSelectionRange(keep.s,keep.e)}catch(e){}}}
@@ -883,6 +885,48 @@ function vDir(){
   return h+'</div></div>';
 }
 
+/* ---- owner: ยอดขาย / กำไร / เงินเกินเงินขาด ---- */
+const SALES_L={sale:"ยอดขาย",shrimp:"ยอดขายกุ้ง",glass:"ยอดขายแก้ว",squid:"ยอดขายหมึกบด",other:"ค่าใช้จ่ายอื่นๆ",cash:"เงินสด",co:"เงินโอนบัญชีบริษัท",pe:"เงินโอนบัญชีบุคคล",card:"ยอดรูดบัตร",dep:"เงินมัดจำ"};
+function salesCalc(day,date){
+  const v=(day&&day.sales)||{},n=k=>Number(v[k])||0;
+  const t=totals(day,date);
+  const net=r2(n("sale")-n("shrimp")-n("glass")-n("squid"));
+  const exp=r2(t.all+n("other")),profit=r2(net-exp);
+  const got=r2(n("cash")+n("co")+n("pe")+n("card")+n("dep"));
+  const has=["sale","cash","co","pe","card","dep"].some(k=>v[k]!=null);
+  return {v,t,net,exp,profit,got,diff:has?r2(got-n("sale")):null,sale:n("sale")}}
+const rvIn=(k,l,v)=>'<div class="line"><label for="rv-'+k+'">'+l+'</label><input class="inp num rv" id="rv-'+k+'" data-k="'+k+'" inputmode="decimal" placeholder="0" value="'+(v!=null?v:"")+'" style="width:140px;text-align:right"></div>';
+function vRev(){
+  const c=salesCalc(S.day,S.date),v=c.v,t=c.t,isT=S.date===today();
+  let h='<div class="datebar"><button class="iconbtn" data-act="dprev" aria-label="วันก่อน">'+IC.prev+'</button><label class="datelabel num">'+esc(thD(S.date))+(isT?' <small>วันนี้</small>':'')+'<input type="date" id="dpick" value="'+S.date+'" aria-label="เลือกวันที่"></label><button class="iconbtn" data-act="dnext" aria-label="วันถัดไป">'+IC.next+'</button></div>';
+  h+='<div class="cols"><div class="colstack">';
+  h+='<div class="sec"><div class="sec-h"><h2>1. สรุปยอดขายรายวัน</h2></div><div class="cashbox">'+rvIn("sale","ยอดขาย",v.sale)+rvIn("shrimp","ยอดขายกุ้ง",v.shrimp)+rvIn("glass","ยอดขายแก้ว",v.glass)+rvIn("squid","ยอดขายหมึกบด",v.squid)+
+    '<div class="line"><span><b>สุทธิยอดขาย</b></span><span class="num"><b>'+money(c.net)+'</b></span></div></div></div>';
+  h+='<div class="sec"><div class="sec-h"><div><h2>ค่าใช้จ่ายรายวัน</h2><div class="sub">ดึงจากสมุดจ่ายของวันนี้อัตโนมัติ</div></div><div class="tot num">'+money(c.exp)+'</div></div><div class="cashbox">'+
+    ["sup",...CASHG].map(g=>'<div class="line"><span>'+esc(GROUPS[g].t)+'</span><span class="num">'+money(t[g])+'</span></div>').join("")+
+    '<div class="line"><span>รวมจากสมุดจ่าย</span><span class="num">'+money(t.all)+'</span></div>'+rvIn("other","อื่นๆ (ใส่เอง)",v.other)+
+    '<div class="line"><span><b>ยอดค่าใช้จ่าย</b></span><span class="num"><b>'+money(c.exp)+'</b></span></div></div></div>';
+  h+='<div class="sec"><div class="sec-h"><h2>สรุปกำไร</h2>'+(c.sale||c.exp?'<span class="pill '+(c.profit<0?'bad':'good')+'">'+(c.profit<0?'ขาดทุน':'กำไร')+'</span>':'')+'</div><div class="cashbox"><div class="line"><span>สุทธิยอดขาย − ยอดค่าใช้จ่าย</span><span class="num"><b style="font-size:20px">'+money(c.profit)+'</b></span></div></div></div>';
+  h+='</div><div class="colstack">';
+  h+='<div class="sec"><div class="sec-h"><h2>2. สรุปยอดเงินรายวัน</h2></div><div class="cashbox">'+rvIn("cash","เงินสด",v.cash)+rvIn("co","เงินโอนบัญชีบริษัท",v.co)+rvIn("pe","เงินโอนบัญชีบุคคล",v.pe)+rvIn("card","ยอดรูดบัตร",v.card)+rvIn("dep","เงินมัดจำ",v.dep)+
+    '<div class="line"><span><b>ยอดขายรายวัน (รวมทุกช่องทาง)</b></span><span class="num"><b>'+money(c.got)+'</b></span></div></div></div>';
+  const d=c.diff;
+  h+='<div class="sec"><div class="sec-h"><h2>3. ยอดสุทธิ</h2>'+(d===0?'<span class="pill good">พอดี</span>':'')+'</div><div class="cashbox"><div class="line"><span>เงินที่รับ − ยอดขาย</span><span class="num">'+(d!=null?money(c.got)+' − '+money(c.sale):"–")+'</span></div>'+
+    '<div class="ovr"><div class="over"><div class="k">เงินเกิน</div><div class="v num">'+(d!=null&&d>0?money(d):"–")+'</div></div><div class="short"><div class="k">เงินขาด</div><div class="v num">'+(d!=null&&d<0?money(-d):"–")+'</div></div></div></div></div>';
+  return h+'</div></div>'}
+/* ยอดขายทั้งเดือน (ใช้ใน “สรุปเดือน”) */
+function salesMonth(per){
+  const a={days:0,sale:0,net:0,exp:0,profit:0,short:0,over:0,nS:0,nO:0};
+  S.mdays.forEach(day=>{if(!day.sales||day.sales.sale==null)return;const c=salesCalc(day,day.date);a.days++;a.sale+=c.sale;a.net+=c.net;a.exp+=c.exp;a.profit+=c.profit;
+    if(c.diff<0){a.short-=c.diff;a.nS++}else if(c.diff>0){a.over+=c.diff;a.nO++}});
+  for(const k in a)a[k]=r2(a[k]);return a}
+function revSumHTML(){
+  const a=salesMonth();
+  if(!a.days)return '<div class="sec" style="margin-bottom:14px"><div class="sec-h"><div><h2>ยอดขายและกำไร</h2><div class="sub">ทั้งเดือน</div></div></div><div class="empty">ยังไม่มียอดขายในเดือนนี้<br>กรอกที่แท็บ “ยอดขาย” แล้วยอดจะมารวมที่นี่</div></div>';
+  return '<div class="sec" style="margin-bottom:14px"><div class="sec-h"><div><h2>ยอดขายและกำไร</h2><div class="sub">ทั้งเดือน · กรอกยอดขายแล้ว '+a.days+' วัน</div></div><span class="pill '+(a.profit<0?'bad':'good')+'">'+(a.profit<0?'ขาดทุน ':'กำไร ')+money(Math.abs(a.profit))+'</span></div><div class="cashbox">'+
+    '<div class="line"><span>ยอดขายรวม</span><span class="num">'+money(a.sale)+'</span></div><div class="line"><span>สุทธิยอดขาย</span><span class="num">'+money(a.net)+'</span></div><div class="line"><span>ค่าใช้จ่ายรวม</span><span class="num">'+money(a.exp)+'</span></div>'+
+    '<div class="ovr"><div class="short"><div class="k">เงินขายขาดรวม</div><div class="v num">'+(a.short?money(a.short):"–")+'</div></div><div class="over"><div class="k">เงินเกินรวม</div><div class="v num">'+(a.over?money(a.over):"–")+'</div></div></div></div></div>'}
+
 /* ---- owner: summary ---- */
 function monthAgg(){
   const per={};const by={};const tot={payT:0,payC:0,coreT:0,coreC:0,win:0};["sup",...CASHG].forEach(g=>tot[g]=0);
@@ -907,7 +951,7 @@ function vSum(){
   const {per,by,tot,cs}=monthAgg();
   let h='<div class="datebar"><button class="iconbtn" data-act="mprev" aria-label="เดือนก่อน">'+IC.prev+'</button><div class="datelabel">'+esc(thM(S.month))+'</div><button class="iconbtn" data-act="mnext" aria-label="เดือนถัดไป">'+IC.next+'</button></div>';
   h+='<div class="kpis"><div class="kpi t"><div class="k">1) รวมทุกอย่าง</div><div class="v num">'+money(tot.all)+'</div></div><div class="kpi t"><div class="k">2) ค่าใช้จ่ายร้าน (ซัพ + ตลาด + ค่าวิน)</div><div class="v num">'+money(tot.core)+'</div><div class="k" style="margin-top:2px">โอน '+money0(tot.coreT)+' · เงินสด '+money0(tot.coreC)+'</div></div><div class="kpi"><div class="k">จ่ายโดยโอน (ทุกหมวด)</div><div class="v num">'+money(tot.payT)+'</div></div><div class="kpi"><div class="k">จ่ายเงินสด (ทุกหมวด)</div><div class="v num">'+money(tot.payC)+'</div></div></div>';
-  h+=tillSumHTML(r2(tot.till||0))+cashSumHTML(cs)+'<div class="cols"><div class="colstack">';
+  h+=revSumHTML()+tillSumHTML(r2(tot.till||0))+cashSumHTML(cs)+'<div class="cols"><div class="colstack">';
   const[y,m]=S.month.split("-").map(Number);const dim=new Date(y,m,0).getDate();let mx=0;for(let i=1;i<=dim;i++){const t=per[S.month+"-"+pad(i)];if(t)mx=Math.max(mx,t.all)}
   let bars="",ax="";for(let i=1;i<=dim;i++){const k=S.month+"-"+pad(i);const t=per[k]||{core:0,other:0,all:0};const H=v=>mx?v/mx*100:0;
     bars+='<div class="bcol" data-act="goto" data-date="'+k+'" title="'+esc(thDs(k)+" ร้าน "+money(t.core)+" · อื่น "+money(t.all-t.core))+'"><i style="height:'+H(t.all-t.core)+'%;background:var(--personal);border-radius:3px 3px 0 0"></i><i style="height:'+H(t.core)+'%;background:var(--sup)"></i></div>';ax+='<span>'+(i===1||i%5===0?i:"")+'</span>'}
@@ -1581,6 +1625,7 @@ document.getElementById("stickyroot").addEventListener("click",onClick);
 document.getElementById("view").addEventListener("change",e=>{
   const t=e.target;
   if(t.id==="dpick"&&t.value)return setDate(t.value);
+  if(t.classList.contains("rv")){const k=t.dataset.k,x=num(t.value),cur=((S.day&&S.day.sales)||{})[k];if(cur===x||(cur==null&&x==null))return;store.patchDay(S.date,{sales:{[k]:x}}).catch(fail);return}
   if(t.id==="c-open"||t.id==="c-left"){const k=t.id==="c-open"?"opening":"left";const v=num(t.value);const cur=((S.day&&S.day.cash)||{})[k];if(cur===v||(cur==null&&v==null))return;store.patchDay(S.date,{cash:{[k]:v}}).catch(fail);return}
   if(t.classList.contains("amt")){const id=t.dataset.id;const v=num(t.value);const cur=(((S.day&&S.day.entries)||{})[id]||{}).amount;if(cur===v||(cur==null&&v==null))return;
     store.patchDay(S.date,{entries:{[id]:{name:t.dataset.name,group:t.dataset.g,amount:v}}}).catch(fail);return}
@@ -1595,8 +1640,8 @@ document.getElementById("view").addEventListener("keydown",e=>{
   if(t.id==="s-amt"){e.preventDefault();(document.getElementById("s-amt2")||document.getElementById("s-note")).focus();return}
   if(t.id==="s-amt2"){e.preventDefault();document.getElementById("s-note").focus();return}
   if(t.id==="sq"){e.preventDefault();const first=document.querySelector('#view [data-act="spick"]');if(first)first.click();return}
-  if(!t.classList.contains("amt")&&t.id!=="c-open"&&t.id!=="c-left")return;e.preventDefault();
-  const all=[...document.querySelectorAll("#view input.amt, #c-open, #c-left")];const i=all.indexOf(t);if(all[i+1])all[i+1].focus();else t.blur();
+  if(!t.classList.contains("amt")&&!t.classList.contains("rv")&&t.id!=="c-open"&&t.id!=="c-left")return;e.preventDefault();
+  const all=[...document.querySelectorAll("#view input.amt, #view input.rv, #c-open, #c-left")];const i=all.indexOf(t);if(all[i+1])all[i+1].focus();else t.blur();
 });
 /* กด Enter = ปุ่มหลัก (ปุ่มลบ/ยกเลิกรายการ ต้องแตะเองเท่านั้น) */
 document.addEventListener("keydown",e=>{
