@@ -254,6 +254,7 @@ main{padding-left:max(14px,env(safe-area-inset-left,0px));padding-right:max(14px
 /* summary */
 .xohd{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.xorow{display:grid;grid-template-columns:minmax(0,1fr) 104px 40px;gap:6px;align-items:center}.xorow .num{text-align:right}.xorow .iconbtn{width:40px;height:40px;min-width:0}
 .morow{display:grid;grid-template-columns:minmax(0,1fr) 100px auto;gap:6px;align-items:center}.morow.x{grid-template-columns:minmax(0,1fr) 92px auto 40px}.morow.miss label{color:var(--bad);font-weight:700}.morow.miss label small{display:block;font-size:12px;font-weight:600}.morow.miss .inp{border-color:var(--bad);background:var(--bad-soft)}.banner.bad{background:var(--bad-soft);color:var(--bad);border:1px solid var(--bad)}
+.by{display:block;font-size:11px;color:var(--muted);font-weight:500}
 .morow .num{text-align:right}.morow .iconbtn{width:40px;height:40px;min-width:0}.pdb[aria-pressed=true]{background:var(--good-soft);color:var(--good);border-color:var(--good)}
 .kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:14px}
 .kpi{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px;min-width:0}
@@ -472,15 +473,30 @@ function editsPop(kind){
   const l=kind==="today"?S.editsToday:kind==="day"?S.edits.filter(e=>e.date===S.date):S.edits;
   pop('<h3>ประวัติการแก้ไข</h3><div class="info">'+editList(l)+'</div><button class="btn primary block" id="x">ปิด</button>',p=>p.querySelector("#x").addEventListener("click",close))}
 
+/* ใส่ชื่อคนกรอกลงในข้อมูล (เจ้าของร้านเท่านั้น) · ใช้แสดงป้าย “โดย …” */
+function withBy(patch){const nm=S.role==="owner"?S.myName:"";if(!nm||nm==="เจ้าของ")return patch;
+  const P=JSON.parse(JSON.stringify(patch)),by={};
+  for(const k in P.sales||{}){const v=P.sales[k];if(v&&typeof v==="object"){for(const id in v)if(v[id]&&!v[id].deleted)v[id].by=nm}else by["s_"+k]=nm}
+  for(const k in P.oth||{})by["o_"+k]=nm;
+  for(const k in P.cash||{})by["c_"+k]=nm;
+  for(const id in P.entries||{})if(P.entries[id]&&!P.entries[id].deleted)P.entries[id].by=nm;
+  if(Object.keys(by).length)P.by=by;return P}
+function withByMonth(patch){const nm=S.role==="owner"?S.myName:"";if(!nm||nm==="เจ้าของ")return patch;
+  const P=JSON.parse(JSON.stringify(patch));
+  for(const k in P.v||{})P.v[k].by=nm;
+  for(const id in P.x||{})if(!P.x[id].deleted)P.x[id].by=nm;
+  return P}
 const store={
-  patchDay(date,patch){
+  patchDay(date,patch0){
+    const patch=patch0;
     const log=S.role==="owner"&&date<today()?dayChanges(S.day&&date===S.date?S.day:null,patch,date):[];
+    const P=withBy(patch);
     return Q("days/"+date,async()=>{const ref=db.doc("days/"+date);
-      try{await ref.update(patch)}catch(e){
-        if(e&&e.code==="invalid_argument"){const s=await ref.get();if(s.exists)throw e;await ref.set(Object.assign({date},patch))}
-        else if(e&&e.code==="unavailable"){await new Promise(r=>setTimeout(r,500+Math.random()*600));await ref.update(patch)}else throw e}}).then(()=>logEdits(date,log));
+      try{await ref.update(P)}catch(e){
+        if(e&&e.code==="invalid_argument"){const s=await ref.get();if(s.exists)throw e;await ref.set(Object.assign({date},P))}
+        else if(e&&e.code==="unavailable"){await new Promise(r=>setTimeout(r,500+Math.random()*600));await ref.update(P)}else throw e}}).then(()=>logEdits(date,log));
   },
-  patchMonth(m,patch){return Q("months/"+m,async()=>{const ref=db.doc("months/"+m);try{await ref.update(patch)}catch(e){if(e&&e.code==="invalid_argument"){const g=await ref.get();if(g.exists)throw e;await ref.set(Object.assign({month:m},patch))}else if(e&&e.code==="unavailable"){await new Promise(r=>setTimeout(r,600));await ref.update(patch)}else throw e}})},
+  patchMonth(m,patch0){const patch=withByMonth(patch0);return Q("months/"+m,async()=>{const ref=db.doc("months/"+m);try{await ref.update(patch)}catch(e){if(e&&e.code==="invalid_argument"){const g=await ref.get();if(g.exists)throw e;await ref.set(Object.assign({month:m},patch))}else if(e&&e.code==="unavailable"){await new Promise(r=>setTimeout(r,600));await ref.update(patch)}else throw e}})},
   saveDir(id,body){return Q("dir/"+id,()=>db.doc("dir/"+id).set(body))},
   delDir(id){return Q("dir/"+id,()=>db.doc("dir/"+id).delete())},
   saveNames(list){return Q("public/names",()=>db.doc("public/names").set({items:list,at:Date.now()}))},
@@ -494,7 +510,7 @@ const store={
 };
 function fail(e){if(e&&e.code==="quota_exceeded")toast("พื้นที่เก็บข้อมูลเต็ม");else if(e&&e.code==="invalid_argument")toast("บันทึกไม่ได้ บัญชีนี้ไม่มีสิทธิ์");else toast("บันทึกไม่สำเร็จ ลองอีกครั้ง")}
 function sync(k,t){document.getElementById("sync").innerHTML='<span class="dot '+k+'"></span>'+esc(t)}
-let lt=null;function ok(){if(lt){clearTimeout(lt);lt=null;setBanner("")}sync("ok","บันทึกออนไลน์")}
+let lt=null;function ok(){if(lt){clearTimeout(lt);lt=null;setBanner("")}sync("ok","บันทึกออนไลน์"+(S.isOwner&&S.myName&&S.myName!=="เจ้าของ"?" · "+S.myName:""))}
 function err(){sync("warn","เชื่อมต่อไม่ได้");setBanner('<div class="banner warn">ดึงข้อมูลไม่ได้ตอนนี้ ลองเปิดหน้านี้ใหม่</div>')}
 function setBanner(h){document.getElementById("banner").innerHTML=h}
 
@@ -538,7 +554,7 @@ async function boot(){
   if(!ses){showLogin();return}
   const prof=await SB.profile(ses.user.id);
   if(!prof){try{await SB.cl.auth.signOut()}catch(e){}LG.msg="บัญชีนี้ยังไม่ได้ลงทะเบียนกับร้าน";showLogin();return}
-  db=SB.db;USER=SB.user;DL=SB.dl;S.mode="live";S.me=ses.user.id;S.isOwner=prof.role==="owner";S.myName=prof.name||"";
+  db=SB.db;USER=SB.user;DL=SB.dl;S.mode="live";S.me=ses.user.id;S.isOwner=prof.role==="owner";S.myName=(prof.role==="owner"&&lsName())||prof.name||"";
   bioInit();
   startLive();
 }
@@ -906,7 +922,8 @@ function othVal(day,date,k){const o=day&&day.oth&&day.oth[k];const v=o?o.a:undef
 const othFilled=(day,date,k)=>{const o=day&&day.oth&&day.oth[k];return !!(o&&o.a!==undefined)||(k==="welfare"&&date>=WELFARE_FROM)||(k in OTH_LEG&&grpHas(day,date,k))};
 const othMissing=(day,date)=>date>today()?[]:Object.keys(OTH_L).concat(Object.keys(OTH_LEG)).filter(k=>!othFilled(day,date,k));
 const othFixed=(day,date)=>r2(Object.keys(OTH_L).concat(Object.keys(OTH_LEG),Object.keys(OTH_OLD)).reduce((s,k)=>s+othVal(day,date,k),0));
-const otIn=(k,l,v,filled)=>filled?'<div class="morow"><label for="ot-'+k+'">'+l+'</label><input class="inp num ot" id="ot-'+k+'" data-k="'+k+'" inputmode="decimal" placeholder="ไม่มี" value="'+(v?v:"")+'"><span></span></div>'
+const byTag=n=>n?'<small class="by">โดย '+esc(n)+'</small>':'';
+const otIn=(k,l,v,filled)=>filled?'<div class="morow"><label for="ot-'+k+'">'+l+byTag(((S.day&&S.day.by)||{})["o_"+k])+'</label><input class="inp num ot" id="ot-'+k+'" data-k="'+k+'" inputmode="decimal" placeholder="ไม่มี" value="'+(v?v:"")+'"><span></span></div>'
   :'<div class="morow miss"><label for="ot-'+k+'">'+l+'<small>ยังไม่ได้กรอก</small></label><input class="inp num ot" id="ot-'+k+'" data-k="'+k+'" inputmode="decimal" placeholder="ใส่ยอด" value=""><button type="button" class="btn sm" data-act="otnone" data-k="'+k+'">ไม่มี</button></div>';
 const MG=[["sal","เงินเดือน",[["s_guide","ไกด์"],["s_focus","โฟกัส"],["s_tigger","ทิกเกอร์"],["s_king","กิ่ง"],["s_fresh","เฟรช"],["s_grand","ย่า/ยาย"]]],
 ["home","ค่าน้ำ / ค่าไฟ",[["water","ค่าน้ำ"],["elec","ค่าไฟ"]]],
@@ -918,7 +935,7 @@ const MG=[["sal","เงินเดือน",[["s_guide","ไกด์"],["s_f
 function monCalc(){
   const cur=S.mon||{},prev=S.monPrev||{},cv=cur.v||{},pv=prev.v||{},cx=cur.x||{},px=prev.x||{};
   let total=0,paidSum=0;
-  const groups=MG.map(g=>{const rows=g[2].map(([k,l])=>{const c=cv[k],a=c&&c.a!==undefined?(Number(c.a)||0):(pv[k]&&pv[k].a!==undefined?(Number(pv[k].a)||0):0);const paid=!!(c&&c.paid);total+=a;if(paid)paidSum+=a;return {k,l,a,paid}});return {k:g[0],t:g[1],rows,extras:[],sub:0}});
+  const groups=MG.map(g=>{const rows=g[2].map(([k,l])=>{const c=cv[k],a=c&&c.a!==undefined?(Number(c.a)||0):(pv[k]&&pv[k].a!==undefined?(Number(pv[k].a)||0):0);const paid=!!(c&&c.paid);total+=a;if(paid)paidSum+=a;return {k,l,a,paid,by:c&&c.by||(a&&pv[k]&&pv[k].by)||""}});return {k:g[0],t:g[1],rows,extras:[],sub:0}});
   const ids=new Set([...Object.keys(px),...Object.keys(cx)]);
   ids.forEach(id=>{const it=Object.assign({},px[id],cx[id]);if(it.deleted||!it.g)return;const gr=groups.find(z=>z.k===it.g);if(!gr)return;const a=Number(it.a)||0,paid=!!(cx[id]&&cx[id].paid);gr.extras.push({id,g:it.g,n:it.n||"",a,paid});total+=a;if(paid)paidSum+=a});
   groups.forEach(g=>g.sub=r2(g.rows.reduce((s,r)=>s+r.a,0)+g.extras.reduce((s,r)=>s+r.a,0)));
@@ -944,7 +961,7 @@ function vOth(){
   h+='<div class="datebar"><button class="iconbtn" data-act="mprev" aria-label="เดือนก่อน">'+IC.prev+'</button><div class="datelabel">'+esc(thM(S.month))+'</div><button class="iconbtn" data-act="mnext" aria-label="เดือนถัดไป">'+IC.next+'</button></div>';
   h+='<div class="kpis"><div class="kpi t"><div class="k">รวมรายเดือน</div><div class="v num">'+money(m.total)+'</div></div><div class="kpi"><div class="k">ยังไม่จ่าย</div><div class="v num">'+money(m.unpaid)+'</div></div></div><div class="popsub" style="margin:0 0 10px">ยอดขึ้นให้จากเดือนก่อน แก้ได้ · กด “จ่ายแล้ว” เมื่อจ่ายเสร็จ</div>';
   h+='<div class="cols"><div class="colstack">'+m.groups.map(g=>'<div class="sec"><div class="sec-h"><h2>'+esc(g.t)+'</h2><div class="tot num">'+money(g.sub)+'</div></div><div class="cashbox">'+
-    g.rows.map(r=>'<div class="morow"><label for="mo-'+r.k+'">'+esc(r.l)+'</label><input class="inp num mo" id="mo-'+r.k+'" data-k="'+r.k+'" inputmode="decimal" placeholder="0" value="'+(r.a?r.a:"")+'">'+paidBtn('data-k="'+r.k+'"',r.paid)+'</div>').join("")+
+    g.rows.map(r=>'<div class="morow"><label for="mo-'+r.k+'">'+esc(r.l)+byTag(r.by)+'</label><input class="inp num mo" id="mo-'+r.k+'" data-k="'+r.k+'" inputmode="decimal" placeholder="0" value="'+(r.a?r.a:"")+'">'+paidBtn('data-k="'+r.k+'"',r.paid)+'</div>').join("")+
     g.extras.map(x=>'<div class="morow x"><input class="inp mx" id="mx-'+x.id+'-n" data-id="'+x.id+'" data-g="'+g.k+'" data-f="n" placeholder="ชื่อรายการ" value="'+esc(x.n)+'"><input class="inp num mx" id="mx-'+x.id+'-a" data-id="'+x.id+'" data-g="'+g.k+'" data-f="a" inputmode="decimal" placeholder="0" value="'+(x.a?x.a:"")+'">'+paidBtn('data-id="'+x.id+'"',x.paid)+'<button type="button" class="iconbtn" data-act="model" data-id="'+x.id+'" data-g="'+g.k+'" aria-label="ลบรายการนี้">✕</button></div>').join("")+
     '<button type="button" class="btn sm" data-act="moadd" data-g="'+g.k+'">+ เพิ่มรายการ</button></div></div>').join("")+'</div></div>';
   return h}
@@ -953,7 +970,7 @@ function salesCalc(day,date){
   const v=(day&&day.sales)||{},n=k=>Number(v[k])||0;
   const t=totals(day,date);
   const net=r2(n("sale")-n("shrimp")-n("glass")-n("squid"));
-  const lst=k=>Object.entries(v[k]||{}).filter(([i,x])=>x&&!x.deleted).map(([i,x])=>({id:i,n:x.n||"",a:Number(x.a)||0}));
+  const lst=k=>Object.entries(v[k]||{}).filter(([i,x])=>x&&!x.deleted).map(([i,x])=>({id:i,n:x.n||"",a:Number(x.a)||0,by:x.by||""}));
   const xo=lst("xo"),mr=lst("mr"),mrSum=r2(mr.reduce((s,x)=>s+x.a,0)),dr=lst("dr"),drSum=r2(dr.reduce((s,x)=>s+x.a,0)+n("drw"));
   const oth=r2(xo.reduce((s,x)=>s+x.a,0)+n("other"));
   const oF=othFixed(day,date),othAll=r2(oF+oth+t.other+mrSum);
@@ -963,13 +980,13 @@ function salesCalc(day,date){
   return {v,t,xo,mr,mrSum,dr,drSum,oth,oF,othAll,net,exp,profit,got,wk:wkSum(day,date),total:r2(got+wkSum(day,date)),diff:has?r2(got+wkSum(day,date)-n("sale")):null,sale:n("sale")}}
 const RV_REQ=["sale","shrimp","glass","squid","cash","co","pe","card","dep"];
 const rvMissing=day=>S.date>today()?[]:RV_REQ.filter(k=>!day||!day.sales||day.sales[k]==null);
-const rvIn=(k,l,v)=>(v!=null||S.date>today())?'<div class="morow"><label for="rv-'+k+'">'+l+'</label><input class="inp num rv" id="rv-'+k+'" data-k="'+k+'" inputmode="decimal" placeholder="ไม่มี" value="'+(v?v:"")+'"><span></span></div>'
+const rvIn=(k,l,v)=>(v!=null||S.date>today())?'<div class="morow"><label for="rv-'+k+'">'+l+byTag(((S.day&&S.day.by)||{})["s_"+k])+'</label><input class="inp num rv" id="rv-'+k+'" data-k="'+k+'" inputmode="decimal" placeholder="ไม่มี" value="'+(v?v:"")+'"><span></span></div>'
   :'<div class="morow miss"><label for="rv-'+k+'">'+l+'<small>ยังไม่ได้กรอก</small></label><input class="inp num rv" id="rv-'+k+'" data-k="'+k+'" inputmode="decimal" placeholder="ใส่ยอด" value=""><button type="button" class="btn sm" data-act="rvnone" data-k="'+k+'">ไม่มี</button></div>';
 function xoHTML(c,key){
   const dr=key==="dr",mr=key==="mr",list=c[key],sum=dr?c.drSum:mr?c.mrSum:c.oth,legacy=dr?c.v.drw:c.v.other;
   let h='<div class="xohd"><b>'+(dr?"เงินลิ้นชักที่ใช้ไป":mr?"ทำบุญ":"เพิ่มเอง")+'</b><span class="sub">'+(mr?"ไม่ต้องใส่ก็ได้ · แยกจากส่วนตัว":"ใส่ชื่อด้วย จะได้รู้ว่าคืออะไร")+'</span></div>';
   if(legacy!=null&&legacy!=="")h+='<div class="line"><span>'+(dr?"ยอดเดิม":"อื่นๆ (ยอดเดิม")+(dr?"":" ไม่มีชื่อ)")+'</span><span class="num">'+money(legacy)+'</span></div>';
-  h+=list.map(x=>'<div class="xorow"><input class="inp xo" id="xo-'+x.id+'-n" data-k="'+key+'" data-id="'+x.id+'" data-f="n" placeholder="ชื่อรายการ" value="'+esc(x.n)+'"><input class="inp num xo" id="xo-'+x.id+'-a" data-k="'+key+'" data-id="'+x.id+'" data-f="a" inputmode="decimal" placeholder="0" value="'+(x.a?x.a:"")+'"><button type="button" class="iconbtn" data-act="xodel" data-k="'+key+'" data-id="'+x.id+'" aria-label="ลบรายการนี้">✕</button></div>').join("");
+  h+=list.map(x=>'<div class="xorow"><input class="inp xo" id="xo-'+x.id+'-n" data-k="'+key+'" data-id="'+x.id+'" data-f="n" placeholder="ชื่อรายการ" value="'+esc(x.n)+'"><input class="inp num xo" id="xo-'+x.id+'-a" data-k="'+key+'" data-id="'+x.id+'" data-f="a" inputmode="decimal" placeholder="0" value="'+(x.a?x.a:"")+'"><button type="button" class="iconbtn" data-act="xodel" data-k="'+key+'" data-id="'+x.id+'" aria-label="ลบรายการนี้">✕</button></div>'+(x.by?'<div class="by" style="margin:-4px 0 4px 4px">โดย '+esc(x.by)+'</div>':'')).join("");
   h+='<button type="button" class="btn sm" data-act="xoadd" data-k="'+key+'">+ เพิ่มรายการ'+(dr?"ที่ใช้ไป":mr?"ทำบุญ":"อื่นๆ")+'</button>';
   if(list.length)h+='<div class="line"><span>'+(dr?"รวมเงินลิ้นชักที่ใช้ไป":mr?"รวมทำบุญ":"รวมอื่นๆ")+'</span><span class="num">'+money(sum)+'</span></div>';
   return h}
@@ -1509,6 +1526,12 @@ function minePop(id){
 }
 
 /* settings + PIN */
+function changeCodePop(){
+  pop('<h3>เปลี่ยนรหัสกลาง</h3><div class="popsub">ทุกคนต้องใช้รหัสใหม่ตอนเข้าครั้งต่อไป เครื่องที่เข้าอยู่แล้วยังใช้ได้จนกว่าจะออกจากระบบ</div><div class="fld"><label for="cc1">รหัสใหม่ 6 หลัก</label><input class="inp" id="cc1" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password"></div><div class="fld"><label for="cc2">พิมพ์รหัสใหม่อีกครั้ง</label><input class="inp" id="cc2" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password"></div><div id="ccm" style="color:var(--bad);font-size:13px"></div><div class="acts"><button class="btn" id="x">ยกเลิก</button><button class="btn primary" id="go">เปลี่ยนรหัส</button></div>',p=>{
+    p.querySelector("#x").addEventListener("click",close);
+    p.querySelector("#go").addEventListener("click",async()=>{const a=p.querySelector("#cc1").value,b=p.querySelector("#cc2").value,m=p.querySelector("#ccm");
+      if(!/^\d{6}$/.test(a)){m.textContent="รหัสต้องเป็นตัวเลข 6 หลัก";return}if(a!==b){m.textContent="รหัสสองช่องไม่ตรงกัน";return}
+      const r=await SB.cl.auth.updateUser({password:"own:"+a+":sahai"});if(r.error){m.textContent="เปลี่ยนไม่สำเร็จ: "+r.error.message;return}close();toast("เปลี่ยนรหัสกลางแล้ว")})})}
 function settingsPop(){
   const L=S.lock;
   pop('<h3>ตั้งค่า</h3>'+
@@ -1516,8 +1539,9 @@ function settingsPop(){
     '<div class="toggle"><div><b>ล็อกด้วยรหัส PIN</b><div style="font-size:13px;color:var(--muted)">ต้องใส่ PIN ทุกครั้งที่เปิดแอป และเมื่อออกจากแอปเกิน 5 นาที</div></div><button class="switch" id="pinsw" role="switch" aria-checked="'+L.enabled+'" aria-label="ล็อกด้วยรหัส PIN"></button></div>'+
     '<div class="info"><div class="it"><div class="k">PIN เจ้าของร้าน</div><div class="v">'+(L.ownerHash?"ตั้งแล้ว":"ยังไม่ได้ตั้ง")+'</div><button class="cp" id="setown">'+(L.ownerHash?"เปลี่ยน":"ตั้ง PIN")+'</button></div><div class="it"><div class="k">PIN พนักงาน (ใช้ร่วมกันทุกคน)</div><div class="v">'+(L.staffHash?"ตั้งแล้ว":"ยังไม่ได้ตั้ง")+'</div><button class="cp" id="setstf">'+(L.staffHash?"เปลี่ยน":"ตั้ง PIN")+'</button></div></div>'+
     '<div style="font-size:12px;color:var(--muted)">PIN กันคนหยิบมือถือไปกดได้ ส่วนการกันคนนอก ระบบให้เข้าได้เฉพาะคนที่มีบัญชีกับร้านนี้ (พนักงานลงทะเบียนด้วยรหัสเชิญ)</div>'+
-    '<button class="btn block" id="x">ปิด</button><button class="btn block" id="lgo2">ออกจากระบบ</button>',p=>{
+    '<button class="btn block" id="chgcode" hidden>เปลี่ยนรหัสกลาง 6 หลัก</button><button class="btn block" id="x">ปิด</button><button class="btn block" id="lgo2">ออกจากระบบ</button>',p=>{
     p.querySelector("#x").addEventListener("click",close);
+    if(SB)SB.cl.auth.getUser().then(r=>{if(r.data&&r.data.user&&r.data.user.email===OWNER_EMAIL){const b=p.querySelector("#chgcode");b.hidden=false;b.addEventListener("click",changeCodePop)}}).catch(()=>{});
     p.querySelector("#lgo2").addEventListener("click",logout);
     let codes=null;
     const drawCodes=()=>{const b=p.querySelector("#codesbox");if(!b)return;if(!codes){b.innerHTML='<div style="font-size:13px;color:var(--muted)">ดูรหัสเชิญไม่ได้ในตอนนี้</div>';return}
@@ -1827,12 +1851,14 @@ const SB=(()=>{
 })();
 async function logout(){try{if(SB)await Promise.race([SB.cl.auth.signOut({scope:"local"}),new Promise(r=>setTimeout(r,4000))])}catch(e){}try{localStorage.removeItem("sahai-auth")}catch(e){}location.hash="";location.reload()}
 /* ---- หน้าล็อกอิน ---- */
-const LG={tab:location.hash==="#owner"?"owner":"staff",reg:false,busy:false,msg:"",name:"",pin:"",code:"",email:"",pw:""};
+const OWNER_EMAIL="shared@owner.example.com";
+const lsName=()=>{try{return localStorage.getItem("sj_owner_name")||""}catch(e){return""}};
+const LG={tab:location.hash==="#owner"?"owner":"staff",reg:false,old:false,busy:false,msg:"",name:lsName(),pin:"",code:"",email:"",pw:""};
 const normName=s=>(s||"").normalize("NFC").trim().replace(/\s+/g," ").toLowerCase();
 async function staffEmail(n){return "s"+(await sha(n)).slice(0,24)+"@staff.example.com"}
 function authMsg(e){const m=(e&&e.message)||"";
-  if(/invalid login/i.test(m))return LG.tab==="staff"?"ชื่อหรือ PIN ไม่ถูกต้อง ถ้าเข้าครั้งแรก ให้กด “ครั้งแรก? ลงทะเบียน” ด้านล่าง":"อีเมลหรือรหัสผ่านไม่ถูกต้อง";
-  if(/already registered|already exists/i.test(m))return LG.tab==="staff"?"ชื่อนี้ลงทะเบียนแล้ว กด “กลับไปเข้าสู่ระบบ” แล้วใส่ PIN เดิม (ถ้าลืม PIN ให้ใช้ชื่ออื่น เช่น เพิ่มเลขท้ายชื่อ)":"อีเมลนี้ลงทะเบียนแล้ว กด “กลับไปเข้าสู่ระบบ”";
+  if(/invalid login/i.test(m))return LG.tab==="staff"?"ชื่อหรือ PIN ไม่ถูกต้อง ถ้าเข้าครั้งแรก ให้กด “ครั้งแรก? ลงทะเบียน” ด้านล่าง":(LG.old?"อีเมลหรือรหัสผ่านไม่ถูกต้อง":"รหัสกลางไม่ถูกต้อง ถ้าใช้ครั้งแรก ให้กด “ตั้งรหัสกลางครั้งแรก” ด้านล่าง");
+  if(/already registered|already exists/i.test(m))return LG.tab==="staff"?"ชื่อนี้ลงทะเบียนแล้ว กด “กลับไปเข้าสู่ระบบ” แล้วใส่ PIN เดิม (ถ้าลืม PIN ให้ใช้ชื่ออื่น เช่น เพิ่มเลขท้ายชื่อ)":(LG.old?"อีเมลนี้ลงทะเบียนแล้ว กด “กลับไปเข้าสู่ระบบ”":"ตั้งรหัสกลางไปแล้ว กด “กลับไปเข้าสู่ระบบ” แล้วใส่ชื่อกับรหัสกลาง (ถ้าลืมรหัส ให้เข้าด้วยอีเมลแบบเดิม แล้วเปลี่ยนในตั้งค่า)");
   if(/database error|owner_code|invite_code|not allowed/i.test(m))return LG.tab==="staff"?"รหัสเชิญร้านไม่ถูกต้อง":"รหัสเจ้าของร้านไม่ถูกต้อง";
   if(/rate|too many|over_request/i.test(m))return "ลองหลายครั้งเกินไป รอสักครู่แล้วลองใหม่";
   if(/fetch|network|load failed/i.test(m))return "เชื่อมต่อไม่ได้ ตรวจสอบอินเทอร์เน็ตแล้วลองใหม่";
@@ -1846,16 +1872,17 @@ function showLogin(){
   v.innerHTML='<div class="staff"><div class="step" style="gap:12px"><h2 style="margin:0">เข้าสู่ระบบ</h2>'+
     '<div class="seg" style="grid-template-columns:1fr 1fr"><button type="button" data-lt="staff" aria-pressed="'+st+'">พนักงาน</button><button type="button" data-lt="owner" aria-pressed="'+!st+'">เจ้าของร้าน</button></div>'+
     (st?f("lg-name","ชื่อของคุณ","text",LG.name,'autocomplete="username" autocapitalize="off"')+f("lg-pin","PIN 4 หลัก","password",LG.pin,'inputmode="numeric" maxlength="4" autocomplete="current-password" placeholder="••••"'):
-      f("lg-email","อีเมล","email",LG.email,'autocomplete="username" inputmode="email" autocapitalize="off"')+f("lg-pw","รหัสผ่าน","password",LG.pw,'autocomplete="current-password"'))+
+      (LG.old?f("lg-email","อีเมล","email",LG.email,'autocomplete="username" inputmode="email" autocapitalize="off"')+f("lg-pw","รหัสผ่าน","password",LG.pw,'autocomplete="current-password"'):f("lg-name","ชื่อของคุณ (ให้ระบบรู้ว่าใครกรอก)","text",LG.name,'autocomplete="username" autocapitalize="off"')+f("lg-pin",LG.reg?"ตั้งรหัสกลาง 6 หลัก (ทุกคนใช้ร่วมกัน)":"รหัสกลาง 6 หลัก","password",LG.pin,'inputmode="numeric" maxlength="6" autocomplete="current-password" placeholder="••••••"')))+
     (LG.reg?f("lg-code",st?"รหัสเชิญร้าน (ขอจากเจ้าของ)":"รหัสเจ้าของร้าน","text",LG.code,'autocomplete="off" autocapitalize="characters"')+(st?'<div style="font-size:12px;color:var(--muted)">ครั้งแรกตั้งชื่อกับ PIN 4 หลักที่จำง่าย ครั้งต่อไปใช้ชื่อกับ PIN เดิมได้เลย ไม่ต้องใส่รหัสเชิญ</div>':''):'')+
     (LG.msg?'<div class="banner warn" style="margin:0">'+esc(LG.msg)+'</div>':'')+
     (!LG.reg&&window.PublicKeyCredential&&SB?'<button type="button" class="btn block sendbtn" id="lg-pk"'+(LG.busy?' disabled':'')+'>สแกนนิ้ว / Face ID เข้าสู่ระบบ</button>':'')+
     '<button class="btn primary block sendbtn" id="lg-go"'+(LG.busy?' disabled':'')+'>'+(LG.busy?"กำลังเข้า…":(LG.reg?"ลงทะเบียนและเข้าใช้งาน":"เข้าใช้งาน"))+'</button>'+
-    '<button class="btn sm" id="lg-reg" style="justify-self:center">'+(LG.reg?"กลับไปเข้าสู่ระบบ":(st?"ครั้งแรก? ลงทะเบียนด้วยรหัสเชิญร้าน":"ลงทะเบียนเจ้าของร้าน (ครั้งแรก)"))+'</button></div></div>';
+    '<button class="btn sm" id="lg-reg" style="justify-self:center">'+(LG.reg?"กลับไปเข้าสู่ระบบ":(st?"ครั้งแรก? ลงทะเบียนด้วยรหัสเชิญร้าน":(LG.old?"ลงทะเบียนเจ้าของร้าน (ครั้งแรก)":"ตั้งรหัสกลางครั้งแรก (ต้องมีรหัสเจ้าของร้าน)")))+'</button>'+(st?'':'<button class="btn sm" id="lg-old" style="justify-self:center">'+(LG.old?"กลับไปใช้ชื่อ + รหัสกลาง":"เข้าด้วยอีเมลแบบเดิม")+'</button>')+'</div></div>';
   const bind=(id,k)=>{const e=document.getElementById(id);e&&e.addEventListener("input",()=>{LG[k]=e.value})};
   bind("lg-name","name");bind("lg-pin","pin");bind("lg-code","code");bind("lg-email","email");bind("lg-pw","pw");
   v.querySelectorAll("[data-lt]").forEach(b=>b.addEventListener("click",()=>{LG.tab=b.dataset.lt;LG.reg=false;LG.msg="";showLogin()}));
   document.getElementById("lg-reg").addEventListener("click",()=>{LG.reg=!LG.reg;LG.msg="";showLogin()});
+  const lo=document.getElementById("lg-old");lo&&lo.addEventListener("click",()=>{LG.old=!LG.old;LG.reg=false;LG.msg="";showLogin()});
   document.getElementById("lg-go").addEventListener("click",loginGo);
   const pk=document.getElementById("lg-pk");pk&&pk.addEventListener("click",loginPasskey);
   v.querySelectorAll(".inp").forEach(i=>i.addEventListener("keydown",e=>{if(e.key==="Enter")loginGo()}));
@@ -1866,11 +1893,14 @@ async function loginGo(){
   if(st){const nm=normName(LG.name);if(!nm)return bad("ใส่ชื่อก่อน");if(!/^\d{4}$/.test(LG.pin))return bad("PIN ต้องเป็นตัวเลข 4 หลัก");
     email=await staffEmail(nm);pw="pin:"+LG.pin+":sahai";
     if(LG.reg){if(!LG.code.trim())return bad("ใส่รหัสเชิญร้านก่อน");meta={kind:"staff",code:LG.code.trim(),name:LG.name.trim().replace(/\s+/g," ")}}}
+  else if(!LG.old){const nm=LG.name.trim().replace(/\s+/g," ");if(!nm)return bad("ใส่ชื่อก่อน");if(!/^\d{6}$/.test(LG.pin))return bad("รหัสกลางต้องเป็นตัวเลข 6 หลัก");email=OWNER_EMAIL;pw="own:"+LG.pin+":sahai";
+    if(LG.reg){if(!LG.code.trim())return bad("ใส่รหัสเจ้าของร้านก่อน");meta={kind:"owner",code:LG.code.trim(),name:"เจ้าของ"}}}
   else{email=LG.email.trim().toLowerCase();pw=LG.pw;if(!/^\S+@\S+\.\S+$/.test(email))return bad("ใส่อีเมลให้ถูกต้อง");if(pw.length<6)return bad("รหัสผ่านอย่างน้อย 6 ตัว");
     if(LG.reg){if(!LG.code.trim())return bad("ใส่รหัสเจ้าของร้านก่อน");meta={kind:"owner",code:LG.code.trim(),name:"เจ้าของ"}}}
   LG.busy=true;LG.msg="";showLogin();
   try{const r=LG.reg?await SB.cl.auth.signUp({email,password:pw,options:{data:meta}}):await SB.cl.auth.signInWithPassword({email,password:pw});
     if(r.error)throw r.error;if(!r.data.session)throw new Error("ลงทะเบียนแล้วแต่ยังเข้าไม่ได้ ลองกด “กลับไปเข้าสู่ระบบ”");
+    if(!st&&!LG.old)try{localStorage.setItem("sj_owner_name",LG.name.trim().replace(/\s+/g," "))}catch(e){}
     LG.busy=false;LG.pin="";LG.pw="";LG.code="";unlockedOnce=true;boot()}
   catch(e){LG.busy=false;LG.msg=authMsg(e);showLogin()}
 }
