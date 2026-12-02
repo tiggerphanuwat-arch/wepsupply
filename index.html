@@ -57,7 +57,7 @@ main{padding-left:max(14px,env(safe-area-inset-left,0px));padding-right:max(14px
 
 .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--surface);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(6,1fr);padding:0 env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
 .tab{background:none;border:0;padding:9px 2px 8px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;color:var(--muted);position:relative}
-.tab svg{width:23px;height:23px}
+.tab svg{width:23px;height:23px}.tab{text-align:center;line-height:1.15}
 .tab[aria-current="page"]{color:var(--accent);font-weight:700}
 .badge{position:absolute;top:4px;left:calc(50% + 6px);min-width:19px;height:19px;border-radius:10px;background:var(--bad);color:#fff;font-size:11px;font-weight:700;display:grid;place-items:center;padding:0 5px}
 .rail{display:none}
@@ -364,7 +364,7 @@ const IC={
  pen:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>',
  pdf:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6z"/><path d="M12 10v7M9 14l3 3 3-3"/></svg>'
 };
-const TABS=[["inbox","หน้าแรก"],["day","รายวัน"],["rev","ยอดขาย"],["oth","ค่าอื่นๆ"],["dir","รายชื่อ"],["sum","สรุปเดือน"]];
+const TABS=[["inbox","หน้าแรก"],["day","รายวัน"],["rev","ยอดขาย"],["oth","ค่าใช้จ่าย อื่นๆ"],["dir","รายชื่อ"],["sum","สรุปเดือน"]];
 
 /* helpers */
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -871,10 +871,10 @@ function vDay(){
     (t.till?'<div class="line"><span><b>เงินในเก๊ะ</b> (ไม่รวมในยอดอื่น)</span><span class="num"><b>'+money(t.till)+'</b></span></div>':'')+
     (t.mktX?'<div class="line"><span>ตลาด + วัสดุ'+(t.supC?' + ซัพสด':'')+'</span><span class="num">'+money(t.drawer)+'</span></div><div class="line"><span>หมวดอื่นที่ใช้เงินตลาด</span><span class="num">'+money(t.mktX)+'</span></div>':'')+
     '<div class="line"><span>ควรเหลือ</span><span class="num">'+(t.expect!=null?money(t.expect):"–")+'</span></div>'+
-    '<div class="ovr"><div class="over"><div class="k">เงินเกิน</div><div class="v num">'+(t.diff!=null&&t.diff>0?money(t.diff):"–")+'</div></div><div class="short"><div class="k">เงินขาด</div><div class="v num">'+(t.diff!=null&&t.diff<0?money(-t.diff):"–")+'</div></div></div>'+(t.diff===0?'<span class="pill good" style="justify-self:start">เงินสดตรงพอดี</span>':'')+'</div></div></div><div class="colstack">'+OTHERG.map(g=>cashSec(g,t)).join("");
+    '<div class="ovr"><div class="over"><div class="k">เงินเกิน</div><div class="v num">'+(t.diff!=null&&t.diff>0?money(t.diff):"–")+'</div></div><div class="short"><div class="k">เงินขาด</div><div class="v num">'+(t.diff!=null&&t.diff<0?money(-t.diff):"–")+'</div></div></div>'+(t.diff===0?'<span class="pill good" style="justify-self:start">เงินสดตรงพอดี</span>':'')+'</div></div></div><div class="colstack">';
   h+='<div class="sec grand"><div class="sec-h"><h2>รวมค่าใช้จ่ายทั้งหมด</h2></div><div class="tt"><div class="two"><div class="box"><div class="k">1) รวมทุกอย่าง</div><div class="v num">'+money(t.all)+'</div><div class="s">โอน '+money0(t.payT)+' · เงินสด '+money0(t.payC)+'</div></div><div class="box"><div class="k">2) ค่าใช้จ่ายร้าน</div><div class="v num">'+money(t.core)+'</div><div class="s">โอน '+money0(t.coreT)+' · เงินสด '+money0(t.coreC)+'</div></div></div><div style="font-size:12px;opacity:.92">2) = ซัพพลายเออร์ + ของตลาด + ค่าวิน เท่านั้น (ไม่รวมวัสดุสิ้นเปลืองอื่น ส่วนตัว สำนักงาน ซ่อมแซม สวัสดิการ)</div>'+
     '<div class="line"><span>ซัพพลายเออร์</span><span class="num">'+money(t.sup)+'</span></div><div class="line"><span>ของตลาด</span><span class="num">'+money(t.market)+'</span></div><div class="line"><span>วัสดุสิ้นเปลือง</span><span class="num">'+money(t.supply)+'</span></div><div class="sep"></div>'+
-    OTHERG.map(g=>'<div class="line"><span>'+GROUPS[g].t+'</span><span class="num">'+money(t[g])+'</span></div>').join("")+'<div class="sep"></div><div class="line"><span>จ่ายโดยโอน (ทุกหมวด)</span><span class="num">'+money(t.payT)+'</span></div><div class="line"><span>จ่ายเงินสด (ทุกหมวด)</span><span class="num">'+money(t.payC)+'</span></div>'+
+    (t.other?'<div class="line"><span>ค่าใช้จ่ายอื่นๆ (ที่เคยกรอกไว้)</span><span class="num">'+money(t.other)+'</span></div>':'')+'<div class="sep"></div><div class="line"><span>จ่ายโดยโอน (ทุกหมวด)</span><span class="num">'+money(t.payT)+'</span></div><div class="line"><span>จ่ายเงินสด (ทุกหมวด)</span><span class="num">'+money(t.payC)+'</span></div>'+
     '<div class="two"><button class="btn" data-act="copy">คัดลอกส่ง LINE</button><button class="btn" data-act="pdf">'+IC.pdf+'PDF ปริ้น</button></div></div></div>';
   return h+'</div></div>';
 }
@@ -929,6 +929,7 @@ function vOth(){
     if(miss.length)h+='<div class="banner bad"><span><b>ยังไม่ได้กรอก '+miss.length+' ช่อง</b> · ต้องกรอกทุกวัน ถ้าวันนี้ไม่มีให้กด “ไม่มี”</span></div>';
     h+='<div class="cols"><div class="colstack">'+OTH_SEC.slice(0,2).map(s=>'<div class="sec"><div class="sec-h"><h2>'+s[0]+'</h2></div><div class="cashbox">'+s[1].map(x=>otIn(x[0],x[1],othVal(S.day,S.date,x[0]),othFilled(S.day,S.date,x[0]))).join("")+'</div></div>').join("")+'</div><div class="colstack">'+
       '<div class="sec"><div class="sec-h"><div><h2>สวัสดิการ</h2><div class="sub">ตั้งต้น '+money0(WELFARE_DEF)+' ต่อวัน แก้หรือลบได้</div></div></div><div class="cashbox">'+otIn("welfare","ค่าอาหารพนักงาน",othVal(S.day,S.date,"welfare"),othFilled(S.day,S.date,"welfare"))+'</div></div>'+
+      (c.t.other?'<div class="sec"><div class="sec-h"><div><h2>จากหน้ารายวันเดิม</h2><div class="sub">รายการที่เคยกรอกไว้ นับรวมให้</div></div><div class="tot num">'+money(c.t.other)+'</div></div><div class="cashbox">'+OTHERG.filter(g=>c.t[g]).map(g=>'<div class="line"><span>'+esc(GROUPS[g].t)+'</span><span class="num">'+money(c.t[g])+'</span></div>').join("")+'</div></div>':'')+
       '<div class="sec"><div class="sec-h"><h2>รายการอื่นๆ เพิ่มเอง</h2></div><div class="cashbox">'+xoHTML(c,"xo")+'</div></div>'+
       '<div class="sec"><div class="sec-h"><h2>รวมค่าใช้จ่ายอื่นๆ รายวัน</h2><div class="tot num">'+money(c.othAll)+'</div></div></div></div></div>';
     return h}
@@ -948,7 +949,7 @@ function salesCalc(day,date){
   const lst=k=>Object.entries(v[k]||{}).filter(([i,x])=>x&&!x.deleted).map(([i,x])=>({id:i,n:x.n||"",a:Number(x.a)||0}));
   const xo=lst("xo"),dr=lst("dr"),drSum=r2(dr.reduce((s,x)=>s+x.a,0)+n("drw"));
   const oth=r2(xo.reduce((s,x)=>s+x.a,0)+n("other"));
-  const oF=othFixed(day,date),othAll=r2(oF+oth);
+  const oF=othFixed(day,date),othAll=r2(oF+oth+t.other);
   const exp=r2(t.core+othAll),profit=r2(net-exp);
   const got=r2(n("cash")+n("co")+n("pe")+n("card")+n("dep")+drSum);
   const has=["sale","cash","co","pe","card","dep","drw","dr"].some(k=>v[k]!=null);
