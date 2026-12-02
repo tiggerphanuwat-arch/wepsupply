@@ -888,7 +888,7 @@ function vDir(){
 }
 
 /* ---- owner: ยอดขาย / กำไร / เงินเกินเงินขาด ---- */
-const SALES_L={sale:"ยอดขาย",shrimp:"ยอดขายกุ้ง",glass:"ยอดขายแก้ว",squid:"ยอดขายหมึกบด",other:"ค่าใช้จ่ายอื่นๆ",cash:"เงินสด",co:"เงินโอนบัญชีบริษัท",pe:"เงินโอนบัญชีบุคคล",card:"ยอดรูดบัตร",dep:"เงินมัดจำ"};
+const SALES_L={sale:"ยอดขาย",shrimp:"ยอดขายกุ้ง",glass:"ยอดขายแก้ว",squid:"ยอดขายหมึกบด",other:"ค่าใช้จ่ายอื่นๆ",cash:"เงินสด",co:"เงินโอนบัญชีบริษัท",pe:"เงินโอนบัญชีบุคคล",card:"ยอดรูดบัตร",dep:"เงินมัดจำ",drw:"เงินลิ้นที่ใช้ไป"};
 function salesCalc(day,date){
   const v=(day&&day.sales)||{},n=k=>Number(v[k])||0;
   const t=totals(day,date);
@@ -896,8 +896,8 @@ function salesCalc(day,date){
   const xo=Object.entries(v.xo||{}).filter(([i,x])=>x&&!x.deleted).map(([i,x])=>({id:i,n:x.n||"",a:Number(x.a)||0}));
   const oth=r2(xo.reduce((s,x)=>s+x.a,0)+n("other"));
   const exp=r2(t.core+oth),profit=r2(net-exp);
-  const got=r2(n("cash")+n("co")+n("pe")+n("card")+n("dep"));
-  const has=["sale","cash","co","pe","card","dep"].some(k=>v[k]!=null);
+  const got=r2(n("cash")+n("co")+n("pe")+n("card")+n("dep")+n("drw"));
+  const has=["sale","cash","co","pe","card","dep","drw"].some(k=>v[k]!=null);
   return {v,t,xo,oth,net,exp,profit,got,diff:has?r2(got-n("sale")):null,sale:n("sale")}}
 const rvIn=(k,l,v)=>'<div class="line"><label for="rv-'+k+'">'+l+'</label><input class="inp num rv" id="rv-'+k+'" data-k="'+k+'" inputmode="decimal" placeholder="0" value="'+(v!=null?v:"")+'" style="width:140px;text-align:right"></div>';
 function xoHTML(c){
@@ -919,7 +919,7 @@ function vRev(){
     '<div class="line"><span><b>ยอดค่าใช้จ่าย</b></span><span class="num"><b>'+money(c.exp)+'</b></span></div></div></div>';
   h+='<div class="sec"><div class="sec-h"><h2>สรุปกำไร</h2>'+(c.sale||c.exp?'<span class="pill '+(c.profit<0?'bad':'good')+'">'+(c.profit<0?'ขาดทุน':'กำไร')+'</span>':'')+'</div><div class="cashbox"><div class="line"><span>สุทธิยอดขาย − ยอดค่าใช้จ่าย</span><span class="num"><b style="font-size:20px">'+money(c.profit)+'</b></span></div></div></div>';
   h+='</div><div class="colstack">';
-  h+='<div class="sec"><div class="sec-h"><h2>2. สรุปยอดเงินรายวัน</h2></div><div class="cashbox">'+rvIn("cash","เงินสด",v.cash)+rvIn("co","เงินโอนบัญชีบริษัท",v.co)+rvIn("pe","เงินโอนบัญชีบุคคล",v.pe)+rvIn("card","ยอดรูดบัตร",v.card)+rvIn("dep","เงินมัดจำ",v.dep)+
+  h+='<div class="sec"><div class="sec-h"><h2>2. สรุปยอดเงินรายวัน</h2></div><div class="cashbox">'+rvIn("cash","เงินสด",v.cash)+rvIn("co","เงินโอนบัญชีบริษัท",v.co)+rvIn("pe","เงินโอนบัญชีบุคคล",v.pe)+rvIn("card","ยอดรูดบัตร",v.card)+rvIn("dep","เงินมัดจำ",v.dep)+rvIn("drw","เงินลิ้นที่ใช้ไป",v.drw)+
     '<div class="line"><span><b>ยอดขายรายวัน (รวมทุกช่องทาง)</b></span><span class="num"><b>'+money(c.got)+'</b></span></div></div></div>';
   const d=c.diff;
   h+='<div class="sec"><div class="sec-h"><h2>3. ยอดสุทธิ</h2>'+(d===0?'<span class="pill good">พอดี</span>':'')+'</div><div class="cashbox"><div class="line"><span>เงินที่รับ − ยอดขาย</span><span class="num">'+(d!=null?money(c.got)+' − '+money(c.sale):"–")+'</span></div>'+
