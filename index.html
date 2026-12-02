@@ -896,6 +896,8 @@ function vDir(){
 /* ---- ค่าใช้จ่ายอื่นๆ: รายวัน / รายเดือน ---- */
 const OTH_SEC=[["คนทำงาน",[["mus1","นักดนตรี (1)"],["mus2","นักดนตรี (2)"],["sound","มือซาวด์"],["maid","แม่บ้าน"],["dish","คนล้างจาน"]]],["สวัสดิการ",[["welfare","ค่าอาหารพนักงาน"]]]];
 const OTH_L={};OTH_SEC.forEach(s=>s[1].forEach(x=>OTH_L[x[0]]=x[1]));
+const WK=OTH_SEC[0][1].map(x=>x[0]);
+const wkSum=(day,date)=>r2(WK.reduce((a,k)=>a+othVal(day,date,k),0));
 const OTH_OLD={merit:"ทำบุญ"};
 const OTH_LEG={personal:"ส่วนตัว",office:"สำนักงาน",repair:"ซ่อมแซม"};
 const grpHas=(day,date,g)=>{const E=(day&&day.entries)||{};return Object.values(E).some(e=>e&&!e.deleted&&e.group===g&&e.amount!=null)||reqsG(date,g).length>0};
@@ -928,10 +930,10 @@ function vOth(){
   if(mode==="day"){
     const c=salesCalc(S.day,S.date),isT=S.date===today();
     h+='<div class="datebar"><button class="iconbtn" data-act="dprev" aria-label="วันก่อน">'+IC.prev+'</button><label class="datelabel num">'+esc(thD(S.date))+(isT?' <small>วันนี้</small>':'')+'<input type="date" id="dpick" value="'+S.date+'" aria-label="เลือกวันที่"></label><button class="iconbtn" data-act="dnext" aria-label="วันถัดไป">'+IC.next+'</button></div>';
-    const miss=othMissing(S.day,S.date);
+    const miss=othMissing(S.day,S.date).filter(k=>!WK.includes(k));
     if(miss.length)h+='<div class="banner bad"><span><b>ยังไม่ได้กรอก '+miss.length+' ช่อง</b> · ต้องกรอกทุกวัน ถ้าวันนี้ไม่มีให้กด “ไม่มี”</span></div>';
     const tt=c.t,grpSec=g=>'<div>'+cashSec(g,tt)+(g==="personal"?'<div class="sec" style="margin-top:-6px"><div class="cashbox">'+xoHTML(c,"mr")+(othVal(S.day,S.date,"merit")?otIn("merit","ทำบุญ (ยอดที่กรอกแบบเดิม)",othVal(S.day,S.date,"merit"),true):"")+'</div></div>':'')+(othFilled(S.day,S.date,g)?'':'<div class="morow miss" style="padding:6px 4px 0"><label>ยังไม่ได้กรอก'+esc(GROUPS[g].t)+'<small>ใส่รายการด้านบน หรือกด “ไม่มี”</small></label><span></span><button type="button" class="btn sm" data-act="otnone" data-k="'+g+'">ไม่มี</button></div>')+(othVal(S.day,S.date,g)?'<div class="cashbox">'+otIn(g,GROUPS[g].t+" (ยอดที่กรอกแบบเดิม)",othVal(S.day,S.date,g),true)+'</div>':'')+'</div>';
-    h+='<div class="cols"><div class="colstack">'+Object.keys(OTH_LEG).map(grpSec).join("")+OTH_SEC.slice(0,1).map(s=>'<div class="sec"><div class="sec-h"><h2>'+s[0]+'</h2></div><div class="cashbox">'+s[1].map(x=>otIn(x[0],x[1],othVal(S.day,S.date,x[0]),othFilled(S.day,S.date,x[0]))).join("")+'</div></div>').join("")+'</div><div class="colstack">'+
+    h+='<div class="cols"><div class="colstack">'+Object.keys(OTH_LEG).map(grpSec).join("")+'</div><div class="colstack">'+
       '<div class="sec"><div class="sec-h"><div><h2>สวัสดิการ</h2><div class="sub">ตั้งต้น '+money0(WELFARE_DEF)+' ต่อวัน แก้หรือลบได้</div></div></div><div class="cashbox">'+otIn("welfare","ค่าอาหารพนักงาน",othVal(S.day,S.date,"welfare"),othFilled(S.day,S.date,"welfare"))+'</div></div>'+
       (c.t.welfare?'<div class="sec"><div class="sec-h"><div><h2>สวัสดิการ (ที่เคยกรอกไว้)</h2><div class="sub">รายการจากหน้ารายวันเดิม นับรวมให้</div></div><div class="tot num">'+money(c.t.welfare)+'</div></div></div>':'')+
       '<div class="sec"><div class="sec-h"><h2>รวมค่าใช้จ่ายอื่นๆ รายวัน</h2><div class="tot num">'+money(c.othAll)+'</div></div></div></div></div>';
@@ -972,14 +974,15 @@ function xoHTML(c,key){
 function vRev(){
   const c=salesCalc(S.day,S.date),v=c.v,t=c.t,isT=S.date===today();
   let h='<div class="datebar"><button class="iconbtn" data-act="dprev" aria-label="วันก่อน">'+IC.prev+'</button><label class="datelabel num">'+esc(thD(S.date))+(isT?' <small>วันนี้</small>':'')+'<input type="date" id="dpick" value="'+S.date+'" aria-label="เลือกวันที่"></label><button class="iconbtn" data-act="dnext" aria-label="วันถัดไป">'+IC.next+'</button></div>';
-  const rm=rvMissing(S.day);
+  const rm=rvMissing(S.day).concat(othMissing(S.day,S.date).filter(k=>WK.includes(k)));
   if(rm.length)h+='<div class="banner bad"><span><b>ยังไม่ได้กรอก '+rm.length+' ช่อง</b> · ต้องกรอกทุกวัน ถ้าวันนี้ไม่มีให้กด “ไม่มี”</span></div>';
   h+='<div class="cols"><div class="colstack">';
   h+='<div class="sec"><div class="sec-h"><h2>1. สรุปยอดขายรายวัน</h2></div><div class="cashbox">'+rvIn("sale","ยอดขาย",v.sale)+rvIn("shrimp","ยอดขายกุ้ง",v.shrimp)+rvIn("glass","ยอดขายแก้ว",v.glass)+rvIn("squid","ยอดขายหมึกบด",v.squid)+
     '<div class="line"><span><b>สุทธิยอดขาย</b></span><span class="num"><b>'+money(c.net)+'</b></span></div></div></div>';
   h+='<div class="sec"><div class="sec-h"><div><h2>ค่าใช้จ่ายวัตถุดิบ (รายวัน)</h2><div class="sub">ดึงจาก “ค่าใช้จ่ายร้าน” ของวันนี้อัตโนมัติ</div></div><div class="tot num">'+money(t.core)+'</div></div><div class="cashbox">'+
     [["ซัพพลายเออร์",t.sup],["ของตลาด",t.market],["ค่าวิน",t.win]].map(x=>'<div class="line"><span>'+x[0]+'</span><span class="num">'+money(x[1])+'</span></div>').join("")+'</div></div>';
-  h+='<div class="sec"><div class="sec-h"><h2>สรุปกำไร</h2>'+(c.sale||c.exp?'<span class="pill '+(c.profit<0?'bad':'good')+'">'+(c.profit<0?'ขาดทุน':'กำไร')+'</span>':'')+'</div><div class="cashbox"><div class="line"><span>สุทธิยอดขาย</span><span class="num">'+money(c.net)+'</span></div><div class="line"><span>− ค่าใช้จ่ายวัตถุดิบ</span><span class="num">'+money(t.core)+'</span></div><div class="line"><span>− ค่าใช้จ่ายอื่นๆ รายวัน</span><span class="num">'+money(c.othAll)+'</span></div><button type="button" class="lnk" data-tab="oth">ไปใส่ค่าใช้จ่ายอื่นๆ</button><div class="line"><span><b>กำไร</b></span><span class="num"><b style="font-size:20px">'+money(c.profit)+'</b></span></div></div></div>';
+  h+='<div class="sec"><div class="sec-h"><div><h2>คนทำงาน</h2><div class="sub">ต้องกรอกทุกวัน ถ้าไม่มีให้กด “ไม่มี”</div></div><div class="tot num">'+money(wkSum(S.day,S.date))+'</div></div><div class="cashbox">'+OTH_SEC[0][1].map(x=>otIn(x[0],x[1],othVal(S.day,S.date,x[0]),othFilled(S.day,S.date,x[0]))).join("")+'</div></div>';
+  h+='<div class="sec"><div class="sec-h"><h2>สรุปกำไร</h2>'+(c.sale||c.exp?'<span class="pill '+(c.profit<0?'bad':'good')+'">'+(c.profit<0?'ขาดทุน':'กำไร')+'</span>':'')+'</div><div class="cashbox"><div class="line"><span>สุทธิยอดขาย</span><span class="num">'+money(c.net)+'</span></div><div class="line"><span>− ค่าใช้จ่ายวัตถุดิบ</span><span class="num">'+money(t.core)+'</span></div><div class="line"><span>− คนทำงาน</span><span class="num">'+money(wkSum(S.day,S.date))+'</span></div><div class="line"><span>− ค่าใช้จ่ายอื่นๆ รายวัน</span><span class="num">'+money(r2(c.othAll-wkSum(S.day,S.date)))+'</span></div><button type="button" class="lnk" data-tab="oth">ไปใส่ค่าใช้จ่ายอื่นๆ</button><div class="line"><span><b>กำไร</b></span><span class="num"><b style="font-size:20px">'+money(c.profit)+'</b></span></div></div></div>';
   h+='</div><div class="colstack">';
   h+='<div class="sec"><div class="sec-h"><h2>2. สรุปยอดเงินรายวัน</h2></div><div class="cashbox">'+rvIn("cash","เงินสด",v.cash)+rvIn("co","เงินโอนบัญชีบริษัท",v.co)+rvIn("pe","เงินโอนบัญชีบุคคล",v.pe)+rvIn("card","ยอดรูดบัตร",v.card)+rvIn("dep","เงินมัดจำ",v.dep)+xoHTML(c,"dr")+
     '<div class="line"><span><b>ยอดขายรายวัน (รวมทุกช่องทาง)</b></span><span class="num"><b>'+money(c.got)+'</b></span></div></div></div>';
