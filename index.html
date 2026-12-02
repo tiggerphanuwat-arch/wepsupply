@@ -953,7 +953,10 @@ function salesCalc(day,date){
   const got=r2(n("cash")+n("co")+n("pe")+n("card")+n("dep")+drSum);
   const has=["sale","cash","co","pe","card","dep","drw","dr"].some(k=>v[k]!=null);
   return {v,t,xo,dr,drSum,oth,oF,othAll,net,exp,profit,got,diff:has?r2(got-n("sale")):null,sale:n("sale")}}
-const rvIn=(k,l,v)=>'<div class="line"><label for="rv-'+k+'">'+l+'</label><input class="inp num rv" id="rv-'+k+'" data-k="'+k+'" inputmode="decimal" placeholder="0" value="'+(v!=null?v:"")+'" style="width:140px;text-align:right"></div>';
+const RV_REQ=["sale","shrimp","glass","squid","cash","co","pe","card","dep"];
+const rvMissing=day=>S.date>today()?[]:RV_REQ.filter(k=>!day||!day.sales||day.sales[k]==null);
+const rvIn=(k,l,v)=>(v!=null||S.date>today())?'<div class="morow"><label for="rv-'+k+'">'+l+'</label><input class="inp num rv" id="rv-'+k+'" data-k="'+k+'" inputmode="decimal" placeholder="ไม่มี" value="'+(v?v:"")+'"><span></span></div>'
+  :'<div class="morow miss"><label for="rv-'+k+'">'+l+'<small>ยังไม่ได้กรอก</small></label><input class="inp num rv" id="rv-'+k+'" data-k="'+k+'" inputmode="decimal" placeholder="ใส่ยอด" value=""><button type="button" class="btn sm" data-act="rvnone" data-k="'+k+'">ไม่มี</button></div>';
 function xoHTML(c,key){
   const dr=key==="dr",list=c[key],sum=dr?c.drSum:c.oth,legacy=dr?c.v.drw:c.v.other;
   let h='<div class="xohd"><b>'+(dr?"เงินลิ้นชักที่ใช้ไป":"เพิ่มเอง")+'</b><span class="sub">ใส่ชื่อด้วย จะได้รู้ว่าคืออะไร</span></div>';
@@ -965,6 +968,8 @@ function xoHTML(c,key){
 function vRev(){
   const c=salesCalc(S.day,S.date),v=c.v,t=c.t,isT=S.date===today();
   let h='<div class="datebar"><button class="iconbtn" data-act="dprev" aria-label="วันก่อน">'+IC.prev+'</button><label class="datelabel num">'+esc(thD(S.date))+(isT?' <small>วันนี้</small>':'')+'<input type="date" id="dpick" value="'+S.date+'" aria-label="เลือกวันที่"></label><button class="iconbtn" data-act="dnext" aria-label="วันถัดไป">'+IC.next+'</button></div>';
+  const rm=rvMissing(S.day);
+  if(rm.length)h+='<div class="banner bad"><span><b>ยังไม่ได้กรอก '+rm.length+' ช่อง</b> · ต้องกรอกทุกวัน ถ้าวันนี้ไม่มีให้กด “ไม่มี”</span></div>';
   h+='<div class="cols"><div class="colstack">';
   h+='<div class="sec"><div class="sec-h"><h2>1. สรุปยอดขายรายวัน</h2></div><div class="cashbox">'+rvIn("sale","ยอดขาย",v.sale)+rvIn("shrimp","ยอดขายกุ้ง",v.shrimp)+rvIn("glass","ยอดขายแก้ว",v.glass)+rvIn("squid","ยอดขายหมึกบด",v.squid)+
     '<div class="line"><span><b>สุทธิยอดขาย</b></span><span class="num"><b>'+money(c.net)+'</b></span></div></div></div>';
@@ -1644,7 +1649,8 @@ function onClick(e){
   const el=e.target.closest("[data-act]");if(!el)return;const a=el.dataset.act,id=el.dataset.id;const st=S.staff;
   if(a==="pay"){e.stopPropagation();return payPop(el.dataset.staff,id)}
   if(a==="toowner"){location.hash="owner";return}
-  if(a==="otnone")store.patchDay(S.date,{oth:{[el.dataset.k]:{a:0}}}).catch(fail);
+  if(a==="rvnone")store.patchDay(S.date,{sales:{[el.dataset.k]:0}}).catch(fail);
+  else if(a==="otnone")store.patchDay(S.date,{oth:{[el.dataset.k]:{a:0}}}).catch(fail);
   else if(a==="othmode"){S.othMode=el.dataset.m;render()}
   else if(a==="moadd")store.patchMonth(S.month,{x:{[uid()]:{g:el.dataset.g,n:"",a:null}}}).catch(fail);
   else if(a==="model")store.patchMonth(S.month,{x:{[el.dataset.id]:{g:el.dataset.g,deleted:true}}}).catch(fail);
