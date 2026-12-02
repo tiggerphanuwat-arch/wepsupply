@@ -934,7 +934,6 @@ function vOth(){
     h+='<div class="cols"><div class="colstack">'+Object.keys(OTH_LEG).map(grpSec).join("")+OTH_SEC.slice(0,1).map(s=>'<div class="sec"><div class="sec-h"><h2>'+s[0]+'</h2></div><div class="cashbox">'+s[1].map(x=>otIn(x[0],x[1],othVal(S.day,S.date,x[0]),othFilled(S.day,S.date,x[0]))).join("")+'</div></div>').join("")+'</div><div class="colstack">'+
       '<div class="sec"><div class="sec-h"><div><h2>สวัสดิการ</h2><div class="sub">ตั้งต้น '+money0(WELFARE_DEF)+' ต่อวัน แก้หรือลบได้</div></div></div><div class="cashbox">'+otIn("welfare","ค่าอาหารพนักงาน",othVal(S.day,S.date,"welfare"),othFilled(S.day,S.date,"welfare"))+'</div></div>'+
       (c.t.welfare?'<div class="sec"><div class="sec-h"><div><h2>สวัสดิการ (ที่เคยกรอกไว้)</h2><div class="sub">รายการจากหน้ารายวันเดิม นับรวมให้</div></div><div class="tot num">'+money(c.t.welfare)+'</div></div></div>':'')+
-      '<div class="sec"><div class="sec-h"><h2>รายการอื่นๆ เพิ่มเอง</h2></div><div class="cashbox">'+xoHTML(c,"xo")+'</div></div>'+
       '<div class="sec"><div class="sec-h"><h2>รวมค่าใช้จ่ายอื่นๆ รายวัน</h2><div class="tot num">'+money(c.othAll)+'</div></div></div></div></div>';
     return h}
   const m=monCalc();
