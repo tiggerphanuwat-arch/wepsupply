@@ -449,7 +449,7 @@ function reqChanges(old,patch){
 function dayChanges(day,patch,date0){
   const out=[],c=(day&&day.cash)||{};
   for(const k in patch.cash||{})if((patch.cash[k]??null)!==(c[k]??null))out.push({name:k==="opening"?"เงินตั้งต้น":"เงินที่เหลือ",what:showAmt(c[k])+" → "+showAmt(patch.cash[k])});
-  const sl=(day&&day.sales)||{};for(const k in patch.oth||{}){const o=othVal(day,date0,k),n2=(patch.oth[k].a||0);if(o!==n2)out.push({name:OTH_L[k]||k,what:showAmt(o)+" → "+showAmt(n2)})}
+  const sl=(day&&day.sales)||{};for(const k in patch.oth||{}){const o=othVal(day,date0,k),n2=(patch.oth[k].a||0);if(o!==n2)out.push({name:OTH_L[k]||OTH_LEG[k]||k,what:showAmt(o)+" → "+showAmt(n2)})}
   ["xo","dr"].forEach(K=>{for(const id in (patch.sales&&patch.sales[K])||{}){const nw=patch.sales[K][id],od=(sl[K]||{})[id]||{},nm=nw.n!=null?nw.n:od.n||"",L=K==="dr"?"ลิ้นชัก ":"อื่นๆ ";if(nw.deleted)out.push({name:L+nm,what:"ลบรายการ "+showAmt(od.a)});else if(nw.a!==undefined&&(nw.a??null)!==(od.a??null))out.push({name:L+nm,what:showAmt(od.a)+" → "+showAmt(nw.a)})}});
   for(const k in patch.sales||{})if(k!=="xo"&&k!=="dr"&&(patch.sales[k]??null)!==(sl[k]??null))out.push({name:SALES_L[k]||k,what:showAmt(sl[k])+" → "+showAmt(patch.sales[k])});
   for(const id in patch.entries||{}){const n=patch.entries[id],o=((day&&day.entries)||{})[id];
@@ -894,13 +894,15 @@ function vDir(){
 
 /* ---- owner: ยอดขาย / กำไร / เงินเกินเงินขาด ---- */
 /* ---- ค่าใช้จ่ายอื่นๆ: รายวัน / รายเดือน ---- */
-const OTH_SEC=[["ส่วนตัวและสำนักงาน",[["personal","ส่วนตัว"],["merit","ทำบุญ"],["office","สำนักงาน"],["repair","ซ่อมแซม"]]],["คนทำงาน",[["mus1","นักดนตรี (1)"],["mus2","นักดนตรี (2)"],["sound","มือซาวด์"],["maid","แม่บ้าน"],["dish","คนล้างจาน"]]],["สวัสดิการ",[["welfare","ค่าอาหารพนักงาน"]]]];
+const OTH_SEC=[["ทำบุญ",[["merit","ทำบุญ"]]],["คนทำงาน",[["mus1","นักดนตรี (1)"],["mus2","นักดนตรี (2)"],["sound","มือซาวด์"],["maid","แม่บ้าน"],["dish","คนล้างจาน"]]],["สวัสดิการ",[["welfare","ค่าอาหารพนักงาน"]]]];
 const OTH_L={};OTH_SEC.forEach(s=>s[1].forEach(x=>OTH_L[x[0]]=x[1]));
+const OTH_LEG={personal:"ส่วนตัว",office:"สำนักงาน",repair:"ซ่อมแซม"};
+const grpHas=(day,date,g)=>{const E=(day&&day.entries)||{};return Object.values(E).some(e=>e&&!e.deleted&&e.group===g&&e.amount!=null)||reqsG(date,g).length>0};
 const WELFARE_FROM="2026-12-02",WELFARE_DEF=1500;
 function othVal(day,date,k){const o=day&&day.oth&&day.oth[k];const v=o?o.a:undefined;if(v===undefined)return k==="welfare"&&date>=WELFARE_FROM?WELFARE_DEF:0;return Number(v)||0}
-const othFilled=(day,date,k)=>{const o=day&&day.oth&&day.oth[k];return !!(o&&o.a!==undefined)||(k==="welfare"&&date>=WELFARE_FROM)};
-const othMissing=(day,date)=>date>today()?[]:Object.keys(OTH_L).filter(k=>!othFilled(day,date,k));
-const othFixed=(day,date)=>r2(Object.keys(OTH_L).reduce((s,k)=>s+othVal(day,date,k),0));
+const othFilled=(day,date,k)=>{const o=day&&day.oth&&day.oth[k];return !!(o&&o.a!==undefined)||(k==="welfare"&&date>=WELFARE_FROM)||(k in OTH_LEG&&grpHas(day,date,k))};
+const othMissing=(day,date)=>date>today()?[]:Object.keys(OTH_L).concat(Object.keys(OTH_LEG)).filter(k=>!othFilled(day,date,k));
+const othFixed=(day,date)=>r2(Object.keys(OTH_L).concat(Object.keys(OTH_LEG)).reduce((s,k)=>s+othVal(day,date,k),0));
 const otIn=(k,l,v,filled)=>filled?'<div class="morow"><label for="ot-'+k+'">'+l+'</label><input class="inp num ot" id="ot-'+k+'" data-k="'+k+'" inputmode="decimal" placeholder="ไม่มี" value="'+(v?v:"")+'"><span></span></div>'
   :'<div class="morow miss"><label for="ot-'+k+'">'+l+'<small>ยังไม่ได้กรอก</small></label><input class="inp num ot" id="ot-'+k+'" data-k="'+k+'" inputmode="decimal" placeholder="ใส่ยอด" value=""><button type="button" class="btn sm" data-act="otnone" data-k="'+k+'">ไม่มี</button></div>';
 const MG=[["sal","เงินเดือน",[["s_guide","ไกด์"],["s_focus","โฟกัส"],["s_tigger","ทิกเกอร์"],["s_king","กิ่ง"],["s_fresh","เฟรช"],["s_grand","ย่า/ยาย"]]],
@@ -927,9 +929,10 @@ function vOth(){
     h+='<div class="datebar"><button class="iconbtn" data-act="dprev" aria-label="วันก่อน">'+IC.prev+'</button><label class="datelabel num">'+esc(thD(S.date))+(isT?' <small>วันนี้</small>':'')+'<input type="date" id="dpick" value="'+S.date+'" aria-label="เลือกวันที่"></label><button class="iconbtn" data-act="dnext" aria-label="วันถัดไป">'+IC.next+'</button></div>';
     const miss=othMissing(S.day,S.date);
     if(miss.length)h+='<div class="banner bad"><span><b>ยังไม่ได้กรอก '+miss.length+' ช่อง</b> · ต้องกรอกทุกวัน ถ้าวันนี้ไม่มีให้กด “ไม่มี”</span></div>';
-    h+='<div class="cols"><div class="colstack">'+OTH_SEC.slice(0,2).map(s=>'<div class="sec"><div class="sec-h"><h2>'+s[0]+'</h2></div><div class="cashbox">'+s[1].map(x=>otIn(x[0],x[1],othVal(S.day,S.date,x[0]),othFilled(S.day,S.date,x[0]))).join("")+'</div></div>').join("")+'</div><div class="colstack">'+
+    const tt=c.t,grpSec=g=>'<div>'+cashSec(g,tt)+(othFilled(S.day,S.date,g)?'':'<div class="morow miss" style="padding:6px 4px 0"><label>ยังไม่ได้กรอก'+esc(GROUPS[g].t)+'<small>ใส่รายการด้านบน หรือกด “ไม่มี”</small></label><span></span><button type="button" class="btn sm" data-act="otnone" data-k="'+g+'">ไม่มี</button></div>')+(othVal(S.day,S.date,g)?'<div class="cashbox">'+otIn(g,GROUPS[g].t+" (ยอดที่กรอกแบบเดิม)",othVal(S.day,S.date,g),true)+'</div>':'')+'</div>';
+    h+='<div class="cols"><div class="colstack">'+Object.keys(OTH_LEG).map(grpSec).join("")+OTH_SEC.slice(0,2).map(s=>'<div class="sec"><div class="sec-h"><h2>'+s[0]+'</h2></div><div class="cashbox">'+s[1].map(x=>otIn(x[0],x[1],othVal(S.day,S.date,x[0]),othFilled(S.day,S.date,x[0]))).join("")+'</div></div>').join("")+'</div><div class="colstack">'+
       '<div class="sec"><div class="sec-h"><div><h2>สวัสดิการ</h2><div class="sub">ตั้งต้น '+money0(WELFARE_DEF)+' ต่อวัน แก้หรือลบได้</div></div></div><div class="cashbox">'+otIn("welfare","ค่าอาหารพนักงาน",othVal(S.day,S.date,"welfare"),othFilled(S.day,S.date,"welfare"))+'</div></div>'+
-      (c.t.other?'<div class="sec"><div class="sec-h"><div><h2>จากหน้ารายวันเดิม</h2><div class="sub">รายการที่เคยกรอกไว้ นับรวมให้</div></div><div class="tot num">'+money(c.t.other)+'</div></div><div class="cashbox">'+OTHERG.filter(g=>c.t[g]).map(g=>'<div class="line"><span>'+esc(GROUPS[g].t)+'</span><span class="num">'+money(c.t[g])+'</span></div>').join("")+'</div></div>':'')+
+      (c.t.welfare?'<div class="sec"><div class="sec-h"><div><h2>สวัสดิการ (ที่เคยกรอกไว้)</h2><div class="sub">รายการจากหน้ารายวันเดิม นับรวมให้</div></div><div class="tot num">'+money(c.t.welfare)+'</div></div></div>':'')+
       '<div class="sec"><div class="sec-h"><h2>รายการอื่นๆ เพิ่มเอง</h2></div><div class="cashbox">'+xoHTML(c,"xo")+'</div></div>'+
       '<div class="sec"><div class="sec-h"><h2>รวมค่าใช้จ่ายอื่นๆ รายวัน</h2><div class="tot num">'+money(c.othAll)+'</div></div></div></div></div>';
     return h}
