@@ -686,6 +686,7 @@ function totals(day,date){
   const add=(g,a,p,nm)=>{t[g]+=a;if(p==="transfer")t.payT+=a;else t.payC+=a;const cn=coreByName(g,nm);if(cn)t.win+=a;if(GROUPS[g].core||cn){if(p==="transfer")t.coreT+=a;else t.coreC+=a}if(p==="cash"&&(g==="sup"||g==="market"||g==="supply"))t.drawer+=a;if(p==="cash"&&g==="sup")t.supC+=a};
   for(const id in E){const e=E[id];if(!e||e.deleted||e.amount==null||t[e.group]==null||e.group==="sup")continue;if(isTill(e.group,payE(e),e)){t.till+=e.amount;continue}add(e.group,e.amount,payE(e),e.name);if(e.mkt&&OTHERG.includes(e.group)&&payE(e)==="cash")t.mktX+=e.amount}
   reqsAll(date).forEach(r=>{const g=gOf(r),a=r.amount||0,p=payR(r);if(isTill(g,p,r)){t.till+=a;return}add(g,a,p,r.name);if(r.mkt&&OTHERG.includes(g)&&p==="cash")t.mktX+=a;if(g==="sup"&&p==="transfer"){if(r.status==="paid")t.supPaid+=a;else t.supPend+=a}});
+  {const W=(day&&day.sales&&day.sales.wf)||{};for(const id in W){const w=W[id];if(w&&!w.deleted&&w.mkt&&Number(w.a))t.mktX+=Number(w.a)}}
   for(const k in t)t[k]=r2(t[k]);
   t.cash=r2(t.drawer+t.mktX);t.core=r2(t.sup+t.market+t.win);t.other=r2(OTHERG.reduce((s,g)=>s+t[g],0));t.all=r2(t.sup+t.market+t.supply+t.other);
   const c=(day&&day.cash)||{};t.opening=c.opening;t.left=c.left;
@@ -971,7 +972,7 @@ function salesCalc(day,date){
   const v=(day&&day.sales)||{},n=k=>Number(v[k])||0;
   const t=totals(day,date);
   const net=r2(n("sale")-n("shrimp")-n("glass")-n("squid"));
-  const lst=k=>Object.entries(v[k]||{}).filter(([i,x])=>x&&!x.deleted).map(([i,x])=>({id:i,n:x.n||"",a:Number(x.a)||0,by:x.by||""}));
+  const lst=k=>Object.entries(v[k]||{}).filter(([i,x])=>x&&!x.deleted).map(([i,x])=>({id:i,n:x.n||"",a:Number(x.a)||0,by:x.by||"",mkt:!!x.mkt}));
   const xo=lst("xo"),mr=lst("mr"),mrSum=r2(mr.reduce((s,x)=>s+x.a,0)),wf=lst("wf"),wfSum=r2(wf.reduce((s,x)=>s+x.a,0)),dr=lst("dr"),drSum=r2(dr.reduce((s,x)=>s+x.a,0)+n("drw"));
   const oth=r2(xo.reduce((s,x)=>s+x.a,0)+n("other"));
   const oF=othFixed(day,date),othAll=r2(oF+oth+t.other+mrSum+wfSum);
@@ -987,7 +988,7 @@ function xoHTML(c,key){
   const dr=key==="dr",mr=key==="mr",wf=key==="wf",list=c[key],sum=dr?c.drSum:mr?c.mrSum:wf?c.wfSum:c.oth,legacy=dr?c.v.drw:c.v.other;
   let h='<div class="xohd"><b>'+(dr?"เงินลิ้นชักที่ใช้ไป":mr?"ทำบุญ":wf?"กับข้าวพนักงาน (เพิ่มเติม)":"เพิ่มเอง")+'</b><span class="sub">'+(mr?"ไม่ต้องใส่ก็ได้ · แยกจากส่วนตัว":wf?"เพิ่มจากค่าอาหาร 1,500 ได้ ใส่ชื่อกับยอด":"ใส่ชื่อด้วย จะได้รู้ว่าคืออะไร")+'</span></div>';
   if(legacy!=null&&legacy!=="")h+='<div class="line"><span>'+(dr?"ยอดเดิม":"อื่นๆ (ยอดเดิม")+(dr?"":" ไม่มีชื่อ)")+'</span><span class="num">'+money(legacy)+'</span></div>';
-  h+=list.map(x=>'<div class="xorow"><input class="inp xo" id="xo-'+x.id+'-n" data-k="'+key+'" data-id="'+x.id+'" data-f="n" placeholder="ชื่อรายการ" value="'+esc(x.n)+'"><input class="inp num xo" id="xo-'+x.id+'-a" data-k="'+key+'" data-id="'+x.id+'" data-f="a" inputmode="decimal" placeholder="0" value="'+(x.a?x.a:"")+'"><button type="button" class="iconbtn" data-act="xodel" data-k="'+key+'" data-id="'+x.id+'" aria-label="ลบรายการนี้">✕</button></div>'+(x.by?'<div class="by" style="margin:-4px 0 4px 4px">โดย '+esc(x.by)+'</div>':'')).join("");
+  h+=list.map(x=>'<div class="xorow"><input class="inp xo" id="xo-'+x.id+'-n" data-k="'+key+'" data-id="'+x.id+'" data-f="n" placeholder="ชื่อรายการ" value="'+esc(x.n)+'"><input class="inp num xo" id="xo-'+x.id+'-a" data-k="'+key+'" data-id="'+x.id+'" data-f="a" inputmode="decimal" placeholder="0" value="'+(x.a?x.a:"")+'"><button type="button" class="iconbtn" data-act="xodel" data-k="'+key+'" data-id="'+x.id+'" aria-label="ลบรายการนี้">✕</button></div>'+(wf?'<button type="button" class="chkrow" data-act="wfmkt" data-id="'+x.id+'" aria-pressed="'+!!x.mkt+'" style="margin:2px 0 4px"><i>✓</i><span>ใช้เงินตลาดจ่าย</span></button>':'')+(x.by?'<div class="by" style="margin:-4px 0 4px 4px">โดย '+esc(x.by)+'</div>':'')).join("");
   h+='<button type="button" class="btn sm" data-act="xoadd" data-k="'+key+'">+ เพิ่มรายการ'+(dr?"ที่ใช้ไป":mr?"ทำบุญ":wf?"กับข้าว":"อื่นๆ")+'</button>';
   if(list.length)h+='<div class="line"><span>'+(dr?"รวมเงินลิ้นชักที่ใช้ไป":mr?"รวมทำบุญ":wf?"รวมกับข้าวเพิ่มเติม":"รวมอื่นๆ")+'</span><span class="num">'+money(sum)+'</span></div>';
   return h}
@@ -1694,11 +1695,12 @@ function onClick(e){
   if(a==="meritview"){S.meritOpen=!S.meritOpen;render()}
   else if(a==="rvnone")store.patchDay(S.date,{sales:{[el.dataset.k]:0}}).catch(fail);
   else if(a==="otnone")store.patchDay(S.date,{oth:{[el.dataset.k]:{a:0}}}).catch(fail);
+  else if(a==="wfmkt"){store.patchDay(S.date,{sales:{wf:{[el.dataset.id]:{mkt:el.getAttribute("aria-pressed")!=="true"}}}}).catch(fail)}
   else if(a==="othmode"){S.othMode=el.dataset.m;render()}
   else if(a==="moadd")store.patchMonth(S.month,{x:{[uid()]:{g:el.dataset.g,n:"",a:null}}}).catch(fail);
   else if(a==="model")store.patchMonth(S.month,{x:{[el.dataset.id]:{g:el.dataset.g,deleted:true}}}).catch(fail);
   else if(a==="mopaid"){const mc=monCalc(),id=el.dataset.id,k=el.dataset.k;if(id){const it=mc.groups.flatMap(g=>g.extras).find(z=>z.id===id);if(it)store.patchMonth(S.month,{x:{[id]:{g:it.g,n:it.n,a:it.a,paid:!it.paid,paidAt:Date.now()}}}).catch(fail)}else{const it=mc.groups.flatMap(g=>g.rows).find(z=>z.k===k);if(it)store.patchMonth(S.month,{v:{[k]:{a:it.a,paid:!it.paid,paidAt:Date.now()}}}).catch(fail)}}
-  else if(a==="xoadd")store.patchDay(S.date,{sales:{[el.dataset.k]:{[uid()]:{n:"",a:null}}}}).catch(fail);else if(a==="xodel")store.patchDay(S.date,{sales:{[el.dataset.k]:{[el.dataset.id]:{deleted:true}}}}).catch(fail);else if(a==="dprev")setDate(addD(S.date,-1));else if(a==="dnext")setDate(addD(S.date,1));
+  else if(a==="xoadd")store.patchDay(S.date,{sales:{[el.dataset.k]:{[uid()]:Object.assign({n:"",a:null},el.dataset.k==="wf"?{mkt:true}:{})}}}).catch(fail);else if(a==="xodel")store.patchDay(S.date,{sales:{[el.dataset.k]:{[el.dataset.id]:{deleted:true}}}}).catch(fail);else if(a==="dprev")setDate(addD(S.date,-1));else if(a==="dnext")setDate(addD(S.date,1));
   else if(a==="mprev")setMonth(addM(S.month,-1));else if(a==="mnext")setMonth(addM(S.month,1));
   else if(a==="info")infoPop(id);
   else if(a==="extra")extraPop(el.dataset.g,id);
