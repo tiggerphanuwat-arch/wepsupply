@@ -959,7 +959,7 @@ function salesCalc(day,date){
   const exp=r2(t.core+othAll),profit=r2(net-exp);
   const got=r2(n("cash")+n("co")+n("pe")+n("card")+n("dep")+drSum);
   const has=["sale","cash","co","pe","card","dep","drw","dr"].some(k=>v[k]!=null);
-  return {v,t,xo,mr,mrSum,dr,drSum,oth,oF,othAll,net,exp,profit,got,diff:has?r2(got-n("sale")):null,sale:n("sale")}}
+  return {v,t,xo,mr,mrSum,dr,drSum,oth,oF,othAll,net,exp,profit,got,wk:wkSum(day,date),total:r2(got+wkSum(day,date)),diff:has?r2(got+wkSum(day,date)-n("sale")):null,sale:n("sale")}}
 const RV_REQ=["sale","shrimp","glass","squid","cash","co","pe","card","dep"];
 const rvMissing=day=>S.date>today()?[]:RV_REQ.filter(k=>!day||!day.sales||day.sales[k]==null);
 const rvIn=(k,l,v)=>(v!=null||S.date>today())?'<div class="morow"><label for="rv-'+k+'">'+l+'</label><input class="inp num rv" id="rv-'+k+'" data-k="'+k+'" inputmode="decimal" placeholder="ไม่มี" value="'+(v?v:"")+'"><span></span></div>'
@@ -986,9 +986,9 @@ function vRev(){
   h+='</div><div class="colstack">';
   h+='<div class="sec"><div class="sec-h"><h2>2. สรุปยอดเงินรายวัน</h2></div><div class="cashbox">'+rvIn("cash","เงินสด",v.cash)+rvIn("co","เงินโอนบัญชีบริษัท",v.co)+rvIn("pe","เงินโอนบัญชีบุคคล",v.pe)+rvIn("card","ยอดรูดบัตร",v.card)+rvIn("dep","เงินมัดจำ",v.dep)+xoHTML(c,"dr")+
     '<div class="line"><span><b>ยอดขายรายวัน (รวมทุกช่องทาง)</b></span><span class="num"><b>'+money(c.got)+'</b></span></div></div></div>';
-  h+='<div class="sec"><div class="sec-h"><div><h2>พนักงานรายวัน</h2><div class="sub">ต้องกรอกทุกวัน ถ้าไม่มีให้กด “ไม่มี”</div></div><div class="tot num">'+money(wkSum(S.day,S.date))+'</div></div><div class="cashbox">'+OTH_SEC[0][1].map(x=>otIn(x[0],x[1],othVal(S.day,S.date,x[0]),othFilled(S.day,S.date,x[0]))).join("")+'</div></div>';
+  h+='<div class="sec"><div class="sec-h"><div><h2>3. พนักงานรายวัน</h2><div class="sub">ต้องกรอกทุกวัน ถ้าไม่มีให้กด “ไม่มี”</div></div><div class="tot num">'+money(wkSum(S.day,S.date))+'</div></div><div class="cashbox">'+OTH_SEC[0][1].map(x=>otIn(x[0],x[1],othVal(S.day,S.date,x[0]),othFilled(S.day,S.date,x[0]))).join("")+'</div></div>';
   const d=c.diff;
-  h+='<div class="sec"><div class="sec-h"><h2>3. ยอดสุทธิ</h2>'+(d===0?'<span class="pill good">พอดี</span>':'')+'</div><div class="cashbox"><div class="line"><span>เงินที่รับ − ยอดขาย</span><span class="num">'+(d!=null?money(c.got)+' − '+money(c.sale):"–")+'</span></div>'+
+  h+='<div class="sec"><div class="sec-h"><h2>ยอดสุทธิ</h2>'+(d===0?'<span class="pill good">พอดี</span>':'')+'</div><div class="cashbox"><div class="line"><span>ข้อ 2 ยอดเงินรายวัน</span><span class="num">'+money(c.got)+'</span></div><div class="line"><span>+ ข้อ 3 พนักงานรายวัน</span><span class="num">'+money(c.wk)+'</span></div><div class="line"><span><b>ยอดเงินรวมสุทธิ</b></span><span class="num"><b style="font-size:20px">'+money(c.total)+'</b></span></div><div class="line"><span>เทียบกับยอดขาย</span><span class="num">'+(d!=null?money(c.total)+' − '+money(c.sale):"–")+'</span></div>'+
     '<div class="ovr"><div class="over"><div class="k">เงินเกิน</div><div class="v num">'+(d!=null&&d>0?money(d):"–")+'</div></div><div class="short"><div class="k">เงินขาด</div><div class="v num">'+(d!=null&&d<0?money(-d):"–")+'</div></div></div></div></div>';
   return h+'</div></div>'}
 /* ยอดขายทั้งเดือน (ใช้ใน “สรุปเดือน”) */
