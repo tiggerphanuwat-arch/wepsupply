@@ -451,8 +451,8 @@ function dayChanges(day,patch,date0){
   const out=[],c=(day&&day.cash)||{};
   for(const k in patch.cash||{})if((patch.cash[k]??null)!==(c[k]??null))out.push({name:k==="opening"?"เงินตั้งต้น":"เงินที่เหลือ",what:showAmt(c[k])+" → "+showAmt(patch.cash[k])});
   const sl=(day&&day.sales)||{};for(const k in patch.oth||{}){const o=othVal(day,date0,k),n2=(patch.oth[k].a||0);if(o!==n2)out.push({name:OTH_L[k]||OTH_LEG[k]||OTH_OLD[k]||k,what:showAmt(o)+" → "+showAmt(n2)})}
-  ["xo","dr","mr"].forEach(K=>{for(const id in (patch.sales&&patch.sales[K])||{}){const nw=patch.sales[K][id],od=(sl[K]||{})[id]||{},nm=nw.n!=null?nw.n:od.n||"",L=K==="dr"?"ลิ้นชัก ":K==="mr"?"ทำบุญ ":"อื่นๆ ";if(nw.deleted)out.push({name:L+nm,what:"ลบรายการ "+showAmt(od.a)});else if(nw.a!==undefined&&(nw.a??null)!==(od.a??null))out.push({name:L+nm,what:showAmt(od.a)+" → "+showAmt(nw.a)})}});
-  for(const k in patch.sales||{})if(k!=="xo"&&k!=="dr"&&k!=="mr"&&(patch.sales[k]??null)!==(sl[k]??null))out.push({name:SALES_L[k]||k,what:showAmt(sl[k])+" → "+showAmt(patch.sales[k])});
+  ["xo","dr","mr","wf"].forEach(K=>{for(const id in (patch.sales&&patch.sales[K])||{}){const nw=patch.sales[K][id],od=(sl[K]||{})[id]||{},nm=nw.n!=null?nw.n:od.n||"",L=K==="dr"?"ลิ้นชัก ":K==="mr"?"ทำบุญ ":K==="wf"?"กับข้าวพนักงาน ":"อื่นๆ ";if(nw.deleted)out.push({name:L+nm,what:"ลบรายการ "+showAmt(od.a)});else if(nw.a!==undefined&&(nw.a??null)!==(od.a??null))out.push({name:L+nm,what:showAmt(od.a)+" → "+showAmt(nw.a)})}});
+  for(const k in patch.sales||{})if(k!=="xo"&&k!=="dr"&&k!=="mr"&&k!=="wf"&&(patch.sales[k]??null)!==(sl[k]??null))out.push({name:SALES_L[k]||k,what:showAmt(sl[k])+" → "+showAmt(patch.sales[k])});
   for(const id in patch.entries||{}){const n=patch.entries[id],o=((day&&day.entries)||{})[id];
     if(!o){const bits=[n.amount!=null?"ยอด "+money(n.amount):"",n.note?"หมายเหตุ "+n.note:""].filter(Boolean);if(bits.length)out.push({name:n.name,what:"เพิ่มรายการ "+bits.join(" · ")});continue}
     const w=n.deleted?["ลบรายการ ยอด "+showAmt(o.amount)]:diffFields(Object.assign({},o,{pay:payE(o),name:o.name||n.name,group:o.group||n.group}),n);
@@ -952,9 +952,10 @@ function vOth(){
     const tt=c.t,grpSec=g=>'<div>'+cashSec(g,tt)+(g==="personal"?'<div class="sec" style="margin-top:-6px"><div class="cashbox">'+xoHTML(c,"mr")+(othVal(S.day,S.date,"merit")?otIn("merit","ทำบุญ (ยอดที่กรอกแบบเดิม)",othVal(S.day,S.date,"merit"),true):"")+'</div></div>':'')+(othFilled(S.day,S.date,g)?'':'<div class="morow miss" style="padding:6px 4px 0"><label>ยังไม่ได้กรอก'+esc(GROUPS[g].t)+'<small>ใส่รายการด้านบน หรือกด “ไม่มี”</small></label><span></span><button type="button" class="btn sm" data-act="otnone" data-k="'+g+'">ไม่มี</button></div>')+(othVal(S.day,S.date,g)?'<div class="cashbox">'+otIn(g,GROUPS[g].t+" (ยอดที่กรอกแบบเดิม)",othVal(S.day,S.date,g),true)+'</div>':'')+'</div>';
     h+='<div class="cols"><div class="colstack">'+Object.keys(OTH_LEG).map(grpSec).join("")+'</div><div class="colstack">'+
       '<div class="sec"><div class="sec-h"><div><h2>สวัสดิการ</h2><div class="sub">ตั้งต้น '+money0(WELFARE_DEF)+' ต่อวัน แก้หรือลบได้</div></div></div><div class="cashbox">'+otIn("welfare","ค่าอาหารพนักงาน",othVal(S.day,S.date,"welfare"),othFilled(S.day,S.date,"welfare"))+'</div></div>'+
+      '<div class="sec"><div class="cashbox">'+xoHTML(c,"wf")+'</div></div>'+
       (c.t.welfare?'<div class="sec"><div class="sec-h"><div><h2>สวัสดิการ (ที่เคยกรอกไว้)</h2><div class="sub">รายการจากหน้ารายวันเดิม นับรวมให้</div></div><div class="tot num">'+money(c.t.welfare)+'</div></div></div>':'')+
       '<div class="sec"><div class="sec-h"><div><h2>พนักงานรายวัน</h2><div class="sub">รวมจากแท็บยอดขาย</div></div><div class="tot num">'+money(wkSum(S.day,S.date))+'</div></div><div class="cashbox"><button type="button" class="lnk" data-tab="rev">ไปใส่ยอดพนักงานรายวัน</button></div></div>'+
-      (()=>{const tt=c.t,ov=k=>othVal(S.day,S.date,k);const rows=[["ส่วนตัว",r2(tt.personal+ov("personal"))],["สำนักงาน",r2(tt.office+ov("office"))],["ซ่อมแซม",r2(tt.repair+ov("repair"))],["ทำบุญ",r2(c.mrSum+ov("merit"))],["พนักงานรายวัน",c.wk],["สวัสดิการ",r2(tt.welfare+ov("welfare"))]];const rest=r2(c.othAll-rows.reduce((x,r)=>x+r[1],0));if(rest)rows.push(["อื่นๆ",rest]);
+      (()=>{const tt=c.t,ov=k=>othVal(S.day,S.date,k);const rows=[["ส่วนตัว",r2(tt.personal+ov("personal"))],["สำนักงาน",r2(tt.office+ov("office"))],["ซ่อมแซม",r2(tt.repair+ov("repair"))],["ทำบุญ",r2(c.mrSum+ov("merit"))],["พนักงานรายวัน",c.wk],["สวัสดิการ",r2(tt.welfare+ov("welfare")+c.wfSum)]];const rest=r2(c.othAll-rows.reduce((x,r)=>x+r[1],0));if(rest)rows.push(["อื่นๆ",rest]);
     return '<div class="kpi t" style="padding:18px 16px"><div class="k" style="font-size:15px;font-weight:700">รวมค่าใช้จ่ายอื่นๆ รายวัน</div><div class="v num" style="font-size:38px;line-height:1.2">฿'+money(c.othAll)+'</div><div style="margin-top:8px;display:grid;gap:2px;font-size:14px">'+rows.filter(r=>r[1]).map(r=>'<div style="display:flex;justify-content:space-between"><span>'+r[0]+'</span><span class="num">'+money(r[1])+'</span></div>').join("")+'</div></div>'})()+'</div></div>';
     return h}
   const m=monCalc();
@@ -971,24 +972,24 @@ function salesCalc(day,date){
   const t=totals(day,date);
   const net=r2(n("sale")-n("shrimp")-n("glass")-n("squid"));
   const lst=k=>Object.entries(v[k]||{}).filter(([i,x])=>x&&!x.deleted).map(([i,x])=>({id:i,n:x.n||"",a:Number(x.a)||0,by:x.by||""}));
-  const xo=lst("xo"),mr=lst("mr"),mrSum=r2(mr.reduce((s,x)=>s+x.a,0)),dr=lst("dr"),drSum=r2(dr.reduce((s,x)=>s+x.a,0)+n("drw"));
+  const xo=lst("xo"),mr=lst("mr"),mrSum=r2(mr.reduce((s,x)=>s+x.a,0)),wf=lst("wf"),wfSum=r2(wf.reduce((s,x)=>s+x.a,0)),dr=lst("dr"),drSum=r2(dr.reduce((s,x)=>s+x.a,0)+n("drw"));
   const oth=r2(xo.reduce((s,x)=>s+x.a,0)+n("other"));
-  const oF=othFixed(day,date),othAll=r2(oF+oth+t.other+mrSum);
+  const oF=othFixed(day,date),othAll=r2(oF+oth+t.other+mrSum+wfSum);
   const exp=r2(t.core+othAll),profit=r2(net-exp);
   const got=r2(n("cash")+n("co")+n("pe")+n("card")+n("dep")+drSum);
   const has=["sale","cash","co","pe","card","dep","drw","dr"].some(k=>v[k]!=null);
-  return {v,t,xo,mr,mrSum,dr,drSum,oth,oF,othAll,net,exp,profit,got,wk:wkSum(day,date),total:r2(got+wkSum(day,date)),diff:has?r2(got+wkSum(day,date)-n("sale")):null,sale:n("sale")}}
+  return {v,t,xo,mr,mrSum,wf,wfSum,dr,drSum,oth,oF,othAll,net,exp,profit,got,wk:wkSum(day,date),total:r2(got+wkSum(day,date)),diff:has?r2(got+wkSum(day,date)-n("sale")):null,sale:n("sale")}}
 const RV_REQ=["sale","shrimp","glass","squid","cash","co","pe","card","dep"];
 const rvMissing=day=>S.date>today()?[]:RV_REQ.filter(k=>!day||!day.sales||day.sales[k]==null);
 const rvIn=(k,l,v)=>(v!=null||S.date>today())?'<div class="morow"><label for="rv-'+k+'">'+l+byTag(((S.day&&S.day.by)||{})["s_"+k])+'</label><input class="inp num rv" id="rv-'+k+'" data-k="'+k+'" inputmode="decimal" placeholder="ไม่มี" value="'+(v?v:"")+'"><span></span></div>'
   :'<div class="morow miss"><label for="rv-'+k+'">'+l+'<small>ยังไม่ได้กรอก</small></label><input class="inp num rv" id="rv-'+k+'" data-k="'+k+'" inputmode="decimal" placeholder="ใส่ยอด" value=""><button type="button" class="btn sm" data-act="rvnone" data-k="'+k+'">ไม่มี</button></div>';
 function xoHTML(c,key){
-  const dr=key==="dr",mr=key==="mr",list=c[key],sum=dr?c.drSum:mr?c.mrSum:c.oth,legacy=dr?c.v.drw:c.v.other;
-  let h='<div class="xohd"><b>'+(dr?"เงินลิ้นชักที่ใช้ไป":mr?"ทำบุญ":"เพิ่มเอง")+'</b><span class="sub">'+(mr?"ไม่ต้องใส่ก็ได้ · แยกจากส่วนตัว":"ใส่ชื่อด้วย จะได้รู้ว่าคืออะไร")+'</span></div>';
+  const dr=key==="dr",mr=key==="mr",wf=key==="wf",list=c[key],sum=dr?c.drSum:mr?c.mrSum:wf?c.wfSum:c.oth,legacy=dr?c.v.drw:c.v.other;
+  let h='<div class="xohd"><b>'+(dr?"เงินลิ้นชักที่ใช้ไป":mr?"ทำบุญ":wf?"กับข้าวพนักงาน (เพิ่มเติม)":"เพิ่มเอง")+'</b><span class="sub">'+(mr?"ไม่ต้องใส่ก็ได้ · แยกจากส่วนตัว":wf?"เพิ่มจากค่าอาหาร 1,500 ได้ ใส่ชื่อกับยอด":"ใส่ชื่อด้วย จะได้รู้ว่าคืออะไร")+'</span></div>';
   if(legacy!=null&&legacy!=="")h+='<div class="line"><span>'+(dr?"ยอดเดิม":"อื่นๆ (ยอดเดิม")+(dr?"":" ไม่มีชื่อ)")+'</span><span class="num">'+money(legacy)+'</span></div>';
   h+=list.map(x=>'<div class="xorow"><input class="inp xo" id="xo-'+x.id+'-n" data-k="'+key+'" data-id="'+x.id+'" data-f="n" placeholder="ชื่อรายการ" value="'+esc(x.n)+'"><input class="inp num xo" id="xo-'+x.id+'-a" data-k="'+key+'" data-id="'+x.id+'" data-f="a" inputmode="decimal" placeholder="0" value="'+(x.a?x.a:"")+'"><button type="button" class="iconbtn" data-act="xodel" data-k="'+key+'" data-id="'+x.id+'" aria-label="ลบรายการนี้">✕</button></div>'+(x.by?'<div class="by" style="margin:-4px 0 4px 4px">โดย '+esc(x.by)+'</div>':'')).join("");
-  h+='<button type="button" class="btn sm" data-act="xoadd" data-k="'+key+'">+ เพิ่มรายการ'+(dr?"ที่ใช้ไป":mr?"ทำบุญ":"อื่นๆ")+'</button>';
-  if(list.length)h+='<div class="line"><span>'+(dr?"รวมเงินลิ้นชักที่ใช้ไป":mr?"รวมทำบุญ":"รวมอื่นๆ")+'</span><span class="num">'+money(sum)+'</span></div>';
+  h+='<button type="button" class="btn sm" data-act="xoadd" data-k="'+key+'">+ เพิ่มรายการ'+(dr?"ที่ใช้ไป":mr?"ทำบุญ":wf?"กับข้าว":"อื่นๆ")+'</button>';
+  if(list.length)h+='<div class="line"><span>'+(dr?"รวมเงินลิ้นชักที่ใช้ไป":mr?"รวมทำบุญ":wf?"รวมกับข้าวเพิ่มเติม":"รวมอื่นๆ")+'</span><span class="num">'+money(sum)+'</span></div>';
   return h}
 function vRev(){
   const c=salesCalc(S.day,S.date),v=c.v,t=c.t,isT=S.date===today();
