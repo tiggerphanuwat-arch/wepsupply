@@ -252,6 +252,7 @@ main{padding-left:max(14px,env(safe-area-inset-left,0px));padding-right:max(14px
 .lockmsg{min-height:20px;font-size:14px;color:var(--bad)}
 
 /* summary */
+.xohd{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.xorow{display:grid;grid-template-columns:minmax(0,1fr) 104px 40px;gap:6px;align-items:center}.xorow .num{text-align:right}.xorow .iconbtn{width:40px;height:40px;min-width:0}
 .kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:14px}
 .kpi{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px;min-width:0}
 .kpi .k{font-size:12px;color:var(--muted)} .kpi .v{font-size:20px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -445,7 +446,8 @@ function reqChanges(old,patch){
 function dayChanges(day,patch){
   const out=[],c=(day&&day.cash)||{};
   for(const k in patch.cash||{})if((patch.cash[k]??null)!==(c[k]??null))out.push({name:k==="opening"?"เงินตั้งต้น":"เงินที่เหลือ",what:showAmt(c[k])+" → "+showAmt(patch.cash[k])});
-  const sl=(day&&day.sales)||{};for(const k in patch.sales||{})if((patch.sales[k]??null)!==(sl[k]??null))out.push({name:SALES_L[k]||k,what:showAmt(sl[k])+" → "+showAmt(patch.sales[k])});
+  const sl=(day&&day.sales)||{};for(const id in (patch.sales&&patch.sales.xo)||{}){const nw=patch.sales.xo[id],od=(sl.xo||{})[id]||{},nm=nw.n!=null?nw.n:od.n||"";if(nw.deleted)out.push({name:"อื่นๆ "+nm,what:"ลบรายการ "+showAmt(od.a)});else if(nw.a!==undefined&&(nw.a??null)!==(od.a??null))out.push({name:"อื่นๆ "+nm,what:showAmt(od.a)+" → "+showAmt(nw.a)})}
+  for(const k in patch.sales||{})if(k!=="xo"&&(patch.sales[k]??null)!==(sl[k]??null))out.push({name:SALES_L[k]||k,what:showAmt(sl[k])+" → "+showAmt(patch.sales[k])});
   for(const id in patch.entries||{}){const n=patch.entries[id],o=((day&&day.entries)||{})[id];
     if(!o){const bits=[n.amount!=null?"ยอด "+money(n.amount):"",n.note?"หมายเหตุ "+n.note:""].filter(Boolean);if(bits.length)out.push({name:n.name,what:"เพิ่มรายการ "+bits.join(" · ")});continue}
     const w=n.deleted?["ลบรายการ ยอด "+showAmt(o.amount)]:diffFields(Object.assign({},o,{pay:payE(o),name:o.name||n.name,group:o.group||n.group}),n);
@@ -891,11 +893,20 @@ function salesCalc(day,date){
   const v=(day&&day.sales)||{},n=k=>Number(v[k])||0;
   const t=totals(day,date);
   const net=r2(n("sale")-n("shrimp")-n("glass")-n("squid"));
-  const exp=r2(t.core+n("other")),profit=r2(net-exp);
+  const xo=Object.entries(v.xo||{}).filter(([i,x])=>x&&!x.deleted).map(([i,x])=>({id:i,n:x.n||"",a:Number(x.a)||0}));
+  const oth=r2(xo.reduce((s,x)=>s+x.a,0)+n("other"));
+  const exp=r2(t.core+oth),profit=r2(net-exp);
   const got=r2(n("cash")+n("co")+n("pe")+n("card")+n("dep"));
   const has=["sale","cash","co","pe","card","dep"].some(k=>v[k]!=null);
-  return {v,t,net,exp,profit,got,diff:has?r2(got-n("sale")):null,sale:n("sale")}}
+  return {v,t,xo,oth,net,exp,profit,got,diff:has?r2(got-n("sale")):null,sale:n("sale")}}
 const rvIn=(k,l,v)=>'<div class="line"><label for="rv-'+k+'">'+l+'</label><input class="inp num rv" id="rv-'+k+'" data-k="'+k+'" inputmode="decimal" placeholder="0" value="'+(v!=null?v:"")+'" style="width:140px;text-align:right"></div>';
+function xoHTML(c){
+  let h='<div class="xohd"><b>อื่นๆ</b><span class="sub">ใส่ชื่อด้วย จะได้รู้ว่าคืออะไร</span></div>';
+  if(c.v.other!=null&&c.v.other!=="")h+='<div class="line"><span>อื่นๆ (ยอดเดิม ไม่มีชื่อ)</span><span class="num">'+money(c.v.other)+'</span></div>';
+  h+=c.xo.map(x=>'<div class="xorow"><input class="inp xo" id="xo-'+x.id+'-n" data-id="'+x.id+'" data-f="n" placeholder="ชื่อรายการ" value="'+esc(x.n)+'"><input class="inp num xo" id="xo-'+x.id+'-a" data-id="'+x.id+'" data-f="a" inputmode="decimal" placeholder="0" value="'+(x.a?x.a:"")+'"><button type="button" class="iconbtn" data-act="xodel" data-id="'+x.id+'" aria-label="ลบรายการนี้">✕</button></div>').join("");
+  h+='<button type="button" class="btn sm" data-act="xoadd">+ เพิ่มรายการอื่นๆ</button>';
+  if(c.xo.length)h+='<div class="line"><span>รวมอื่นๆ</span><span class="num">'+money(c.oth)+'</span></div>';
+  return h}
 function vRev(){
   const c=salesCalc(S.day,S.date),v=c.v,t=c.t,isT=S.date===today();
   let h='<div class="datebar"><button class="iconbtn" data-act="dprev" aria-label="วันก่อน">'+IC.prev+'</button><label class="datelabel num">'+esc(thD(S.date))+(isT?' <small>วันนี้</small>':'')+'<input type="date" id="dpick" value="'+S.date+'" aria-label="เลือกวันที่"></label><button class="iconbtn" data-act="dnext" aria-label="วันถัดไป">'+IC.next+'</button></div>';
@@ -904,7 +915,7 @@ function vRev(){
     '<div class="line"><span><b>สุทธิยอดขาย</b></span><span class="num"><b>'+money(c.net)+'</b></span></div></div></div>';
   h+='<div class="sec"><div class="sec-h"><div><h2>ค่าใช้จ่ายรายวัน</h2><div class="sub">ดึงจาก “ค่าใช้จ่ายร้าน” ของวันนี้อัตโนมัติ</div></div><div class="tot num">'+money(c.exp)+'</div></div><div class="cashbox">'+
     [["ซัพพลายเออร์",t.sup],["ของตลาด",t.market],["ค่าวิน",t.win]].map(x=>'<div class="line"><span>'+x[0]+'</span><span class="num">'+money(x[1])+'</span></div>').join("")+
-    '<div class="line"><span>รวมค่าใช้จ่ายร้าน</span><span class="num">'+money(t.core)+'</span></div>'+rvIn("other","อื่นๆ (ใส่เอง)",v.other)+
+    '<div class="line"><span>รวมค่าใช้จ่ายร้าน</span><span class="num">'+money(t.core)+'</span></div>'+xoHTML(c)+
     '<div class="line"><span><b>ยอดค่าใช้จ่าย</b></span><span class="num"><b>'+money(c.exp)+'</b></span></div></div></div>';
   h+='<div class="sec"><div class="sec-h"><h2>สรุปกำไร</h2>'+(c.sale||c.exp?'<span class="pill '+(c.profit<0?'bad':'good')+'">'+(c.profit<0?'ขาดทุน':'กำไร')+'</span>':'')+'</div><div class="cashbox"><div class="line"><span>สุทธิยอดขาย − ยอดค่าใช้จ่าย</span><span class="num"><b style="font-size:20px">'+money(c.profit)+'</b></span></div></div></div>';
   h+='</div><div class="colstack">';
@@ -1563,7 +1574,7 @@ function onClick(e){
   const el=e.target.closest("[data-act]");if(!el)return;const a=el.dataset.act,id=el.dataset.id;const st=S.staff;
   if(a==="pay"){e.stopPropagation();return payPop(el.dataset.staff,id)}
   if(a==="toowner"){location.hash="owner";return}
-  if(a==="dprev")setDate(addD(S.date,-1));else if(a==="dnext")setDate(addD(S.date,1));
+  if(a==="xoadd")store.patchDay(S.date,{sales:{xo:{[uid()]:{n:"",a:null}}}}).catch(fail);else if(a==="xodel")store.patchDay(S.date,{sales:{xo:{[el.dataset.id]:{deleted:true}}}}).catch(fail);else if(a==="dprev")setDate(addD(S.date,-1));else if(a==="dnext")setDate(addD(S.date,1));
   else if(a==="mprev")setMonth(addM(S.month,-1));else if(a==="mnext")setMonth(addM(S.month,1));
   else if(a==="info")infoPop(id);
   else if(a==="extra")extraPop(el.dataset.g,id);
@@ -1625,6 +1636,7 @@ document.getElementById("stickyroot").addEventListener("click",onClick);
 document.getElementById("view").addEventListener("change",e=>{
   const t=e.target;
   if(t.id==="dpick"&&t.value)return setDate(t.value);
+  if(t.classList.contains("xo")){const id=t.dataset.id,f=t.dataset.f,x=f==="a"?num(t.value):t.value.trim(),cur=((((S.day&&S.day.sales)||{}).xo||{})[id]||{})[f];if(cur===x||(cur==null&&(x==null||x===""))||(cur==null&&false))return;store.patchDay(S.date,{sales:{xo:{[id]:{[f]:x}}}}).catch(fail);return}
   if(t.classList.contains("rv")){const k=t.dataset.k,x=num(t.value),cur=((S.day&&S.day.sales)||{})[k];if(cur===x||(cur==null&&x==null))return;store.patchDay(S.date,{sales:{[k]:x}}).catch(fail);return}
   if(t.id==="c-open"||t.id==="c-left"){const k=t.id==="c-open"?"opening":"left";const v=num(t.value);const cur=((S.day&&S.day.cash)||{})[k];if(cur===v||(cur==null&&v==null))return;store.patchDay(S.date,{cash:{[k]:v}}).catch(fail);return}
   if(t.classList.contains("amt")){const id=t.dataset.id;const v=num(t.value);const cur=(((S.day&&S.day.entries)||{})[id]||{}).amount;if(cur===v||(cur==null&&v==null))return;
@@ -1640,8 +1652,8 @@ document.getElementById("view").addEventListener("keydown",e=>{
   if(t.id==="s-amt"){e.preventDefault();(document.getElementById("s-amt2")||document.getElementById("s-note")).focus();return}
   if(t.id==="s-amt2"){e.preventDefault();document.getElementById("s-note").focus();return}
   if(t.id==="sq"){e.preventDefault();const first=document.querySelector('#view [data-act="spick"]');if(first)first.click();return}
-  if(!t.classList.contains("amt")&&!t.classList.contains("rv")&&t.id!=="c-open"&&t.id!=="c-left")return;e.preventDefault();
-  const all=[...document.querySelectorAll("#view input.amt, #view input.rv, #c-open, #c-left")];const i=all.indexOf(t);if(all[i+1])all[i+1].focus();else t.blur();
+  if(!t.classList.contains("amt")&&!t.classList.contains("rv")&&!t.classList.contains("xo")&&t.id!=="c-open"&&t.id!=="c-left")return;e.preventDefault();
+  const all=[...document.querySelectorAll("#view input.amt, #view input.rv, #view input.xo, #c-open, #c-left")];const i=all.indexOf(t);if(all[i+1])all[i+1].focus();else t.blur();
 });
 /* กด Enter = ปุ่มหลัก (ปุ่มลบ/ยกเลิกรายการ ต้องแตะเองเท่านั้น) */
 document.addEventListener("keydown",e=>{
