@@ -253,7 +253,8 @@ main{padding-left:max(14px,env(safe-area-inset-left,0px));padding-right:max(14px
 
 /* summary */
 .xohd{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.xorow{display:grid;grid-template-columns:minmax(0,1fr) 104px 40px;gap:6px;align-items:center}.xorow .num{text-align:right}.xorow .iconbtn{width:40px;height:40px;min-width:0}
-.morow{display:grid;grid-template-columns:minmax(0,1fr) 100px auto;gap:6px;align-items:center}.morow.x{grid-template-columns:minmax(0,1fr) 92px auto 40px}.morow .num{text-align:right}.morow .iconbtn{width:40px;height:40px;min-width:0}.pdb[aria-pressed=true]{background:var(--good-soft);color:var(--good);border-color:var(--good)}
+.morow{display:grid;grid-template-columns:minmax(0,1fr) 100px auto;gap:6px;align-items:center}.morow.x{grid-template-columns:minmax(0,1fr) 92px auto 40px}.morow.miss label{color:var(--bad);font-weight:700}.morow.miss label small{display:block;font-size:12px;font-weight:600}.morow.miss .inp{border-color:var(--bad);background:var(--bad-soft)}.banner.bad{background:var(--bad-soft);color:var(--bad);border:1px solid var(--bad)}
+.morow .num{text-align:right}.morow .iconbtn{width:40px;height:40px;min-width:0}.pdb[aria-pressed=true]{background:var(--good-soft);color:var(--good);border-color:var(--good)}
 .kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:14px}
 .kpi{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px;min-width:0}
 .kpi .k{font-size:12px;color:var(--muted)} .kpi .v{font-size:20px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -897,9 +898,13 @@ const OTH_SEC=[["ส่วนตัวและสำนักงาน",[["pers
 const OTH_L={};OTH_SEC.forEach(s=>s[1].forEach(x=>OTH_L[x[0]]=x[1]));
 const WELFARE_FROM="2026-12-02",WELFARE_DEF=1500;
 function othVal(day,date,k){const o=day&&day.oth&&day.oth[k];const v=o?o.a:undefined;if(v===undefined)return k==="welfare"&&date>=WELFARE_FROM?WELFARE_DEF:0;return Number(v)||0}
+const othFilled=(day,date,k)=>{const o=day&&day.oth&&day.oth[k];return !!(o&&o.a!==undefined)||(k==="welfare"&&date>=WELFARE_FROM)};
+const othMissing=(day,date)=>date>today()?[]:Object.keys(OTH_L).filter(k=>!othFilled(day,date,k));
 const othFixed=(day,date)=>r2(Object.keys(OTH_L).reduce((s,k)=>s+othVal(day,date,k),0));
-const otIn=(k,l,v)=>'<div class="line"><label for="ot-'+k+'">'+l+'</label><input class="inp num ot" id="ot-'+k+'" data-k="'+k+'" inputmode="decimal" placeholder="0" value="'+(v?v:"")+'" style="width:140px;text-align:right"></div>';
-const MG=[["home","ประจำบ้าน",[["water","ค่าน้ำ"],["elec","ค่าไฟ"],["s_guide","เงินเดือน ไกด์"],["s_focus","เงินเดือน โฟกัส"],["s_tigger","เงินเดือน ทิกเกอร์"],["s_king","เงินเดือน กิ่ง"],["s_fresh","เงินเดือน เฟรช"],["s_grand","เงินเดือน ย่า/ยาย"]]],
+const otIn=(k,l,v,filled)=>filled?'<div class="morow"><label for="ot-'+k+'">'+l+'</label><input class="inp num ot" id="ot-'+k+'" data-k="'+k+'" inputmode="decimal" placeholder="ไม่มี" value="'+(v?v:"")+'"><span></span></div>'
+  :'<div class="morow miss"><label for="ot-'+k+'">'+l+'<small>ยังไม่ได้กรอก</small></label><input class="inp num ot" id="ot-'+k+'" data-k="'+k+'" inputmode="decimal" placeholder="ใส่ยอด" value=""><button type="button" class="btn sm" data-act="otnone" data-k="'+k+'">ไม่มี</button></div>';
+const MG=[["sal","เงินเดือน",[["s_guide","ไกด์"],["s_focus","โฟกัส"],["s_tigger","ทิกเกอร์"],["s_king","กิ่ง"],["s_fresh","เฟรช"],["s_grand","ย่า/ยาย"]]],
+["home","ค่าน้ำ / ค่าไฟ",[["water","ค่าน้ำ"],["elec","ค่าไฟ"]]],
 ["tax","ภาษี",[["acct","ค่าทำบัญชี"],["pnd","ภงด."],["sso","ประกันสังคม"]]],
 ["off","สำนักงาน (รายเดือน)",[["trash","ค่าเก็บขยะ"],["garden","ค่าคนสวน"],["police","ค่าตำรวจ"]]],
 ["debt","หนี้สิน",[["bank","ธนาคาร"],["car","รถ"]]],
@@ -920,8 +925,10 @@ function vOth(){
   if(mode==="day"){
     const c=salesCalc(S.day,S.date),isT=S.date===today();
     h+='<div class="datebar"><button class="iconbtn" data-act="dprev" aria-label="วันก่อน">'+IC.prev+'</button><label class="datelabel num">'+esc(thD(S.date))+(isT?' <small>วันนี้</small>':'')+'<input type="date" id="dpick" value="'+S.date+'" aria-label="เลือกวันที่"></label><button class="iconbtn" data-act="dnext" aria-label="วันถัดไป">'+IC.next+'</button></div>';
-    h+='<div class="cols"><div class="colstack">'+OTH_SEC.slice(0,2).map(s=>'<div class="sec"><div class="sec-h"><h2>'+s[0]+'</h2></div><div class="cashbox">'+s[1].map(x=>otIn(x[0],x[1],othVal(S.day,S.date,x[0]))).join("")+'</div></div>').join("")+'</div><div class="colstack">'+
-      '<div class="sec"><div class="sec-h"><div><h2>สวัสดิการ</h2><div class="sub">ตั้งต้น '+money0(WELFARE_DEF)+' ต่อวัน แก้หรือลบได้</div></div></div><div class="cashbox">'+otIn("welfare","ค่าอาหารพนักงาน",othVal(S.day,S.date,"welfare"))+'</div></div>'+
+    const miss=othMissing(S.day,S.date);
+    if(miss.length)h+='<div class="banner bad"><span><b>ยังไม่ได้กรอก '+miss.length+' ช่อง</b> · ต้องกรอกทุกวัน ถ้าวันนี้ไม่มีให้กด “ไม่มี”</span></div>';
+    h+='<div class="cols"><div class="colstack">'+OTH_SEC.slice(0,2).map(s=>'<div class="sec"><div class="sec-h"><h2>'+s[0]+'</h2></div><div class="cashbox">'+s[1].map(x=>otIn(x[0],x[1],othVal(S.day,S.date,x[0]),othFilled(S.day,S.date,x[0]))).join("")+'</div></div>').join("")+'</div><div class="colstack">'+
+      '<div class="sec"><div class="sec-h"><div><h2>สวัสดิการ</h2><div class="sub">ตั้งต้น '+money0(WELFARE_DEF)+' ต่อวัน แก้หรือลบได้</div></div></div><div class="cashbox">'+otIn("welfare","ค่าอาหารพนักงาน",othVal(S.day,S.date,"welfare"),othFilled(S.day,S.date,"welfare"))+'</div></div>'+
       '<div class="sec"><div class="sec-h"><h2>รายการอื่นๆ เพิ่มเอง</h2></div><div class="cashbox">'+xoHTML(c,"xo")+'</div></div>'+
       '<div class="sec"><div class="sec-h"><h2>รวมค่าใช้จ่ายอื่นๆ รายวัน</h2><div class="tot num">'+money(c.othAll)+'</div></div></div></div></div>';
     return h}
@@ -1637,7 +1644,8 @@ function onClick(e){
   const el=e.target.closest("[data-act]");if(!el)return;const a=el.dataset.act,id=el.dataset.id;const st=S.staff;
   if(a==="pay"){e.stopPropagation();return payPop(el.dataset.staff,id)}
   if(a==="toowner"){location.hash="owner";return}
-  if(a==="othmode"){S.othMode=el.dataset.m;render()}
+  if(a==="otnone")store.patchDay(S.date,{oth:{[el.dataset.k]:{a:0}}}).catch(fail);
+  else if(a==="othmode"){S.othMode=el.dataset.m;render()}
   else if(a==="moadd")store.patchMonth(S.month,{x:{[uid()]:{g:el.dataset.g,n:"",a:null}}}).catch(fail);
   else if(a==="model")store.patchMonth(S.month,{x:{[el.dataset.id]:{g:el.dataset.g,deleted:true}}}).catch(fail);
   else if(a==="mopaid"){const mc=monCalc(),id=el.dataset.id,k=el.dataset.k;if(id){const it=mc.groups.flatMap(g=>g.extras).find(z=>z.id===id);if(it)store.patchMonth(S.month,{x:{[id]:{g:it.g,n:it.n,a:it.a,paid:!it.paid,paidAt:Date.now()}}}).catch(fail)}else{const it=mc.groups.flatMap(g=>g.rows).find(z=>z.k===k);if(it)store.patchMonth(S.month,{v:{[k]:{a:it.a,paid:!it.paid,paidAt:Date.now()}}}).catch(fail)}}
@@ -1703,7 +1711,7 @@ document.getElementById("stickyroot").addEventListener("click",onClick);
 document.getElementById("view").addEventListener("change",e=>{
   const t=e.target;
   if(t.id==="dpick"&&t.value)return setDate(t.value);
-  if(t.classList.contains("ot")){const k=t.dataset.k,x=num(t.value)||0;if(othVal(S.day,S.date,k)===x)return;store.patchDay(S.date,{oth:{[k]:{a:x}}}).catch(fail);return}
+  if(t.classList.contains("ot")){const k=t.dataset.k,x=num(t.value)||0;if(othFilled(S.day,S.date,k)&&othVal(S.day,S.date,k)===x)return;store.patchDay(S.date,{oth:{[k]:{a:x}}}).catch(fail);return}
   if(t.classList.contains("mo")){const k=t.dataset.k,x=num(t.value)||0,r=monCalc().groups.flatMap(g=>g.rows).find(z=>z.k===k);if(r&&r.a===x)return;store.patchMonth(S.month,{v:{[k]:{a:x}}}).catch(fail);return}
   if(t.classList.contains("mx")){const id=t.dataset.id,f=t.dataset.f,x=f==="a"?(num(t.value)||0):t.value.trim();store.patchMonth(S.month,{x:{[id]:{g:t.dataset.g,[f]:x}}}).catch(fail);return}
   if(t.classList.contains("xo")){const K=t.dataset.k,id=t.dataset.id,f=t.dataset.f,x=f==="a"?num(t.value):t.value.trim(),cur=((((S.day&&S.day.sales)||{})[K]||{})[id]||{})[f];if(cur===x||(cur==null&&(x==null||x===""))||(cur==null&&false))return;store.patchDay(S.date,{sales:{[K]:{[id]:{[f]:x}}}}).catch(fail);return}
