@@ -3,6 +3,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>สมุดจ่ายรายวัน</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#FACC15">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="สมุดจ่าย">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap">
@@ -553,11 +561,17 @@ async function boot(){
   const ses=await SB.session();
   if(!ses){showLogin();return}
   const prof=await SB.profile(ses.user.id);
+  if(prof&&prof._err){showOffline();return}
   if(!prof){try{await SB.cl.auth.signOut()}catch(e){}LG.msg="บัญชีนี้ยังไม่ได้ลงทะเบียนกับร้าน";showLogin();return}
   db=SB.db;USER=SB.user;DL=SB.dl;S.mode="live";S.me=ses.user.id;S.isOwner=prof.role==="owner";S.myName=(prof.role==="owner"&&lsName())||prof.name||"";
   bioInit();
   startLive();
 }
+function showOffline(){
+  S.mode="offline";document.getElementById("app").classList.add("staffmode");document.getElementById("gear").hidden=true;document.getElementById("logout").hidden=true;sync("warn","ไม่มีอินเทอร์เน็ต");setBanner("");
+  document.getElementById("view").innerHTML='<div class="staff"><div class="step" style="gap:12px"><h2 style="margin:0">ไม่มีอินเทอร์เน็ต</h2><div>เปิดหน้าแอปได้ แต่ข้อมูลร้านต้องใช้อินเทอร์เน็ต ต่อเน็ตแล้วกด “ลองใหม่” (ข้อมูลที่บันทึกไว้ไม่หาย และยังอยู่ในระบบ)</div><button class="btn primary block sendbtn" id="off-retry">ลองใหม่</button></div></div>';
+  document.getElementById("off-retry").addEventListener("click",()=>boot())}
+window.addEventListener("online",()=>{if(S.mode==="offline")boot()});
 function startLive(){
   document.getElementById("logout").hidden=false;
   lt=setTimeout(()=>{sync("warn","ยังเชื่อมต่อไม่ได้");setBanner('<div class="banner warn">ยังดึงข้อมูลไม่ได้ ตัวเลขที่เห็นอาจยังไม่ล่าสุด</div>')},10000);
@@ -918,7 +932,7 @@ const wkSum=(day,date)=>r2(WK.reduce((a,k)=>a+othVal(day,date,k),0));
 const OTH_OLD={merit:"ทำบุญ"};
 const OTH_LEG={personal:"ส่วนตัว",office:"สำนักงาน",repair:"ซ่อมแซม"};
 const grpHas=(day,date,g)=>{const E=(day&&day.entries)||{};return Object.values(E).some(e=>e&&!e.deleted&&e.group===g&&e.amount!=null)||reqsG(date,g).length>0};
-const WELFARE_FROM="2026-12-02",WELFARE_DEF=1500;
+const WELFARE_FROM="2026-12-02",WELFARE_DEF=2000;
 function othVal(day,date,k){const o=day&&day.oth&&day.oth[k];const v=o?o.a:undefined;if(v===undefined)return k==="welfare"&&date>=WELFARE_FROM?WELFARE_DEF:0;return Number(v)||0}
 const othFilled=(day,date,k)=>{const o=day&&day.oth&&day.oth[k];return !!(o&&o.a!==undefined)||(k==="welfare"&&date>=WELFARE_FROM)||(k in OTH_LEG&&grpHas(day,date,k))};
 const othMissing=(day,date)=>date>today()?[]:Object.keys(OTH_L).concat(Object.keys(OTH_LEG)).filter(k=>!othFilled(day,date,k));
@@ -952,11 +966,12 @@ function vOth(){
     if(miss.length)h+='<div class="banner bad"><span><b>ยังไม่ได้กรอก '+miss.length+' ช่อง</b> · ต้องกรอกทุกวัน ถ้าวันนี้ไม่มีให้กด “ไม่มี”</span></div>';
     const tt=c.t,grpSec=g=>'<div>'+cashSec(g,tt)+(g==="personal"?'<div class="sec" style="margin-top:-6px"><div class="cashbox">'+xoHTML(c,"mr")+(othVal(S.day,S.date,"merit")?otIn("merit","ทำบุญ (ยอดที่กรอกแบบเดิม)",othVal(S.day,S.date,"merit"),true):"")+'</div></div>':'')+(othFilled(S.day,S.date,g)?'':'<div class="morow miss" style="padding:6px 4px 0"><label>ยังไม่ได้กรอก'+esc(GROUPS[g].t)+'<small>ใส่รายการด้านบน หรือกด “ไม่มี”</small></label><span></span><button type="button" class="btn sm" data-act="otnone" data-k="'+g+'">ไม่มี</button></div>')+(othVal(S.day,S.date,g)?'<div class="cashbox">'+otIn(g,GROUPS[g].t+" (ยอดที่กรอกแบบเดิม)",othVal(S.day,S.date,g),true)+'</div>':'')+'</div>';
     h+='<div class="cols"><div class="colstack">'+Object.keys(OTH_LEG).map(grpSec).join("")+'</div><div class="colstack">'+
-      '<div class="sec"><div class="sec-h"><div><h2>สวัสดิการ</h2><div class="sub">ตั้งต้น '+money0(WELFARE_DEF)+' ต่อวัน แก้หรือลบได้</div></div></div><div class="cashbox">'+otIn("welfare","ค่าอาหารพนักงาน",othVal(S.day,S.date,"welfare"),othFilled(S.day,S.date,"welfare"))+'</div></div>'+
-      cashSec("welfare",c.t,"กับข้าวพนักงาน (เพิ่มเติม)","เพิ่มจากค่าอาหาร 1,500 ได้ · โอน / โอนแล้ว / เงินสด")+
+      '<div class="sec"><div class="sec-h"><div><h2>สวัสดิการ</h2><div class="sub">งบกับข้าวพนักงาน ตั้งต้น '+money0(WELFARE_DEF)+' ต่อวัน · รายการที่กรอกอยู่ในงบนี้ ไม่บวกเพิ่ม</div></div></div><div class="cashbox">'+otIn("welfare","งบค่าอาหารพนักงาน (สูงสุด)",othVal(S.day,S.date,"welfare"),othFilled(S.day,S.date,"welfare"))+
+        (c.B>0?(c.D>c.B?'<div class="banner bad" style="margin:0"><span><b>เกินงบ '+money0(c.B)+' อยู่ '+money(r2(c.D-c.B))+' บาท</b> · ใช้ไป '+money(c.D)+'</span></div>':'<div class="line"><span>ใช้ไปตามรายการ</span><span class="num">'+money(c.D)+'</span></div><div class="line"><span>เหลือในงบ</span><span class="num">'+money(r2(c.B-c.D))+'</span></div>'):'<div class="line"><span>ใช้ไปตามรายการ</span><span class="num">'+money(c.D)+'</span></div>')+'</div></div>'+
+      cashSec("welfare",c.t,"กับข้าวพนักงาน (เพิ่มเติม)","รายละเอียดอยู่ในงบ 2,000 ไม่บวกเพิ่ม · โอน / โอนแล้ว / เงินสด")+
       (c.wf.length?'<div class="sec"><div class="cashbox">'+xoHTML(c,"wf")+'</div></div>':'')+
             '<div class="sec"><div class="sec-h"><div><h2>พนักงานรายวัน</h2><div class="sub">รวมจากแท็บยอดขาย</div></div><div class="tot num">'+money(wkSum(S.day,S.date))+'</div></div><div class="cashbox"><button type="button" class="lnk" data-tab="rev">ไปใส่ยอดพนักงานรายวัน</button></div></div>'+
-      (()=>{const tt=c.t,ov=k=>othVal(S.day,S.date,k);const rows=[["ส่วนตัว",r2(tt.personal+ov("personal"))],["สำนักงาน",r2(tt.office+ov("office"))],["ซ่อมแซม",r2(tt.repair+ov("repair"))],["ทำบุญ",r2(c.mrSum+ov("merit"))],["พนักงานรายวัน",c.wk],["สวัสดิการ",r2(tt.welfare+ov("welfare")+c.wfSum)]];const rest=r2(c.othAll-rows.reduce((x,r)=>x+r[1],0));if(rest)rows.push(["อื่นๆ",rest]);
+      (()=>{const tt=c.t,ov=k=>othVal(S.day,S.date,k);const rows=[["ส่วนตัว",r2(tt.personal+ov("personal"))],["สำนักงาน",r2(tt.office+ov("office"))],["ซ่อมแซม",r2(tt.repair+ov("repair"))],["ทำบุญ",r2(c.mrSum+ov("merit"))],["พนักงานรายวัน",c.wk],["สวัสดิการ",c.W]];const rest=r2(c.othAll-rows.reduce((x,r)=>x+r[1],0));if(rest)rows.push(["อื่นๆ",rest]);
     return '<div class="kpi t" style="padding:18px 16px"><div class="k" style="font-size:15px;font-weight:700">รวมค่าใช้จ่ายอื่นๆ รายวัน</div><div class="v num" style="font-size:38px;line-height:1.2">฿'+money(c.othAll)+'</div><div style="margin-top:8px;display:grid;gap:2px;font-size:14px">'+rows.filter(r=>r[1]).map(r=>'<div style="display:flex;justify-content:space-between"><span>'+r[0]+'</span><span class="num">'+money(r[1])+'</span></div>').join("")+'</div></div>'})()+'</div></div>';
     return h}
   const m=monCalc();
@@ -975,11 +990,12 @@ function salesCalc(day,date){
   const lst=k=>Object.entries(v[k]||{}).filter(([i,x])=>x&&!x.deleted).map(([i,x])=>({id:i,n:x.n||"",a:Number(x.a)||0,by:x.by||"",mkt:!!x.mkt}));
   const xo=lst("xo"),mr=lst("mr"),mrSum=r2(mr.reduce((s,x)=>s+x.a,0)),wf=lst("wf"),wfSum=r2(wf.reduce((s,x)=>s+x.a,0)),dr=lst("dr"),drSum=r2(dr.reduce((s,x)=>s+x.a,0)+n("drw"));
   const oth=r2(xo.reduce((s,x)=>s+x.a,0)+n("other"));
-  const oF=othFixed(day,date),othAll=r2(oF+oth+t.other+mrSum+wfSum);
+  const B=othVal(day,date,"welfare"),D=r2(t.welfare+wfSum),W=Math.max(B,D);   // งบกับข้าวพนักงาน: รายละเอียดอยู่ในงบ ไม่บวกเพิ่ม (เกินงบจึงนับตามจริง)
+  const oF=r2(othFixed(day,date)-B),othAll=r2(oF+oth+(t.other-t.welfare)+mrSum+W);
   const exp=r2(t.core+othAll),profit=r2(net-exp);
   const got=r2(n("cash")+n("co")+n("pe")+n("card")+n("dep")+drSum);
   const has=["sale","cash","co","pe","card","dep","drw","dr"].some(k=>v[k]!=null);
-  return {v,t,xo,mr,mrSum,wf,wfSum,dr,drSum,oth,oF,othAll,net,exp,profit,got,wk:wkSum(day,date),total:r2(got+wkSum(day,date)),diff:has?r2(got+wkSum(day,date)-n("sale")):null,sale:n("sale")}}
+  return {v,t,B,D,W,xo,mr,mrSum,wf,wfSum,dr,drSum,oth,oF,othAll,net,exp,profit,got,wk:wkSum(day,date),total:r2(got+wkSum(day,date)),diff:has?r2(got+wkSum(day,date)-n("sale")):null,sale:n("sale")}}
 const RV_REQ=["sale","shrimp","glass","squid","cash","co","pe","card","dep"];
 const rvMissing=day=>S.date>today()?[]:RV_REQ.filter(k=>!day||!day.sales||day.sales[k]==null);
 const rvIn=(k,l,v)=>(v!=null||S.date>today())?'<div class="morow"><label for="rv-'+k+'">'+l+byTag(((S.day&&S.day.by)||{})["s_"+k])+'</label><input class="inp num rv" id="rv-'+k+'" data-k="'+k+'" inputmode="decimal" placeholder="ไม่มี" value="'+(v?v:"")+'"><span></span></div>'
@@ -1850,7 +1866,7 @@ const SB=(()=>{
     const u=URL.createObjectURL(data),a=document.createElement("a");a.href=u;a.download=filename;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(u);a.remove()},4000)}};
   return{cl,db,user,dl,mkErr,
     async session(){try{return(await cl.auth.getSession()).data.session}catch(e){return null}},
-    async profile(id){try{const{data}=await cl.from("profiles").select("name,role").eq("id",id).maybeSingle();return data}catch(e){return null}}};
+    async profile(id){try{const{data,error}=await cl.from("profiles").select("name,role").eq("id",id).maybeSingle();if(error)return{_err:true};return data}catch(e){return{_err:true}}}};
 })();
 async function logout(){try{if(SB)await Promise.race([SB.cl.auth.signOut({scope:"local"}),new Promise(r=>setTimeout(r,4000))])}catch(e){}try{localStorage.removeItem("sahai-auth")}catch(e){}location.hash="";location.reload()}
 /* ---- หน้าล็อกอิน ---- */
@@ -1915,6 +1931,7 @@ async function loginPasskey(){
   catch(e){LG.busy=false;LG.msg=pkMsg(e)+" ("+pkWhy(e)+")";showLogin()}
 }
 
+if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostname==="localhost"))navigator.serviceWorker.register("sw.js").catch(()=>{});
 boot();
 })();
 </script>
