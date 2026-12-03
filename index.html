@@ -955,7 +955,7 @@ function fxCalc(){
       if(def(c.a)!==undefined)a=def(c.a);
       else if(id in FX_SAL){a=def(p.a)!==undefined?def(p.a):(S.month>=FX_FROM?FX_SAL[id]:0)}
       else{a=0;filled=false}
-      const paid=!!c.paid;total+=a;if(paid)paidSum+=a;if(!filled&&due)missing++;const tickMiss=(id in FX_SAL)&&!paid&&due;if(tickMiss){missing++;unticked++}
+      const paid=!!c.paid;total+=a;if(paid)paidSum+=a;if(!filled&&due)missing++;const tickMiss=(id in FX_SAL||id==='f_nyai'||id==='f_nya')&&!paid&&due;if(tickMiss){missing++;unticked++}
       return {id,label:fixed?label:(c.n!==undefined?c.n:(p.n||"")),fixed,a,filled,tickMiss,note:c.note||"",paid,by:c.by||"",at:c.at||0,paidAt:c.paidAt||0,paidBy:c.paidBy||""}};
     const rows=g[2].map(([id,l])=>line(id,l,true));
     const ids=new Set([...Object.keys(prev),...Object.keys(cur)]);
