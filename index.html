@@ -563,7 +563,7 @@ async function boot(){
   const prof=await SB.profile(ses.user.id);
   if(prof&&prof._err){showOffline();return}
   if(!prof){try{await SB.cl.auth.signOut()}catch(e){}LG.msg="บัญชีนี้ยังไม่ได้ลงทะเบียนกับร้าน";showLogin();return}
-  db=SB.db;USER=SB.user;DL=SB.dl;S.mode="live";S.me=ses.user.id;S.isOwner=prof.role==="owner";S.myName=(prof.role==="owner"&&lsName())||prof.name||"";
+  db=SB.db;USER=SB.user;DL=SB.dl;S.mode="live";S.me=ses.user.id;S.isOwner=prof.role==="owner";S.limited=prof.role==="owner"&&ses.user.email===LIMITED_EMAIL;S.myName=(prof.role==="owner"&&lsName())||prof.name||"";
   bioInit();
   startLive();
 }
@@ -674,9 +674,10 @@ function holdBanner(){if(S.role!=="owner")return"";const hs=heldAll().filter(due
 function pendingAll(){const out=[];for(const k in S.reqs)S.reqs[k].forEach(r=>{if(r.status==="pending"&&!r.deleted&&!r.cancelReq&&!r.needsCheck&&(r.kind||"transfer")==="transfer")out.push(r)});return out.sort((a,b)=>(a.createdAt||0)-(b.createdAt||0))}
 function buildNav(){
   const staff=S.role==="staff";document.getElementById("app").classList.toggle("staffmode",staff);
-  document.getElementById("tabbar").hidden=staff;document.getElementById("gear").hidden=staff;
-  document.getElementById("tabbar").innerHTML=TABS.map(([k,l])=>'<button class="tab" data-tab="'+k+'">'+IC[k]+'<span>'+l+'</span><span class="badge" data-badge hidden></span></button>').join("");
-  document.getElementById("railbtns").innerHTML=TABS.map(([k,l])=>'<button class="rbtn" data-tab="'+k+'">'+IC[k]+'<span>'+l+'</span><span class="badge" data-badge hidden></span></button>').join("");
+  document.getElementById("tabbar").hidden=staff;document.getElementById("gear").hidden=staff||!!S.limited;
+  const TT=S.limited?TABS.filter(x=>x[0]!=="sum"):TABS;document.getElementById("tabbar").style.gridTemplateColumns="repeat("+TT.length+",1fr)";
+  document.getElementById("tabbar").innerHTML=TT.map(([k,l])=>'<button class="tab" data-tab="'+k+'">'+IC[k]+'<span>'+l+'</span><span class="badge" data-badge hidden></span></button>').join("");
+  document.getElementById("railbtns").innerHTML=TT.map(([k,l])=>'<button class="rbtn" data-tab="'+k+'">'+IC[k]+'<span>'+l+'</span><span class="badge" data-badge hidden></span></button>').join("");
   document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>setTab(b.dataset.tab)));
 }
 document.getElementById("gear").addEventListener("click",()=>settingsPop());
@@ -712,6 +713,7 @@ function totals(day,date){
 /* render */
 function render(){
   if(S.mode!=="live"||!S.role)return;
+  if(S.limited&&S.tab==="sum")S.tab="inbox";
   const pend=readyAll().length+heldAll().filter(dueNow).length+(S.role==="owner"?askedAll().length+checkAll().length:0);
   document.querySelectorAll("[data-tab]").forEach(b=>{b.setAttribute("aria-current",b.dataset.tab===S.tab?"page":"false");const bd=b.querySelector("[data-badge]");if(bd){bd.hidden=!(b.dataset.tab==="inbox"&&pend);bd.textContent=pend}});
   const v=document.getElementById("view");
@@ -1559,7 +1561,7 @@ function settingsPop(){
     '<div style="font-size:12px;color:var(--muted)">PIN กันคนหยิบมือถือไปกดได้ ส่วนการกันคนนอก ระบบให้เข้าได้เฉพาะคนที่มีบัญชีกับร้านนี้ (พนักงานลงทะเบียนด้วยรหัสเชิญ)</div>'+
     '<button class="btn block" id="chgcode" hidden>เปลี่ยนรหัสกลาง 6 หลัก</button><button class="btn block" id="x">ปิด</button><button class="btn block" id="lgo2">ออกจากระบบ</button>',p=>{
     p.querySelector("#x").addEventListener("click",close);
-    if(SB)SB.cl.auth.getUser().then(r=>{if(r.data&&r.data.user&&r.data.user.email===OWNER_EMAIL){const b=p.querySelector("#chgcode");b.hidden=false;b.addEventListener("click",changeCodePop)}}).catch(()=>{});
+    if(SB)SB.cl.auth.getUser().then(r=>{if(r.data&&r.data.user&&(r.data.user.email===OWNER_EMAIL||r.data.user.email===LIMITED_EMAIL)){const b=p.querySelector("#chgcode");b.hidden=false;b.addEventListener("click",changeCodePop)}}).catch(()=>{});
     p.querySelector("#lgo2").addEventListener("click",logout);
     let codes=null;
     const drawCodes=()=>{const b=p.querySelector("#codesbox");if(!b)return;if(!codes){b.innerHTML='<div style="font-size:13px;color:var(--muted)">ดูรหัสเชิญไม่ได้ในตอนนี้</div>';return}
@@ -1870,9 +1872,9 @@ const SB=(()=>{
 })();
 async function logout(){try{if(SB)await Promise.race([SB.cl.auth.signOut({scope:"local"}),new Promise(r=>setTimeout(r,4000))])}catch(e){}try{localStorage.removeItem("sahai-auth")}catch(e){}location.hash="";location.reload()}
 /* ---- หน้าล็อกอิน ---- */
-const OWNER_EMAIL="shared@owner.example.com";
+const OWNER_EMAIL="shared@owner.example.com",LIMITED_EMAIL="limited@owner.example.com";
 const lsName=()=>{try{return localStorage.getItem("sj_owner_name")||""}catch(e){return""}};
-const LG={tab:location.hash==="#owner"?"owner":"staff",reg:false,old:false,busy:false,msg:"",name:lsName(),pin:"",code:"",email:"",pw:""};
+const LG={tab:location.hash==="#owner"?"owner":"staff",reg:false,old:false,level:"full",busy:false,msg:"",name:lsName(),pin:"",code:"",email:"",pw:""};
 const normName=s=>(s||"").normalize("NFC").trim().replace(/\s+/g," ").toLowerCase();
 async function staffEmail(n){return "s"+(await sha(n)).slice(0,24)+"@staff.example.com"}
 function authMsg(e){const m=(e&&e.message)||"";
@@ -1891,7 +1893,7 @@ function showLogin(){
   v.innerHTML='<div class="staff"><div class="step" style="gap:12px"><h2 style="margin:0">เข้าสู่ระบบ</h2>'+
     '<div class="seg" style="grid-template-columns:1fr 1fr"><button type="button" data-lt="staff" aria-pressed="'+st+'">พนักงาน</button><button type="button" data-lt="owner" aria-pressed="'+!st+'">เจ้าของร้าน</button></div>'+
     (st?f("lg-name","ชื่อของคุณ","text",LG.name,'autocomplete="username" autocapitalize="off"')+f("lg-pin","PIN 4 หลัก","password",LG.pin,'inputmode="numeric" maxlength="4" autocomplete="current-password" placeholder="••••"'):
-      (LG.old?f("lg-email","อีเมล","email",LG.email,'autocomplete="username" inputmode="email" autocapitalize="off"')+f("lg-pw","รหัสผ่าน","password",LG.pw,'autocomplete="current-password"'):f("lg-name","ชื่อของคุณ (ให้ระบบรู้ว่าใครกรอก)","text",LG.name,'autocomplete="username" autocapitalize="off"')+f("lg-pin",LG.reg?"ตั้งรหัสกลาง 6 หลัก (ทุกคนใช้ร่วมกัน)":"รหัสกลาง 6 หลัก","password",LG.pin,'inputmode="numeric" maxlength="6" autocomplete="current-password" placeholder="••••••"')))+
+      (LG.old?f("lg-email","อีเมล","email",LG.email,'autocomplete="username" inputmode="email" autocapitalize="off"')+f("lg-pw","รหัสผ่าน","password",LG.pw,'autocomplete="current-password"'):f("lg-name","ชื่อของคุณ (ให้ระบบรู้ว่าใครกรอก)","text",LG.name,'autocomplete="username" autocapitalize="off"')+f("lg-pin",LG.reg?"ตั้งรหัส 6 หลัก":"รหัส 6 หลัก","password",LG.pin,'inputmode="numeric" maxlength="6" autocomplete="current-password" placeholder="••••••"')+(LG.reg?'<div class="seg" style="grid-template-columns:1fr 1fr"><button type="button" data-lv="full" aria-pressed="'+(LG.level==="full")+'">รหัสเห็นทั้งหมด</button><button type="button" data-lv="limited" aria-pressed="'+(LG.level==="limited")+'">รหัสไม่เห็นสรุปเดือน</button></div>':'')))+
     (LG.reg?f("lg-code",st?"รหัสเชิญร้าน (ขอจากเจ้าของ)":"รหัสเจ้าของร้าน","text",LG.code,'autocomplete="off" autocapitalize="characters"')+(st?'<div style="font-size:12px;color:var(--muted)">ครั้งแรกตั้งชื่อกับ PIN 4 หลักที่จำง่าย ครั้งต่อไปใช้ชื่อกับ PIN เดิมได้เลย ไม่ต้องใส่รหัสเชิญ</div>':''):'')+
     (LG.msg?'<div class="banner warn" style="margin:0">'+esc(LG.msg)+'</div>':'')+
     (!LG.reg&&window.PublicKeyCredential&&SB?'<button type="button" class="btn block sendbtn" id="lg-pk"'+(LG.busy?' disabled':'')+'>สแกนนิ้ว / Face ID เข้าสู่ระบบ</button>':'')+
@@ -1901,6 +1903,7 @@ function showLogin(){
   bind("lg-name","name");bind("lg-pin","pin");bind("lg-code","code");bind("lg-email","email");bind("lg-pw","pw");
   v.querySelectorAll("[data-lt]").forEach(b=>b.addEventListener("click",()=>{LG.tab=b.dataset.lt;LG.reg=false;LG.msg="";showLogin()}));
   document.getElementById("lg-reg").addEventListener("click",()=>{LG.reg=!LG.reg;LG.msg="";showLogin()});
+  v.querySelectorAll("[data-lv]").forEach(b=>b.addEventListener("click",()=>{LG.level=b.dataset.lv;showLogin()}));
   const lo=document.getElementById("lg-old");lo&&lo.addEventListener("click",()=>{LG.old=!LG.old;LG.reg=false;LG.msg="";showLogin()});
   document.getElementById("lg-go").addEventListener("click",loginGo);
   const pk=document.getElementById("lg-pk");pk&&pk.addEventListener("click",loginPasskey);
@@ -1912,12 +1915,13 @@ async function loginGo(){
   if(st){const nm=normName(LG.name);if(!nm)return bad("ใส่ชื่อก่อน");if(!/^\d{4}$/.test(LG.pin))return bad("PIN ต้องเป็นตัวเลข 4 หลัก");
     email=await staffEmail(nm);pw="pin:"+LG.pin+":sahai";
     if(LG.reg){if(!LG.code.trim())return bad("ใส่รหัสเชิญร้านก่อน");meta={kind:"staff",code:LG.code.trim(),name:LG.name.trim().replace(/\s+/g," ")}}}
-  else if(!LG.old){const nm=LG.name.trim().replace(/\s+/g," ");if(!nm)return bad("ใส่ชื่อก่อน");if(!/^\d{6}$/.test(LG.pin))return bad("รหัสกลางต้องเป็นตัวเลข 6 หลัก");email=OWNER_EMAIL;pw="own:"+LG.pin+":sahai";
+  else if(!LG.old){const nm=LG.name.trim().replace(/\s+/g," ");if(!nm)return bad("ใส่ชื่อก่อน");if(!/^\d{6}$/.test(LG.pin))return bad("รหัสกลางต้องเป็นตัวเลข 6 หลัก");email=LG.reg&&LG.level==="limited"?LIMITED_EMAIL:OWNER_EMAIL;pw="own:"+LG.pin+":sahai";
     if(LG.reg){if(!LG.code.trim())return bad("ใส่รหัสเจ้าของร้านก่อน");meta={kind:"owner",code:LG.code.trim(),name:"เจ้าของ"}}}
   else{email=LG.email.trim().toLowerCase();pw=LG.pw;if(!/^\S+@\S+\.\S+$/.test(email))return bad("ใส่อีเมลให้ถูกต้อง");if(pw.length<6)return bad("รหัสผ่านอย่างน้อย 6 ตัว");
     if(LG.reg){if(!LG.code.trim())return bad("ใส่รหัสเจ้าของร้านก่อน");meta={kind:"owner",code:LG.code.trim(),name:"เจ้าของ"}}}
   LG.busy=true;LG.msg="";showLogin();
-  try{const r=LG.reg?await SB.cl.auth.signUp({email,password:pw,options:{data:meta}}):await SB.cl.auth.signInWithPassword({email,password:pw});
+  try{let r=LG.reg?await SB.cl.auth.signUp({email,password:pw,options:{data:meta}}):await SB.cl.auth.signInWithPassword({email,password:pw});
+    if(!LG.reg&&!st&&!LG.old&&r.error&&/invalid login/i.test(r.error.message||"")){const r2=await SB.cl.auth.signInWithPassword({email:LIMITED_EMAIL,password:pw});if(!r2.error)r=r2}
     if(r.error)throw r.error;if(!r.data.session)throw new Error("ลงทะเบียนแล้วแต่ยังเข้าไม่ได้ ลองกด “กลับไปเข้าสู่ระบบ”");
     if(!st&&!LG.old)try{localStorage.setItem("sj_owner_name",LG.name.trim().replace(/\s+/g," "))}catch(e){}
     LG.busy=false;LG.pin="";LG.pw="";LG.code="";unlockedOnce=true;boot()}
