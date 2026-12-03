@@ -265,7 +265,7 @@ main{padding-left:max(14px,env(safe-area-inset-left,0px));padding-right:max(14px
 .fxrow{display:grid;gap:4px;padding:6px 0;border-bottom:1px solid var(--line)}.fxrow:last-of-type{border-bottom:0}
 .fxl{display:grid;grid-template-columns:minmax(0,1fr) 100px 42px;gap:6px;align-items:center}.fxl2{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:center}
 .fxd{text-align:center;padding:0 4px}.fxn{font-size:15px;line-height:1.25}.fxl .num{text-align:right}.fxl .pdb{padding:0;min-width:0}
-.missin{border-color:var(--bad)!important;background:var(--bad-soft)!important}.fxl2{grid-template-columns:minmax(0,1fr) auto auto!important}
+.tickrow .pdb{border-color:var(--bad)!important;background:var(--bad-soft)!important;color:var(--bad)!important}.missin{border-color:var(--bad)!important;background:var(--bad-soft)!important}.fxl2{grid-template-columns:minmax(0,1fr) auto auto!important}
 .fxl2 .inp{font-size:13px;height:34px}
 .by{display:block;font-size:11px;color:var(--muted);font-weight:500}
 .morow .num{text-align:right}.morow .iconbtn{width:40px;height:40px;min-width:0}.pdb[aria-pressed=true]{background:var(--good-soft);color:var(--good);border-color:var(--good)}
@@ -948,31 +948,31 @@ const FXG=[["fam","ครอบครัว",[["f_nyai","เงินเดื�
 const FX_SAL={f_king:20000,f_guide:30000,f_focus:12000,f_tigger:10000,f_fresh:12000},FX_FROM="2026-12";
 function fxCalc(){
   const cur=(S.mon&&S.mon.fx)||{},prev=(S.monPrev&&S.monPrev.fx)||{};
-  let total=0,paidSum=0,missing=0;const due=S.month<=today().slice(0,7);
+  let total=0,paidSum=0,missing=0,unticked=0;const due=S.month<=today().slice(0,7);
   const def=x=>x===undefined||x===null||x===""?undefined:(Number(x)||0);
   const groups=FXG.map(g=>{
     const line=(id,label,fixed)=>{const c=cur[id]||{},p=prev[id]||{};let a,filled=true;
       if(def(c.a)!==undefined)a=def(c.a);
       else if(id in FX_SAL){a=def(p.a)!==undefined?def(p.a):(S.month>=FX_FROM?FX_SAL[id]:0)}
       else{a=0;filled=false}
-      const paid=!!c.paid;total+=a;if(paid)paidSum+=a;if(!filled&&due)missing++;
-      return {id,label:fixed?label:(c.n!==undefined?c.n:(p.n||"")),fixed,a,filled,note:c.note||"",paid,by:c.by||"",at:c.at||0,paidAt:c.paidAt||0,paidBy:c.paidBy||""}};
+      const paid=!!c.paid;total+=a;if(paid)paidSum+=a;if(!filled&&due)missing++;const tickMiss=(id in FX_SAL)&&!paid&&due;if(tickMiss){missing++;unticked++}
+      return {id,label:fixed?label:(c.n!==undefined?c.n:(p.n||"")),fixed,a,filled,tickMiss,note:c.note||"",paid,by:c.by||"",at:c.at||0,paidAt:c.paidAt||0,paidBy:c.paidBy||""}};
     const rows=g[2].map(([id,l])=>line(id,l,true));
     const ids=new Set([...Object.keys(prev),...Object.keys(cur)]);
     ids.forEach(id=>{if(id.startsWith("f_"))return;const it=Object.assign({},prev[id],cur[id]);if(it.deleted||it.g!==g[0])return;rows.push(line(id,"",false))});
     return {k:g[0],t:g[1],rows,sub:r2(rows.reduce((s,r)=>s+r.a,0))}});
-  return {groups,total:r2(total),paidSum:r2(paidSum),unpaid:r2(total-paidSum),missing}}
+  return {groups,total:r2(total),paidSum:r2(paidSum),unpaid:r2(total-paidSum),missing,unticked}}
 const stampTxt=(t)=>thDs(ymd(new Date(t)))+" "+hm(t)+" น.";
 const stampLines=r=>(r.at?'<div class="by">กรอก '+stampTxt(r.at)+(r.by?' · โดย '+esc(r.by):'')+'</div>':'')+(r.paid&&r.paidAt?'<div class="by" style="color:var(--good)">จ่ายแล้ว '+stampTxt(r.paidAt)+(r.paidBy?' · โดย '+esc(r.paidBy):'')+'</div>':'');
 function vMon(){
   const m=fxCalc(),due=S.month<=today().slice(0,7);
   let h='<div class="datebar"><button class="iconbtn" data-act="mprev" aria-label="เดือนก่อน">'+IC.prev+'</button><div class="datelabel">'+esc(thM(S.month))+'</div><button class="iconbtn" data-act="mnext" aria-label="เดือนถัดไป">'+IC.next+'</button></div>';
-  if(m.missing)h+='<div class="banner bad"><span><b>เดือนนี้ยังไม่ครบ · ยังไม่ได้กรอก '+m.missing+' ช่อง</b> · ต้องกรอกทุกเดือน ถ้าเดือนนี้ไม่มีให้กด “ไม่มี”</span><button class="btn sm" data-act="fxgo">ไปกรอก</button></div>';
+  if(m.missing)h+='<div class="banner bad"><span><b>เดือนนี้ยังไม่ครบ</b>'+(m.missing-m.unticked?' · ยังไม่ได้กรอก '+(m.missing-m.unticked)+' ช่อง (ถ้าเดือนนี้ไม่มีให้กด “ไม่มี”)':'')+(m.unticked?' · ยังไม่ได้ติ๊กจ่ายเงินเดือน '+m.unticked+' คน':'')+'</span><button class="btn sm" data-act="fxgo">ไปกรอก</button></div>';
   else if(due)h+='<div class="banner" style="background:var(--good-soft);color:var(--good)"><span><b>เดือนนี้กรอกครบแล้ว</b></span></div>';
   h+='<div class="kpis"><div class="kpi t"><div class="k">รวมเดือนนี้</div><div class="v num">'+money(m.total)+'</div></div><div class="kpi"><div class="k">ค้างจ่าย</div><div class="v num">'+money(m.unpaid)+'</div><div class="k">จ่ายแล้ว '+money(m.paidSum)+'</div></div></div><div class="popsub" style="margin:0 0 10px">เงินเดือนลูกๆ ตั้งต้นให้ แก้ได้ · รายการอื่นต้องกรอกเองทุกเดือน · กด “จ่ายแล้ว” เมื่อจ่ายเสร็จ ระบบจดวันที่ เวลา และชื่อคนกรอกให้เอง</div>';
   h+='<div class="cols"><div class="colstack">'+m.groups.map(g=>'<div class="sec"><div class="sec-h"><h2>'+esc(g.t)+'</h2><div class="tot num">'+money(g.sub)+'</div></div><div class="cashbox">'+
-    g.rows.map(r=>{const miss=!r.filled&&due;return '<div class="fxrow'+(miss?' missrow':'')+'"><div class="fxl">'+
-      (r.fixed?'<span class="fxn"'+(miss?' style="color:var(--bad);font-weight:700"':'')+'>'+esc(r.label)+(miss?'<small class="by" style="color:var(--bad)">ยังไม่ได้กรอก</small>':'')+'</span>':'<input class="inp fx" id="fx-'+r.id+'-n" data-id="'+r.id+'" data-g="'+g.k+'" data-f="n" placeholder="รายการ" value="'+esc(r.label)+'">')+
+    g.rows.map(r=>{const miss=!r.filled&&due;return '<div class="fxrow'+(miss?' missrow':'')+(r.tickMiss?' tickrow':'')+'"><div class="fxl">'+
+      (r.fixed?'<span class="fxn"'+(miss||r.tickMiss?' style="color:var(--bad);font-weight:700"':'')+'>'+esc(r.label)+(miss?'<small class="by" style="color:var(--bad)">ยังไม่ได้กรอก</small>':r.tickMiss?'<small class="by" style="color:var(--bad)">ยังไม่ได้ติ๊กจ่าย</small>':'')+'</span>':'<input class="inp fx" id="fx-'+r.id+'-n" data-id="'+r.id+'" data-g="'+g.k+'" data-f="n" placeholder="รายการ" value="'+esc(r.label)+'">')+
       '<input class="inp num fx'+(miss?' missin':'')+'" id="fx-'+r.id+'-a" data-id="'+r.id+'" data-g="'+g.k+'" data-f="a" inputmode="decimal" placeholder="'+(miss?'ใส่ยอด':'ไม่มี')+'" value="'+(r.a?r.a:"")+'">'+
       '<button type="button" class="btn sm pdb" data-act="fxpaid" data-id="'+r.id+'" data-g="'+g.k+'" aria-pressed="'+r.paid+'" aria-label="จ่ายแล้ว">✓</button></div>'+stampLines(r)+
       '<div class="fxl2"><input class="inp fx" id="fx-'+r.id+'-note" data-id="'+r.id+'" data-g="'+g.k+'" data-f="note" placeholder="หมายเหตุ" value="'+esc(r.note)+'">'+(miss?'<button type="button" class="btn sm" data-act="fxnone" data-id="'+r.id+'" data-g="'+g.k+'">ไม่มี</button>':'')+(r.fixed?'':'<button type="button" class="iconbtn" data-act="fxdel" data-id="'+r.id+'" data-g="'+g.k+'" aria-label="ลบบรรทัดนี้">✕</button>')+'</div></div>'}).join("")+
@@ -1099,7 +1099,7 @@ function revSumHTML(){
   const a=salesMonth(),fxm=fxCalc(),mt=fxm.total,fin=r2(a.profit-mt);
   if(!a.days)return '<div class="sec" style="margin-bottom:14px"><div class="sec-h"><div><h2>ยอดขายและกำไร</h2><div class="sub">ทั้งเดือน</div></div></div><div class="empty">ยังไม่มียอดขายในเดือนนี้<br>กรอกที่แท็บ “ยอดขาย” แล้วยอดจะมารวมที่นี่</div></div>';
   return '<div class="sec" style="margin-bottom:14px"><div class="sec-h"><div><h2>ยอดขายและกำไร</h2><div class="sub">ทั้งเดือน · กรอกยอดขายแล้ว '+a.days+' วัน</div></div><span class="pill '+(fin<0?'bad':'good')+'">'+(fin<0?'ขาดทุน ':'กำไรสุดท้าย ')+money(Math.abs(fin))+'</span></div><div class="cashbox">'+
-    '<div class="line"><span>ยอดขายรวม</span><span class="num">'+money(a.sale)+'</span></div><div class="line"><span>สุทธิยอดขาย</span><span class="num">'+money(a.net)+'</span></div><div class="line"><span>ค่าใช้จ่ายรายวัน (วัตถุดิบ + อื่นๆ)</span><span class="num">'+money(a.exp)+'</span></div><div class="line"><span>กำไรก่อนหักรายเดือน</span><span class="num">'+money(a.profit)+'</span></div><div class="line"><span>ค่าใช้จ่ายรายเดือน</span><span class="num">'+money(mt)+'</span></div>'+(fxm.missing?'<div class="line" style="color:var(--bad)"><span>⚠ ประจำเดือนยังกรอกไม่ครบ '+fxm.missing+' ช่อง</span><button type="button" class="lnk" data-tab="mon">ไปกรอก</button></div>':'')+'<div class="line"><span><b>กำไรสุดท้าย</b></span><span class="num"><b>'+money(fin)+'</b></span></div>'+
+    '<div class="line"><span>ยอดขายรวม</span><span class="num">'+money(a.sale)+'</span></div><div class="line"><span>สุทธิยอดขาย</span><span class="num">'+money(a.net)+'</span></div><div class="line"><span>ค่าใช้จ่ายรายวัน (วัตถุดิบ + อื่นๆ)</span><span class="num">'+money(a.exp)+'</span></div><div class="line"><span>กำไรก่อนหักรายเดือน</span><span class="num">'+money(a.profit)+'</span></div><div class="line"><span>ค่าใช้จ่ายรายเดือน</span><span class="num">'+money(mt)+'</span></div>'+(fxm.missing?'<div class="line" style="color:var(--bad)"><span>⚠ ประจำเดือนยังไม่ครบ '+fxm.missing+' ช่อง (กรอกหรือติ๊กจ่าย)</span><button type="button" class="lnk" data-tab="mon">ไปกรอก</button></div>':'')+'<div class="line"><span><b>กำไรสุดท้าย</b></span><span class="num"><b>'+money(fin)+'</b></span></div>'+
     '<div class="ovr"><div class="short"><div class="k">เงินขายขาดรวม</div><div class="v num">'+(a.short?money(a.short):"–")+'</div></div><div class="over"><div class="k">เงินเกินรวม</div><div class="v num">'+(a.over?money(a.over):"–")+'</div></div></div></div></div>'}
 
 /* ---- owner: summary ---- */
@@ -1766,7 +1766,7 @@ function onClick(e){
   if(a==="meritview"){S.meritOpen=!S.meritOpen;render()}
   else if(a==="rvnone")store.patchDay(S.date,{sales:{[el.dataset.k]:0}}).catch(fail);
   else if(a==="otnone")store.patchDay(S.date,{oth:{[el.dataset.k]:{a:0}}}).catch(fail);
-  else if(a==="fxgo"){const e=document.querySelector("#view .missrow input.fx[data-f=a]");if(e){e.scrollIntoView({block:"center",behavior:"smooth"});setTimeout(()=>e.focus({preventScroll:true}),350)}}
+  else if(a==="fxgo"){const e=document.querySelector("#view .missrow input.fx[data-f=a], #view .tickrow .pdb");if(e){e.scrollIntoView({block:"center",behavior:"smooth"});setTimeout(()=>e.focus({preventScroll:true}),350)}}
   else if(a==="fxnone")store.patchMonth(S.month,{fx:{[el.dataset.id]:{g:el.dataset.g,a:0}}}).catch(fail);
   else if(a==="fxpaid"){const mc=fxCalc(),it=mc.groups.flatMap(g=>g.rows).find(z=>z.id===el.dataset.id);if(it)store.patchMonth(S.month,{fx:{[it.id]:Object.assign({g:el.dataset.g,a:it.a,paid:!it.paid,paidAt:Date.now()},it.fixed?{}:{n:it.label})}}).catch(fail)}
   else if(a==="fxadd")store.patchMonth(S.month,{fx:{[uid()]:{g:el.dataset.g,n:"",a:null}}}).catch(fail);
