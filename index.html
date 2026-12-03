@@ -262,6 +262,10 @@ main{padding-left:max(14px,env(safe-area-inset-left,0px));padding-right:max(14px
 /* summary */
 .xohd{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.xorow{display:grid;grid-template-columns:minmax(0,1fr) 104px 40px;gap:6px;align-items:center}.xorow .num{text-align:right}.xorow .iconbtn{width:40px;height:40px;min-width:0}
 .morow{display:grid;grid-template-columns:minmax(0,1fr) 100px auto;gap:6px;align-items:center}.morow.x{grid-template-columns:minmax(0,1fr) 92px auto 40px}.morow.miss label{color:var(--bad);font-weight:700}.morow.miss label small{display:block;font-size:12px;font-weight:600}.morow.miss .inp{border-color:var(--bad);background:var(--bad-soft)}.banner.bad{background:var(--bad-soft);color:var(--bad);border:1px solid var(--bad)}
+.fxrow{display:grid;gap:4px;padding:6px 0;border-bottom:1px solid var(--line)}.fxrow:last-of-type{border-bottom:0}
+.fxl{display:grid;grid-template-columns:44px minmax(0,1fr) 96px 42px;gap:6px;align-items:center}.fxl2{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:center}
+.fxd{text-align:center;padding:0 4px}.fxn{font-size:15px;line-height:1.25}.fxl .num{text-align:right}.fxl .pdb{padding:0;min-width:0}
+.fxl2 .inp{font-size:13px;height:34px}
 .by{display:block;font-size:11px;color:var(--muted);font-weight:500}
 .morow .num{text-align:right}.morow .iconbtn{width:40px;height:40px;min-width:0}.pdb[aria-pressed=true]{background:var(--good-soft);color:var(--good);border-color:var(--good)}
 .kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:14px}
@@ -367,13 +371,15 @@ const IC={
  dir:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M21 20c0-2.6-1.6-4.8-4-5.6"/></svg>',
  sum:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 20V11M10 20V5M16 20v-6M22 20H2"/></svg>',
  oth:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h12M8 12h12M8 18h12"/><path d="M4 6h.01M4 12h.01M4 18h.01"/></svg>',
+ mon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/></svg>',
  rev:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>',
  prev:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg>',
  next:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg>',
  pen:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>',
  pdf:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6z"/><path d="M12 10v7M9 14l3 3 3-3"/></svg>'
 };
-const TABS=[["inbox","หน้าแรก"],["day","รายวัน"],["oth","ค่าใช้จ่าย อื่นๆ"],["rev","ยอดขาย"],["dir","รายชื่อ"],["sum","สรุปเดือน"]];
+const DIRTAB=["dir","รายชื่อ"];
+const TABS=[["inbox","หน้าแรก"],["day","รายวัน"],["oth","ค่าใช้จ่าย อื่นๆ"],["rev","ยอดขาย"],["mon","ประจำเดือน"],["sum","สรุปเดือน"]];
 
 /* helpers */
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -437,7 +443,7 @@ function qrSvg(text){try{if(typeof qrcode!=="function")return null;const q=qrcod
 const S={edits:[],editsToday:[],role:null,isOwner:false,tab:"inbox",date:today(),month:today().slice(0,7),dir:[],names:[],day:null,mdays:[],reqs:{},mode:"loading",q:"",openNotes:{},dirLoaded:false,me:null,people:{},
   lock:{enabled:false,staffHash:null,salt:null,ownerHash:null,locked:false,entry:"",fails:0,until:0,loaded:false},
   staff:{group:"sup",pay:"transfer",mkt:false,till:false,split:false,amt2:"",stT:"done",sel:null,q:"",sort:"order",amt:"",note:"",newName:"",mine:[]}};
-try{const t=localStorage.getItem("sj3_tab");if(TABS.some(x=>x[0]===t))S.tab=t;const so=localStorage.getItem("sj3_sort");if(so==="az"||so==="order")S.staff.sort=so}catch(e){}
+try{const t=localStorage.getItem("sj3_tab");if(TABS.concat([DIRTAB]).some(x=>x[0]===t))S.tab=t;const so=localStorage.getItem("sj3_sort");if(so==="az"||so==="order")S.staff.sort=so}catch(e){}
 
 /* store */
 let db=null,USER=null,DL=null;const un={},qs={};
@@ -493,6 +499,7 @@ function withByMonth(patch){const nm=S.role==="owner"?S.myName:"";if(!nm||nm==="
   const P=JSON.parse(JSON.stringify(patch));
   for(const k in P.v||{})P.v[k].by=nm;
   for(const id in P.x||{})if(!P.x[id].deleted)P.x[id].by=nm;
+  for(const id in P.fx||{})if(!P.fx[id].deleted)P.fx[id].by=nm;
   return P}
 const store={
   patchDay(date,patch0){
@@ -675,7 +682,7 @@ function pendingAll(){const out=[];for(const k in S.reqs)S.reqs[k].forEach(r=>{i
 function buildNav(){
   const staff=S.role==="staff";document.getElementById("app").classList.toggle("staffmode",staff);
   document.getElementById("tabbar").hidden=staff;document.getElementById("gear").hidden=staff||!!S.limited;
-  const TT=S.limited?TABS.filter(x=>x[0]!=="sum"):TABS;document.getElementById("tabbar").style.gridTemplateColumns="repeat("+TT.length+",1fr)";
+  const TT=S.limited?TABS.filter(x=>x[0]!=="sum").concat([DIRTAB]):TABS;document.getElementById("tabbar").style.gridTemplateColumns="repeat("+TT.length+",1fr)";
   document.getElementById("tabbar").innerHTML=TT.map(([k,l])=>'<button class="tab" data-tab="'+k+'">'+IC[k]+'<span>'+l+'</span><span class="badge" data-badge hidden></span></button>').join("");
   document.getElementById("railbtns").innerHTML=TT.map(([k,l])=>'<button class="rbtn" data-tab="'+k+'">'+IC[k]+'<span>'+l+'</span><span class="badge" data-badge hidden></span></button>').join("");
   document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>setTab(b.dataset.tab)));
@@ -719,7 +726,7 @@ function render(){
   const v=document.getElementById("view");
   const ae=document.activeElement;const keep=ae&&ae.id&&v.contains(ae)?{id:ae.id,v:ae.value,s:ae.selectionStart,e:ae.selectionEnd}:null;
   if(S.role==="staff")v.innerHTML=vStaff();
-  else v.innerHTML=editBanner()+holdBanner()+(S.tab==="inbox"?vInbox():S.tab==="day"?vDay():S.tab==="rev"?vRev():S.tab==="oth"?vOth():S.tab==="dir"?vDir():vSum());
+  else v.innerHTML=editBanner()+holdBanner()+(S.tab==="inbox"?vInbox():S.tab==="day"?vDay():S.tab==="rev"?vRev():S.tab==="mon"?vMon():S.tab==="oth"?vOth():S.tab==="dir"?vDir():vSum());
   v.querySelectorAll("[data-edits]").forEach(b=>b.addEventListener("click",()=>editsPop(b.dataset.edits)));
   v.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>setTab(b.dataset.tab)));
   if(keep){const el=document.getElementById(keep.id);if(el){if(el.tagName==="INPUT"&&el.type!=="date")el.value=keep.v;el.focus();try{el.setSelectionRange(keep.s,keep.e)}catch(e){}}}
@@ -926,6 +933,40 @@ function vDir(){
 }
 
 /* ---- owner: ยอดขาย / กำไร / เงินเกินเงินขาด ---- */
+/* ---- ประจำเดือน: ค่าใช้จ่ายที่ต้องจ่ายทุกเดือน ---- */
+const FXG=[["fam","ครอบครัว",[["f_nyai","เงินเดือนยาย"],["f_nya","เงินเดือนย่า"]]],
+["k_king","กิ่ง",[["f_king","เงินเดือน"]]],["k_guide","ไกด์",[["f_guide","เงินเดือน"]]],["k_focus","โฟกัส",[["f_focus","เงินเดือน"]]],["k_tigger","ทิกเกอร์ (เกอร์)",[["f_tigger","เงินเดือน"]]],["k_fresh","เฟรช",[["f_fresh","เงินเดือน"]]],
+["util","สาธารณูปโภค",[["f_water","ค่าน้ำ"],["f_elec","ค่าไฟ"]]],
+["tax","ค่าใช้จ่ายเกี่ยวกับภาษี",[["f_acct","ค่าทำบัญชี"],["f_tax","ค่าภาษี"],["f_pnd","ภงด"],["f_sso","ประกันสังคม"]]],
+["off","ค่าใช้จ่ายสำนักงาน ทุกเดือน",[["f_trash","ค่าเก็บขยะ"],["f_garden","ค่าคนสวน"],["f_police","ค่าตำรวจ"]]],
+["debt","หนี้สิน",[["f_bank","ธนาคาร"],["f_car","ผ่อนรถ"]]],
+["share","ค่าแชร์",[["f_sh1","ค่าแชร์ยาย วันที่ 1"],["f_sh15","ค่าแชร์ยาย วันที่ 15"],["f_khwan","ค่าแชร์ป้าขวัญ"],["f_rat","ค่าแชร์ป้ารัตน์"]]],
+["rent","ค่าเช่า",[["f_muan","ค่าเช่าลุงมวล"],["f_arkom","ค่าเช่าร้านอาคม"],["f_dish","ค่าเช่าเครื่องล้างจาน"]]]];
+function fxCalc(){
+  const cur=(S.mon&&S.mon.fx)||{},prev=(S.monPrev&&S.monPrev.fx)||{};
+  let total=0,paidSum=0;
+  const num0=x=>x===undefined||x===null||x===""?undefined:(Number(x)||0);
+  const groups=FXG.map(g=>{
+    const line=(id,label,fixed)=>{const c=cur[id]||{},p=prev[id]||{};const a=num0(c.a)!==undefined?num0(c.a):(num0(p.a)||0);
+      const note=c.note!==undefined?c.note:(p.note||"");const paid=!!c.paid;total+=a;if(paid)paidSum+=a;
+      return {id,label:fixed?label:(c.n!==undefined?c.n:(p.n||"")),fixed,a,d:c.d||"",note,paid,by:c.by||""}};
+    const rows=g[2].map(([id,l])=>line(id,l,true));
+    const ids=new Set([...Object.keys(prev),...Object.keys(cur)]);
+    ids.forEach(id=>{if(id.startsWith("f_"))return;const it=Object.assign({},prev[id],cur[id]);if(it.deleted||it.g!==g[0])return;rows.push(line(id,"",false))});
+    return {k:g[0],t:g[1],rows,sub:r2(rows.reduce((s,r)=>s+r.a,0))}});
+  return {groups,total:r2(total),paidSum:r2(paidSum),unpaid:r2(total-paidSum)}}
+function vMon(){
+  const m=fxCalc();
+  let h='<div class="datebar"><button class="iconbtn" data-act="mprev" aria-label="เดือนก่อน">'+IC.prev+'</button><div class="datelabel">'+esc(thM(S.month))+'</div><button class="iconbtn" data-act="mnext" aria-label="เดือนถัดไป">'+IC.next+'</button></div>';
+  h+='<div class="kpis"><div class="kpi t"><div class="k">รวมเดือนนี้</div><div class="v num">'+money(m.total)+'</div></div><div class="kpi"><div class="k">ค้างจ่าย</div><div class="v num">'+money(m.unpaid)+'</div><div class="k">จ่ายแล้ว '+money(m.paidSum)+'</div></div></div><div class="popsub" style="margin:0 0 10px">ราคาขึ้นให้จากเดือนก่อน แก้ได้ · ใส่วันที่จ่ายและหมายเหตุได้ · กด “จ่ายแล้ว” เมื่อจ่ายเสร็จ</div>';
+  h+='<div class="cols"><div class="colstack">'+m.groups.map(g=>'<div class="sec"><div class="sec-h"><h2>'+esc(g.t)+'</h2><div class="tot num">'+money(g.sub)+'</div></div><div class="cashbox">'+
+    g.rows.map(r=>'<div class="fxrow"><div class="fxl"><input class="inp num fx fxd" id="fx-'+r.id+'-d" data-id="'+r.id+'" data-g="'+g.k+'" data-f="d" inputmode="numeric" maxlength="2" placeholder="วัน" value="'+esc(r.d)+'">'+
+      (r.fixed?'<span class="fxn">'+esc(r.label)+byTag(r.by)+'</span>':'<input class="inp fx" id="fx-'+r.id+'-n" data-id="'+r.id+'" data-g="'+g.k+'" data-f="n" placeholder="รายการ" value="'+esc(r.label)+'">')+
+      '<input class="inp num fx" id="fx-'+r.id+'-a" data-id="'+r.id+'" data-g="'+g.k+'" data-f="a" inputmode="decimal" placeholder="0" value="'+(r.a?r.a:"")+'">'+
+      '<button type="button" class="btn sm pdb" data-act="fxpaid" data-id="'+r.id+'" data-g="'+g.k+'" aria-pressed="'+r.paid+'" aria-label="จ่ายแล้ว">✓</button></div>'+
+      '<div class="fxl2"><input class="inp fx" id="fx-'+r.id+'-note" data-id="'+r.id+'" data-g="'+g.k+'" data-f="note" placeholder="หมายเหตุ" value="'+esc(r.note)+'">'+(r.fixed?'':'<button type="button" class="iconbtn" data-act="fxdel" data-id="'+r.id+'" data-g="'+g.k+'" aria-label="ลบบรรทัดนี้">✕</button>')+'</div></div>').join("")+
+    '<button type="button" class="btn sm" data-act="fxadd" data-g="'+g.k+'">+ เพิ่มบรรทัด</button></div></div>').join("")+'</div></div>';
+  return h}
 /* ---- ค่าใช้จ่ายอื่นๆ: รายวัน / รายเดือน ---- */
 const OTH_SEC=[["พนักงานรายวัน",[["mus1","นักดนตรี (1)"],["mus2","นักดนตรี (2)"],["sound","มือซาวด์"],["maid","ป้าเทียน"],["dish","คนล้างจาน"]]],["สวัสดิการ",[["welfare","ค่าอาหารพนักงาน"]]]];
 const OTH_L={};OTH_SEC.forEach(s=>s[1].forEach(x=>OTH_L[x[0]]=x[1]));
@@ -959,8 +1000,8 @@ function monCalc(){
   return {groups,total:r2(total),paidSum:r2(paidSum),unpaid:r2(total-paidSum)}}
 const paidBtn=(attrs,on)=>'<button type="button" class="btn sm pdb" data-act="mopaid" '+attrs+' aria-pressed="'+on+'">'+(on?"จ่ายแล้ว ✓":"จ่ายแล้ว")+'</button>';
 function vOth(){
-  const mode=S.othMode==="month"?"month":"day";
-  let h='<div class="seg" style="margin-bottom:12px"><button type="button" data-act="othmode" data-m="day" aria-pressed="'+(mode==="day")+'">รายวัน</button><button type="button" data-act="othmode" data-m="month" aria-pressed="'+(mode==="month")+'">รายเดือน</button></div>';
+  const mode="day";
+  let h='';
   if(mode==="day"){
     const c=salesCalc(S.day,S.date),isT=S.date===today();
     h+='<div class="datebar"><button class="iconbtn" data-act="dprev" aria-label="วันก่อน">'+IC.prev+'</button><label class="datelabel num">'+esc(thD(S.date))+(isT?' <small>วันนี้</small>':'')+'<input type="date" id="dpick" value="'+S.date+'" aria-label="เลือกวันที่"></label><button class="iconbtn" data-act="dnext" aria-label="วันถัดไป">'+IC.next+'</button></div>';
@@ -1044,7 +1085,7 @@ function meritSumHTML(){
     '<div class="cashbox"><button type="button" class="btn sm" data-act="meritview" aria-expanded="'+!!S.meritOpen+'">'+(S.meritOpen?"ซ่อนรายการ":"ดูว่าทำบุญอะไรบ้าง")+'</button>'+
     (S.meritOpen?m.L.map(x=>'<div class="line"><span>'+esc(thDs(x.d))+' · '+esc(x.n||"ไม่ระบุ")+'</span><span class="num">'+money(x.a)+'</span></div>').join(""):"")+'</div></div>'}
 function revSumHTML(){
-  const a=salesMonth(),mt=monCalc().total,fin=r2(a.profit-mt);
+  const a=salesMonth(),mt=fxCalc().total,fin=r2(a.profit-mt);
   if(!a.days)return '<div class="sec" style="margin-bottom:14px"><div class="sec-h"><div><h2>ยอดขายและกำไร</h2><div class="sub">ทั้งเดือน</div></div></div><div class="empty">ยังไม่มียอดขายในเดือนนี้<br>กรอกที่แท็บ “ยอดขาย” แล้วยอดจะมารวมที่นี่</div></div>';
   return '<div class="sec" style="margin-bottom:14px"><div class="sec-h"><div><h2>ยอดขายและกำไร</h2><div class="sub">ทั้งเดือน · กรอกยอดขายแล้ว '+a.days+' วัน</div></div><span class="pill '+(fin<0?'bad':'good')+'">'+(fin<0?'ขาดทุน ':'กำไรสุดท้าย ')+money(Math.abs(fin))+'</span></div><div class="cashbox">'+
     '<div class="line"><span>ยอดขายรวม</span><span class="num">'+money(a.sale)+'</span></div><div class="line"><span>สุทธิยอดขาย</span><span class="num">'+money(a.net)+'</span></div><div class="line"><span>ค่าใช้จ่ายรายวัน (วัตถุดิบ + อื่นๆ)</span><span class="num">'+money(a.exp)+'</span></div><div class="line"><span>กำไรก่อนหักรายเดือน</span><span class="num">'+money(a.profit)+'</span></div><div class="line"><span>ค่าใช้จ่ายรายเดือน</span><span class="num">'+money(mt)+'</span></div><div class="line"><span><b>กำไรสุดท้าย</b></span><span class="num"><b>'+money(fin)+'</b></span></div>'+
@@ -1559,8 +1600,9 @@ function settingsPop(){
     '<div class="toggle"><div><b>ล็อกด้วยรหัส PIN</b><div style="font-size:13px;color:var(--muted)">ต้องใส่ PIN ทุกครั้งที่เปิดแอป และเมื่อออกจากแอปเกิน 5 นาที</div></div><button class="switch" id="pinsw" role="switch" aria-checked="'+L.enabled+'" aria-label="ล็อกด้วยรหัส PIN"></button></div>'+
     '<div class="info"><div class="it"><div class="k">PIN เจ้าของร้าน</div><div class="v">'+(L.ownerHash?"ตั้งแล้ว":"ยังไม่ได้ตั้ง")+'</div><button class="cp" id="setown">'+(L.ownerHash?"เปลี่ยน":"ตั้ง PIN")+'</button></div><div class="it"><div class="k">PIN พนักงาน (ใช้ร่วมกันทุกคน)</div><div class="v">'+(L.staffHash?"ตั้งแล้ว":"ยังไม่ได้ตั้ง")+'</div><button class="cp" id="setstf">'+(L.staffHash?"เปลี่ยน":"ตั้ง PIN")+'</button></div></div>'+
     '<div style="font-size:12px;color:var(--muted)">PIN กันคนหยิบมือถือไปกดได้ ส่วนการกันคนนอก ระบบให้เข้าได้เฉพาะคนที่มีบัญชีกับร้านนี้ (พนักงานลงทะเบียนด้วยรหัสเชิญ)</div>'+
-    '<button class="btn block" id="chgcode" hidden>เปลี่ยนรหัสกลาง 6 หลัก</button><button class="btn block" id="x">ปิด</button><button class="btn block" id="lgo2">ออกจากระบบ</button>',p=>{
+    '<button class="btn block" data-act="gotodir" id="godir">รายชื่อร้านค้า (ซัพ ตลาด วัสดุ)</button><button class="btn block" id="chgcode" hidden>เปลี่ยนรหัสกลาง 6 หลัก</button><button class="btn block" id="x">ปิด</button><button class="btn block" id="lgo2">ออกจากระบบ</button>',p=>{
     p.querySelector("#x").addEventListener("click",close);
+    p.querySelector("#godir").addEventListener("click",()=>{close();setTab("dir")});
     if(SB)SB.cl.auth.getUser().then(r=>{if(r.data&&r.data.user&&(r.data.user.email===OWNER_EMAIL||r.data.user.email===LIMITED_EMAIL)){const b=p.querySelector("#chgcode");b.hidden=false;b.addEventListener("click",changeCodePop)}}).catch(()=>{});
     p.querySelector("#lgo2").addEventListener("click",logout);
     let codes=null;
@@ -1713,6 +1755,10 @@ function onClick(e){
   if(a==="meritview"){S.meritOpen=!S.meritOpen;render()}
   else if(a==="rvnone")store.patchDay(S.date,{sales:{[el.dataset.k]:0}}).catch(fail);
   else if(a==="otnone")store.patchDay(S.date,{oth:{[el.dataset.k]:{a:0}}}).catch(fail);
+  else if(a==="fxpaid"){const mc=fxCalc(),it=mc.groups.flatMap(g=>g.rows).find(z=>z.id===el.dataset.id);if(it)store.patchMonth(S.month,{fx:{[it.id]:Object.assign({g:el.dataset.g,a:it.a,paid:!it.paid,paidAt:Date.now()},it.fixed?{}:{n:it.label})}}).catch(fail)}
+  else if(a==="fxadd")store.patchMonth(S.month,{fx:{[uid()]:{g:el.dataset.g,n:"",a:null}}}).catch(fail);
+  else if(a==="fxdel")store.patchMonth(S.month,{fx:{[el.dataset.id]:{g:el.dataset.g,deleted:true}}}).catch(fail);
+  else if(a==="gotodir"){close();setTab("dir")}
   else if(a==="wfmkt"){store.patchDay(S.date,{sales:{wf:{[el.dataset.id]:{mkt:el.getAttribute("aria-pressed")!=="true"}}}}).catch(fail)}
   else if(a==="othmode"){S.othMode=el.dataset.m;render()}
   else if(a==="moadd")store.patchMonth(S.month,{x:{[uid()]:{g:el.dataset.g,n:"",a:null}}}).catch(fail);
@@ -1780,6 +1826,8 @@ document.getElementById("stickyroot").addEventListener("click",onClick);
 document.getElementById("view").addEventListener("change",e=>{
   const t=e.target;
   if(t.id==="dpick"&&t.value)return setDate(t.value);
+  if(t.classList.contains("fx")){const id=t.dataset.id,f=t.dataset.f,g=t.dataset.g;let x=t.value;if(f==="a")x=num(x)||0;else if(f==="d"){x=(x.replace(/\D/g,"")).slice(0,2);if(x&&(+x<1||+x>31))x="";t.value=x}else x=x.trim();
+    store.patchMonth(S.month,{fx:{[id]:{g,[f]:x}}}).catch(fail);return}
   if(t.classList.contains("ot")){const k=t.dataset.k,x=num(t.value)||0;if(othFilled(S.day,S.date,k)&&othVal(S.day,S.date,k)===x)return;store.patchDay(S.date,{oth:{[k]:{a:x}}}).catch(fail);return}
   if(t.classList.contains("mo")){const k=t.dataset.k,x=num(t.value)||0,r=monCalc().groups.flatMap(g=>g.rows).find(z=>z.k===k);if(r&&r.a===x)return;store.patchMonth(S.month,{v:{[k]:{a:x}}}).catch(fail);return}
   if(t.classList.contains("mx")){const id=t.dataset.id,f=t.dataset.f,x=f==="a"?(num(t.value)||0):t.value.trim();store.patchMonth(S.month,{x:{[id]:{g:t.dataset.g,[f]:x}}}).catch(fail);return}
@@ -1799,8 +1847,8 @@ document.getElementById("view").addEventListener("keydown",e=>{
   if(t.id==="s-amt"){e.preventDefault();(document.getElementById("s-amt2")||document.getElementById("s-note")).focus();return}
   if(t.id==="s-amt2"){e.preventDefault();document.getElementById("s-note").focus();return}
   if(t.id==="sq"){e.preventDefault();const first=document.querySelector('#view [data-act="spick"]');if(first)first.click();return}
-  if(!t.classList.contains("amt")&&!t.classList.contains("rv")&&!t.classList.contains("xo")&&!t.classList.contains("ot")&&!t.classList.contains("mo")&&!t.classList.contains("mx")&&t.id!=="c-open"&&t.id!=="c-left")return;e.preventDefault();
-  const all=[...document.querySelectorAll("#view input.amt, #view input.rv, #view input.xo, #view input.ot, #view input.mo, #view input.mx, #c-open, #c-left")];const i=all.indexOf(t);if(all[i+1])all[i+1].focus();else t.blur();
+  if(!t.classList.contains("amt")&&!t.classList.contains("rv")&&!t.classList.contains("xo")&&!t.classList.contains("ot")&&!t.classList.contains("mo")&&!t.classList.contains("mx")&&!t.classList.contains("fx")&&t.id!=="c-open"&&t.id!=="c-left")return;e.preventDefault();
+  const all=[...document.querySelectorAll("#view input.amt, #view input.rv, #view input.xo, #view input.ot, #view input.mo, #view input.mx, #view input.fx, #c-open, #c-left")];const i=all.indexOf(t);if(all[i+1])all[i+1].focus();else t.blur();
 });
 /* กด Enter = ปุ่มหลัก (ปุ่มลบ/ยกเลิกรายการ ต้องแตะเองเท่านั้น) */
 document.addEventListener("keydown",e=>{
