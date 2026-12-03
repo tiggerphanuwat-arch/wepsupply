@@ -263,7 +263,7 @@ main{padding-left:max(14px,env(safe-area-inset-left,0px));padding-right:max(14px
 .xohd{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.xorow{display:grid;grid-template-columns:minmax(0,1fr) 104px 40px;gap:6px;align-items:center}.xorow .num{text-align:right}.xorow .iconbtn{width:40px;height:40px;min-width:0}
 .morow{display:grid;grid-template-columns:minmax(0,1fr) 100px auto;gap:6px;align-items:center}.morow.x{grid-template-columns:minmax(0,1fr) 92px auto 40px}.morow.miss label{color:var(--bad);font-weight:700}.morow.miss label small{display:block;font-size:12px;font-weight:600}.morow.miss .inp{border-color:var(--bad);background:var(--bad-soft)}.banner.bad{background:var(--bad-soft);color:var(--bad);border:1px solid var(--bad)}
 .fxrow{display:grid;gap:4px;padding:6px 0;border-bottom:1px solid var(--line)}.fxrow:last-of-type{border-bottom:0}
-.fxl{display:grid;grid-template-columns:44px minmax(0,1fr) 96px 42px;gap:6px;align-items:center}.fxl2{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:center}
+.fxl{display:grid;grid-template-columns:minmax(0,1fr) 100px 42px;gap:6px;align-items:center}.fxl2{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:center}
 .fxd{text-align:center;padding:0 4px}.fxn{font-size:15px;line-height:1.25}.fxl .num{text-align:right}.fxl .pdb{padding:0;min-width:0}
 .fxl2 .inp{font-size:13px;height:34px}
 .by{display:block;font-size:11px;color:var(--muted);font-weight:500}
@@ -495,11 +495,12 @@ function withBy(patch){const nm=S.role==="owner"?S.myName:"";if(!nm||nm==="เ�
   for(const k in P.cash||{})by["c_"+k]=nm;
   for(const id in P.entries||{})if(P.entries[id]&&!P.entries[id].deleted)P.entries[id].by=nm;
   if(Object.keys(by).length)P.by=by;return P}
-function withByMonth(patch){const nm=S.role==="owner"?S.myName:"";if(!nm||nm==="เจ้าของ")return patch;
+function withByMonth(patch){const nm=S.role==="owner"?S.myName:"";const ok=!!nm&&nm!=="เจ้าของ";
   const P=JSON.parse(JSON.stringify(patch));
-  for(const k in P.v||{})P.v[k].by=nm;
-  for(const id in P.x||{})if(!P.x[id].deleted)P.x[id].by=nm;
-  for(const id in P.fx||{})if(!P.fx[id].deleted)P.fx[id].by=nm;
+  if(ok){for(const k in P.v||{})P.v[k].by=nm;for(const id in P.x||{})if(!P.x[id].deleted)P.x[id].by=nm}
+  for(const id in P.fx||{}){const it=P.fx[id];if(it.deleted)continue;                        // บันทึกวันที่ เวลา และชื่อคนกรอกให้เอง
+    if("paid" in it){if(it.paid){it.paidAt=Date.now();if(ok)it.paidBy=nm}else{it.paidAt=null;it.paidBy=null}}
+    else{it.at=Date.now();if(ok)it.by=nm}}
   return P}
 const store={
   patchDay(date,patch0){
@@ -949,21 +950,23 @@ function fxCalc(){
   const groups=FXG.map(g=>{
     const line=(id,label,fixed)=>{const c=cur[id]||{},p=prev[id]||{};const a=num0(c.a)!==undefined?num0(c.a):(num0(p.a)||0);
       const note=c.note!==undefined?c.note:(p.note||"");const paid=!!c.paid;total+=a;if(paid)paidSum+=a;
-      return {id,label:fixed?label:(c.n!==undefined?c.n:(p.n||"")),fixed,a,d:c.d||"",note,paid,by:c.by||""}};
+      return {id,label:fixed?label:(c.n!==undefined?c.n:(p.n||"")),fixed,a,note,paid,by:c.by||"",at:c.at||0,paidAt:c.paidAt||0,paidBy:c.paidBy||""}};
     const rows=g[2].map(([id,l])=>line(id,l,true));
     const ids=new Set([...Object.keys(prev),...Object.keys(cur)]);
     ids.forEach(id=>{if(id.startsWith("f_"))return;const it=Object.assign({},prev[id],cur[id]);if(it.deleted||it.g!==g[0])return;rows.push(line(id,"",false))});
     return {k:g[0],t:g[1],rows,sub:r2(rows.reduce((s,r)=>s+r.a,0))}});
   return {groups,total:r2(total),paidSum:r2(paidSum),unpaid:r2(total-paidSum)}}
+const stampTxt=(t)=>thDs(ymd(new Date(t)))+" "+hm(t)+" น.";
+const stampLines=r=>(r.at?'<div class="by">กรอก '+stampTxt(r.at)+(r.by?' · โดย '+esc(r.by):'')+'</div>':'')+(r.paid&&r.paidAt?'<div class="by" style="color:var(--good)">จ่ายแล้ว '+stampTxt(r.paidAt)+(r.paidBy?' · โดย '+esc(r.paidBy):'')+'</div>':'');
 function vMon(){
   const m=fxCalc();
   let h='<div class="datebar"><button class="iconbtn" data-act="mprev" aria-label="เดือนก่อน">'+IC.prev+'</button><div class="datelabel">'+esc(thM(S.month))+'</div><button class="iconbtn" data-act="mnext" aria-label="เดือนถัดไป">'+IC.next+'</button></div>';
-  h+='<div class="kpis"><div class="kpi t"><div class="k">รวมเดือนนี้</div><div class="v num">'+money(m.total)+'</div></div><div class="kpi"><div class="k">ค้างจ่าย</div><div class="v num">'+money(m.unpaid)+'</div><div class="k">จ่ายแล้ว '+money(m.paidSum)+'</div></div></div><div class="popsub" style="margin:0 0 10px">ราคาขึ้นให้จากเดือนก่อน แก้ได้ · ใส่วันที่จ่ายและหมายเหตุได้ · กด “จ่ายแล้ว” เมื่อจ่ายเสร็จ</div>';
+  h+='<div class="kpis"><div class="kpi t"><div class="k">รวมเดือนนี้</div><div class="v num">'+money(m.total)+'</div></div><div class="kpi"><div class="k">ค้างจ่าย</div><div class="v num">'+money(m.unpaid)+'</div><div class="k">จ่ายแล้ว '+money(m.paidSum)+'</div></div></div><div class="popsub" style="margin:0 0 10px">ราคาขึ้นให้จากเดือนก่อน แก้ได้ · กด “จ่ายแล้ว” เมื่อจ่ายเสร็จ ระบบจดวันที่ เวลา และชื่อคนกรอกให้เอง</div>';
   h+='<div class="cols"><div class="colstack">'+m.groups.map(g=>'<div class="sec"><div class="sec-h"><h2>'+esc(g.t)+'</h2><div class="tot num">'+money(g.sub)+'</div></div><div class="cashbox">'+
-    g.rows.map(r=>'<div class="fxrow"><div class="fxl"><input class="inp num fx fxd" id="fx-'+r.id+'-d" data-id="'+r.id+'" data-g="'+g.k+'" data-f="d" inputmode="numeric" maxlength="2" placeholder="วัน" value="'+esc(r.d)+'">'+
-      (r.fixed?'<span class="fxn">'+esc(r.label)+byTag(r.by)+'</span>':'<input class="inp fx" id="fx-'+r.id+'-n" data-id="'+r.id+'" data-g="'+g.k+'" data-f="n" placeholder="รายการ" value="'+esc(r.label)+'">')+
+    g.rows.map(r=>'<div class="fxrow"><div class="fxl">'+
+      (r.fixed?'<span class="fxn">'+esc(r.label)+'</span>':'<input class="inp fx" id="fx-'+r.id+'-n" data-id="'+r.id+'" data-g="'+g.k+'" data-f="n" placeholder="รายการ" value="'+esc(r.label)+'">')+
       '<input class="inp num fx" id="fx-'+r.id+'-a" data-id="'+r.id+'" data-g="'+g.k+'" data-f="a" inputmode="decimal" placeholder="0" value="'+(r.a?r.a:"")+'">'+
-      '<button type="button" class="btn sm pdb" data-act="fxpaid" data-id="'+r.id+'" data-g="'+g.k+'" aria-pressed="'+r.paid+'" aria-label="จ่ายแล้ว">✓</button></div>'+
+      '<button type="button" class="btn sm pdb" data-act="fxpaid" data-id="'+r.id+'" data-g="'+g.k+'" aria-pressed="'+r.paid+'" aria-label="จ่ายแล้ว">✓</button></div>'+stampLines(r)+
       '<div class="fxl2"><input class="inp fx" id="fx-'+r.id+'-note" data-id="'+r.id+'" data-g="'+g.k+'" data-f="note" placeholder="หมายเหตุ" value="'+esc(r.note)+'">'+(r.fixed?'':'<button type="button" class="iconbtn" data-act="fxdel" data-id="'+r.id+'" data-g="'+g.k+'" aria-label="ลบบรรทัดนี้">✕</button>')+'</div></div>').join("")+
     '<button type="button" class="btn sm" data-act="fxadd" data-g="'+g.k+'">+ เพิ่มบรรทัด</button></div></div>').join("")+'</div></div>';
   return h}
@@ -1826,7 +1829,7 @@ document.getElementById("stickyroot").addEventListener("click",onClick);
 document.getElementById("view").addEventListener("change",e=>{
   const t=e.target;
   if(t.id==="dpick"&&t.value)return setDate(t.value);
-  if(t.classList.contains("fx")){const id=t.dataset.id,f=t.dataset.f,g=t.dataset.g;let x=t.value;if(f==="a")x=num(x)||0;else if(f==="d"){x=(x.replace(/\D/g,"")).slice(0,2);if(x&&(+x<1||+x>31))x="";t.value=x}else x=x.trim();
+  if(t.classList.contains("fx")){const id=t.dataset.id,f=t.dataset.f,g=t.dataset.g;let x=t.value;if(f==="a")x=num(x)||0;else x=x.trim();
     store.patchMonth(S.month,{fx:{[id]:{g,[f]:x}}}).catch(fail);return}
   if(t.classList.contains("ot")){const k=t.dataset.k,x=num(t.value)||0;if(othFilled(S.day,S.date,k)&&othVal(S.day,S.date,k)===x)return;store.patchDay(S.date,{oth:{[k]:{a:x}}}).catch(fail);return}
   if(t.classList.contains("mo")){const k=t.dataset.k,x=num(t.value)||0,r=monCalc().groups.flatMap(g=>g.rows).find(z=>z.k===k);if(r&&r.a===x)return;store.patchMonth(S.month,{v:{[k]:{a:x}}}).catch(fail);return}
