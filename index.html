@@ -1013,7 +1013,7 @@ const othMissing=(day,date)=>date>today()?[]:Object.keys(OTH_L).concat(Object.ke
    กติกา: ค่าแรงต่อวัน = ฐาน ÷ 30 · ขาดงานหักวันละ 1 วัน (ยกเว้นวันหยุดบริษัท) · สายหักนาทีละ 1 บาท
    ออกก่อนเวลาหัก (ค่าแรงต่อวัน ÷ 11 ชม. ÷ 60) ต่อนาที · ไม่มีเวลาออกหักช่องละ 100 (ยกเว้นวันสุดท้ายของเดือน)
    สวัสดิการวันหยุดเดือนละ 2 วัน: วันหยุดบริษัทใช้ไป เหลือเท่าไรบวกเงินให้วันละค่าแรงต่อวัน · ทศนิยมปัดลงเสมอ */
-const PY_WELFARE=2,PY_LATE=1,PY_NOOUT=100,PY_HRS=11,PY_ASK=180;   // สายตั้งแต่ 3 ชม. ต้องถามก่อนว่าไปต่อบัตรไหม
+const PY_LATECUT_FROM="2026-12",PY_WELFARE=2,PY_LATE=1,PY_NOOUT=100,PY_HRS=11,PY_ASK=180;   // สายตั้งแต่ 3 ชม. ต้องถามก่อนว่าไปต่อบัตรไหม
 const PY_DEF={"1":{base:17000,in:"12:30",out:"23:15"},"2":{base:15000,in:"12:30",out:"23:15"},"38":{type:"pt",down45:true},"54":{type:"pt",down45:true}};   // ค่าตั้งต้น ลำดับ 1 KAN, 2 SURIN (แก้ได้ในหน้า)
 const PY_HOL_DEF={"2026-11":{"2":true}};                         // วันหยุดบริษัท พ.ย. 2569 = วันที่ 2
 const pyMin=t=>{const m=/(\d{1,2}):(\d{2})\s*(\+)?/.exec(t||"");return m?(+m[1])*60+(+m[2])+(m[3]?1440:0):null};
@@ -1053,9 +1053,10 @@ function pyCalc(set,att,hol,ex){ex=ex||{};const card=ex.card||{},pab=ex.pab||{};
   r.absDed=r.absent*daily;r.holExtraDed=r.holExtra*daily;r.lateDed=r.lateMin*PY_LATE;r.cardDed=Math.floor(r.cardMin*daily/PY_HRS/60);r.earlyDed=Math.floor(r.earlyMin*daily/PY_HRS/60);r.noOutDed=r.noOut*PY_NOOUT;r.noInDed=r.noIn*PY_NOOUT;
   /* สวัสดิการวันหยุดที่เหลือ: สายรวมทั้งเดือน (ไม่นับวันไปต่อบัตร) ไม่เกิน 5 นาทีได้ปกติ · 6-10 นาทีลด 1 วัน · เกิน 10 นาทีไม่ได้เลย · มีวันไปต่อบัตรลด 1 วัน */
   r.wBase=Math.max(0,PY_WELFARE-hol.length);r.wCut=[];
-  if(r.lateMin>10)r.wCut.push("สายรวม "+r.lateMin+" นาที เกิน 10 นาที ไม่ได้สวัสดิการ");else if(r.lateMin>5)r.wCut.push("สายรวม "+r.lateMin+" นาที (6-10 นาที) ลด 1 วัน");
+  const lc=S.month>=PY_LATECUT_FROM;   // กฎสายแล้วลดสวัสดิการ เริ่มใช้ ธ.ค. 2569
+  if(!lc);else if(r.lateMin>10)r.wCut.push("สายรวม "+r.lateMin+" นาที เกิน 10 นาที ไม่ได้สวัสดิการ");else if(r.lateMin>5)r.wCut.push("สายรวม "+r.lateMin+" นาที (6-10 นาที) ลด 1 วัน");
   if(r.cardMin)r.wCut.push("ไปต่อบัตร ลด 1 วัน");
-  r.welfare=r.lateMin>10?0:Math.max(0,r.wBase-(r.lateMin>5?1:0)-(r.cardMin?1:0));r.bonus=r.welfare*daily;
+  r.welfare=lc&&r.lateMin>10?0:Math.max(0,r.wBase-(lc&&r.lateMin>5?1:0)-(r.cardMin?1:0));r.bonus=r.welfare*daily;
   r.adv=Number(ex.adv)||0;r.sso=Number(ex.sso)||0;r.note=ex.note||"";   // เบิกเงิน/เบิกเสื้อ และประกันสังคม: เจ้าของกรอกเอง หักจากเงินเดือนตรงๆ
   r.ded=r.absDed+r.holExtraDed+r.noInDed+r.lateDed+r.cardDed+r.earlyDed+r.noOutDed;r.net=Math.floor(base-r.ded+r.bonus-r.adv-r.sso);
   return r}
