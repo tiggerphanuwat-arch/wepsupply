@@ -266,6 +266,9 @@ main{padding-left:max(14px,env(safe-area-inset-left,0px));padding-right:max(14px
 .morow{display:grid;grid-template-columns:minmax(0,1fr) 100px auto;gap:6px;align-items:center}.morow.x{grid-template-columns:minmax(0,1fr) 92px auto 40px}.morow.miss label{color:var(--bad);font-weight:700}.morow.miss label small{display:block;font-size:12px;font-weight:600}.morow.miss .inp{border-color:var(--bad);background:var(--bad-soft)}.banner.bad{background:var(--bad-soft);color:var(--bad);border:1px solid var(--bad)}
 .pyhol{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}.pyhol button{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:4px 0;display:grid;line-height:1.2}.pyhol button small{font-size:11px;color:var(--muted)}.pyhol button[aria-pressed=true]{background:var(--good-soft);border-color:var(--good);color:var(--good)}
 .pyset{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:6px;margin-bottom:6px}.pyset label{display:grid;gap:2px;font-size:12px;color:var(--muted)}.pyset .inp{height:40px;font-size:15px;padding:0 8px}
+.pyxr{display:grid;grid-template-columns:minmax(0,1fr) 120px;gap:8px;align-items:center;padding:3px 0}.pyxr .inp{height:40px;font-size:15px}.pyxr .inp:disabled,.pynote .inp:disabled{opacity:.7}
+.pynet{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:8px 0 4px;padding:12px 16px;border:2.5px solid var(--ink);border-radius:14px;background:var(--accent-soft)}.pynet span{font-weight:700;font-size:17px}.pynet b{font-size:30px;font-weight:800;line-height:1.1}
+.pynote{display:grid;gap:4px;font-size:13px;font-weight:600;margin-top:4px}.pynote .inp{height:42px;font-size:15px}
 .pyd summary{cursor:pointer;font-weight:600;padding:6px 0;color:var(--accent)}.pyt{width:100%;border-collapse:collapse;font-size:12px}.pyt th,.pyt td{padding:4px 3px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}.pyt td.num{text-align:right;white-space:nowrap}.pyt tr.bad td{color:var(--bad);background:var(--bad-soft)}.pyt tr.hol td{color:var(--good);background:var(--good-soft)}
 .fxrow{display:grid;gap:4px;padding:6px 0;border-bottom:1px solid var(--line)}.fxrow:last-of-type{border-bottom:0}
 .fxl{display:grid;grid-template-columns:minmax(0,1fr) 100px 42px;gap:6px;align-items:center}.fxl2{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:center}
@@ -1015,7 +1018,7 @@ function pyPatch(path,patch){return Q(path,async()=>{const ref=db.doc(path);try{
 function pyEmps(){const st=(S.pySet&&S.pySet.emps)||{},out={};
   new Set([...Object.keys(PY_DEF),...Object.keys(st)]).forEach(no=>{const e=Object.assign({},PY_DEF[no],st[no]);if(!e.off)out[no]=e});return out}
 function pyHol(){if(S.pyCfg&&S.pyCfg.none)return[];const h=Object.assign({},PY_HOL_DEF[S.month],(S.pyCfg&&S.pyCfg.hol)||{});return Object.keys(h).filter(k=>h[k]).map(Number).sort((a,b)=>a-b)}
-function pyCalc(set,att,hol){
+function pyCalc(set,att,hol,x){x=x||{};
   const m=S.month,dim=pyDim(m),base=Math.floor(Number(set.base)||0),daily=Math.floor(base/30);
   const sIn=pyMin(set.in||"12:30"),sOut=pyMin(set.out||"23:15");
   const r={base,daily,days:[],absent:0,absDed:0,lateMin:0,lateDed:0,earlyMin:0,earlyDed:0,noOut:0,noOutDed:0,noIn:0,holOff:0};
@@ -1033,7 +1036,8 @@ function pyCalc(set,att,hol){
     row.tag=tags.join(" · ");r.days.push(row)}
   r.absDed=r.absent*daily;r.lateDed=r.lateMin*PY_LATE;r.earlyDed=Math.floor(r.earlyMin*daily/PY_HRS/60);r.noOutDed=r.noOut*PY_NOOUT;
   r.welfare=Math.max(0,PY_WELFARE-hol.length);r.bonus=r.welfare*daily;
-  r.ded=r.absDed+r.lateDed+r.earlyDed+r.noOutDed;r.net=Math.floor(base-r.ded+r.bonus);
+  r.adv=Number(x.adv)||0;r.sso=Number(x.sso)||0;r.note=x.note||"";   // เบิกเงิน/เบิกเสื้อ และประกันสังคม: เจ้าของกรอกเอง หักจากเงินเดือนตรงๆ
+  r.ded=r.absDed+r.lateDed+r.earlyDed+r.noOutDed;r.net=Math.floor(base-r.ded+r.bonus-r.adv-r.sso);
   return r}
 const pyLine=(l,v,neg)=>'<div class="line"><span>'+l+'</span><span class="num">'+(neg&&v?'−':'')+money0(v)+'</span></div>';
 function vPay(){
@@ -1050,13 +1054,17 @@ function vPay(){
       const head='<div class="sec-h"><div><h2>'+esc(no)+'. '+esc(a?a.name:"(ไม่มีในไฟล์)")+'</h2><div class="sub">'+esc(a&&a.dept||"")+'</div></div>';
       const setRow='<div class="pyset"><label>ฐานเงินเดือน<input class="inp num pys" data-no="'+esc(no)+'" data-f="base" inputmode="decimal" value="'+(e.base||"")+'" placeholder="ใส่ยอด"></label><label>เข้างาน<input class="inp pys" type="time" data-no="'+esc(no)+'" data-f="in" value="'+esc(e.in||"12:30")+'"></label><label>ออกงาน<input class="inp pys" type="time" data-no="'+esc(no)+'" data-f="out" value="'+esc(e.out||"23:15")+'"></label></div>';
       if(!a||!e.base)return '<div class="sec">'+head+'</div><div class="cashbox">'+setRow+(a?'':'<div class="popsub">ไม่พบลำดับนี้ในไฟล์</div>')+'<button type="button" class="btn sm" data-act="pyoff" data-no="'+esc(no)+'">เอาออกจากรายการ</button></div></div>';
-      const r=pyCalc(e,a,hol);sum+=r.net;
+      const r=pyCalc(e,a,hol,((S.pyCfg&&S.pyCfg.emp)||{})[no]);sum+=r.net;const ro=S.limited?" disabled":"";
       return '<div class="sec">'+head+'<div class="tot num">฿'+money0(r.net)+'</div></div><div class="cashbox">'+setRow+
         pyLine("ฐานเงินเดือน",r.base)+'<div class="popsub" style="margin:0">ค่าแรงต่อวัน '+money0(r.base)+' ÷ 30 = '+money0(r.daily)+' (ปัดลง)</div>'+
         pyLine("− ขาดงาน "+r.absent+" วัน",r.absDed,1)+pyLine("− มาสาย "+r.lateMin+" นาที × "+PY_LATE+" บาท",r.lateDed,1)+
         pyLine("− ออกก่อนเวลา "+r.earlyMin+" นาที",r.earlyDed,1)+pyLine("− ไม่มีเวลาออก "+r.noOut+" ช่อง × "+PY_NOOUT,r.noOutDed,1)+
         pyLine("+ สวัสดิการวันหยุดเหลือ "+r.welfare+" วัน",r.bonus)+
-        '<div class="line"><span><b>รับสุทธิ</b></span><span class="num"><b style="font-size:20px">'+money0(r.net)+'</b></span></div>'+
+        '<div class="pyxr"><label for="px-'+esc(no)+'-adv">− 1. เบิกเงิน/เบิกเสื้อ</label><input class="inp num pyxi" id="px-'+esc(no)+'-adv" data-no="'+esc(no)+'" data-f="adv" inputmode="decimal" placeholder="0" value="'+(r.adv||"")+'"'+ro+'></div>'+
+        '<div class="pyxr"><label for="px-'+esc(no)+'-sso">− 2. ประกันสังคม</label><input class="inp num pyxi" id="px-'+esc(no)+'-sso" data-no="'+esc(no)+'" data-f="sso" inputmode="decimal" placeholder="0" value="'+(r.sso||"")+'"'+ro+'></div>'+
+        '<div class="pynet"><span>รับสุทธิ</span><b class="num">฿'+money0(r.net)+'</b></div>'+
+        '<label class="pynote">หมายเหตุพนักงาน<input class="inp pyxi" id="px-'+esc(no)+'-note" data-no="'+esc(no)+'" data-f="note" placeholder="เขียนหมายเหตุ เช่น เบิกเสื้อ 2 ตัว" value="'+esc(r.note)+'"'+ro+'></label>'+
+        (S.limited?'<div class="popsub">เฉพาะเจ้าของร้าน (รหัสเต็ม) แก้ยอดเบิก ประกันสังคม และหมายเหตุได้</div>':'')+
         (r.noIn?'<div class="popsub" style="color:var(--bad)">มี '+r.noIn+' วันที่ไม่มีเวลาเข้า ยังไม่ได้หัก ตรวจดูในตารางรายวัน</div>':'')+
         '<details class="pyd"><summary>ดูรายวัน</summary><table class="pyt"><tr><th>วัน</th><th>เข้า</th><th>ออก</th><th>หมายเหตุ</th><th>หัก</th></tr>'+
         r.days.map(x=>'<tr class="'+(x.bad?'bad':x.hol?'hol':'')+'"><td>'+x.d+' '+esc(pyWd(m,x.d))+'</td><td>'+esc(x.i||"–")+'</td><td>'+esc(x.o||"–")+'</td><td>'+esc(x.tag)+'</td><td class="num">'+(x.ded?money0(x.ded):"")+'</td></tr>').join("")+'</table></details></div></div>'}).join("")+'</div></div>';
@@ -1947,6 +1955,7 @@ document.getElementById("view").addEventListener("change",e=>{
   const t=e.target;
   if(t.id==="dpick"&&t.value)return setDate(t.value);
   if(t.id==="pyfile"){const f=t.files&&t.files[0];t.value="";return pyUpload(f)}
+  if(t.classList.contains("pyxi")){if(S.limited)return;const no=t.dataset.no,f=t.dataset.f,x=f==="note"?t.value.trim():(num(t.value)||0);pyPatch("payroll/m-"+S.month,{emp:{[no]:{[f]:x}}}).catch(fail);return}
   if(t.classList.contains("pys")){const no=t.dataset.no,f=t.dataset.f,e=pyEmps()[no]||{},x=f==="base"?num(t.value):t.value;if(x===e[f]||(f!=="base"&&!x))return;pyPatch("payroll/settings",{emps:{[no]:{[f]:x}}}).catch(fail);return}
   if(t.classList.contains("fx")){const id=t.dataset.id,f=t.dataset.f,g=t.dataset.g;let x=t.value;if(f==="a")x=num(x)||0;else x=x.trim();
     store.patchMonth(S.month,{fx:{[id]:{g,[f]:x}}}).catch(fail);return}
