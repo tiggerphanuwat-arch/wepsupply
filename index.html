@@ -277,6 +277,7 @@ main{padding-left:max(14px,env(safe-area-inset-left,0px));padding-right:max(14px
 .pyall{display:grid;grid-template-columns:auto 1fr;gap:8px;align-items:center;font-size:13px;font-weight:600}.pywk{display:grid;gap:4px}.pywkr{display:grid;grid-template-columns:34px 1fr;gap:6px;align-items:center}.pywkr.miss b{color:var(--bad)}.pywarn{color:var(--bad);font-size:13px;font-weight:600}
 .pywd{display:inline-block;margin-top:3px;padding:2px 10px;border-radius:999px;background:var(--ink);color:var(--surface);font-size:13px;font-weight:700}
 .pyabs{display:grid;gap:6px;padding:8px 10px;border-radius:10px;background:var(--bg);margin:4px 0}.pyabsr{display:grid;grid-template-columns:90px 1fr;gap:6px;align-items:center;font-size:13px;font-weight:600}
+.pygrid{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;align-items:start}@media (min-width:920px){.pygrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .pyd summary{cursor:pointer;font-weight:600;padding:6px 0;color:var(--accent)}.pyt{width:100%;border-collapse:collapse;font-size:12px}.pyt th,.pyt td{padding:4px 3px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}.pyt td.num{text-align:right;white-space:nowrap}.pyt tr.bad td{color:var(--bad);background:var(--bad-soft)}.pyt tr.hol td{color:var(--good);background:var(--good-soft)}
 .fxrow{display:grid;gap:4px;padding:6px 0;border-bottom:1px solid var(--line)}.fxrow:last-of-type{border-bottom:0}
 .fxl{display:grid;grid-template-columns:minmax(0,1fr) 100px 42px;gap:6px;align-items:center}.fxl2{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:center}
@@ -1145,17 +1146,48 @@ function vPay(){
   const nos=Object.keys(emps).sort((a,b)=>a-b);
   h+='<div class="sec-h" style="border:0;padding:4px 2px"><h2>3. เงินเดือนแต่ละคน</h2></div>';
   if(!att)h+='<div class="empty">อัปโหลดไฟล์ก่อน แล้วยอดจะขึ้นที่นี่</div>';
-  else{let sum=0,sFT=0,sPT=0;h+='<div class="cols"><div class="colstack">'+nos.map(no=>{const e=emps[no],a=att.emps&&att.emps[no],pt=e.type==="pt",ro=S.limited?" disabled":"",ex=((S.pyCfg&&S.pyCfg.emp)||{})[no];
+  else{let sum=0,sFT=0,sPT=0;h+='<div class="pygrid">'+nos.map(no=>{const e=emps[no],a=att.emps&&att.emps[no],pt=e.type==="pt",ro=S.limited?" disabled":"",ex=((S.pyCfg&&S.pyCfg.emp)||{})[no];
       let body=pyBox("1","ประเภทพนักงาน",pySeg("pytype",no,pt?"pt":"ft",[["ft","ประจำ (เงินเดือน)"],["pt","พาสไทม์ (รายชั่วโมง)"]],""));
       let net=null,wd=null;
       if(!a)body+='<div class="popsub">ไม่พบลำดับนี้ในไฟล์</div>';
       else{const c=pt?pyCardPT(no,e,a,ex,ro,hol):pyCardFT(no,e,a,hol,ex,ro);body+=c.h;if(c.r)wd=pt?c.r.present:c.r.worked;if(c.r&&(!pt||c.r.ready)){net=c.r.net;sum+=net;if(pt)sPT+=net;else sFT+=net}}
       return '<div class="sec"><div class="sec-h"><div><h2>'+esc(no)+'. '+esc(a?a.name:"(ไม่มีในไฟล์)")+'</h2><div class="sub">'+(pt?'พาสไทม์':'ประจำ')+(a&&a.dept?' · '+esc(a.dept):'')+'</div>'+(wd!=null?'<div class="pywd">มาทำงาน '+wd+' วัน</div>':'')+'</div>'+(net!=null?'<div class="tot num">฿'+money0(net)+'</div>':'<span class="pill bad">ยังไม่ครบ</span>')+'</div><div class="cashbox">'+body+
-        (net==null?'<button type="button" class="btn sm" data-act="pyoff" data-no="'+esc(no)+'">เอาออกจากรายการ</button>':'')+'</div></div>'}).join("")+'</div></div>';
-    h+='<div class="kpis" style="margin-top:14px"><div class="kpi t"><div class="k">รวมที่ต้องจ่ายทั้งหมด</div><div class="v num">'+money0(sum)+'</div></div><div class="kpi"><div class="k">ประจำ</div><div class="v num">'+money0(sFT)+'</div><div class="k">พาสไทม์ '+money0(sPT)+'</div></div></div>';
+        (net==null?'<button type="button" class="btn sm" data-act="pyoff" data-no="'+esc(no)+'">เอาออกจากรายการ</button>':'')+'</div></div>'}).join("")+'</div>';
+    h+='<div class="kpis" style="margin-top:14px"><div class="kpi t"><div class="k">รวมที่ต้องจ่ายทั้งหมด</div><div class="v num">'+money0(sum)+'</div></div><div class="kpi"><div class="k">ประจำ</div><div class="v num">'+money0(sFT)+'</div><div class="k">พาสไทม์ '+money0(sPT)+'</div></div></div><button type="button" class="btn primary" data-act="pyprint" style="width:100%;margin-top:4px">พิมพ์สลิปเงินเดือน (A4 แผ่นละ 4 คน)</button><div class="popsub">พิมพ์เฉพาะส่วนคิดเงินของคนที่คิดเสร็จแล้ว ไม่มีตารางรายวัน</div>';
     const rest=Object.keys(att.emps||{}).filter(no=>!emps[no]).sort((a,b)=>a-b);
     if(rest.length)h+='<div class="sec" style="margin-top:14px"><div class="sec-h"><div><h2>พนักงานอื่นในไฟล์</h2><div class="sub">แตะชื่อเพื่อเพิ่มเข้ามาคิดเงินเดือน</div></div></div><div class="cashbox"><div class="newtoday">'+rest.map(no=>'<button type="button" class="chip" data-act="pyadd" data-no="'+esc(no)+'">'+esc(no)+'. '+esc(att.emps[no].name)+'</button>').join("")+'</div></div></div>'}
   return h}
+/* ---- สลิปเงินเดือนสำหรับพิมพ์: A4 แผ่นละ 4 คน (2×2) เฉพาะส่วนคิดเงิน ไม่มีตารางรายวัน ---- */
+function pyList(){const att=S.pyAtt,hol=pyHol(),emps=pyEmps(),out=[];if(!att)return out;
+  Object.keys(emps).sort((a,b)=>a-b).forEach(no=>{const e=emps[no],a=att.emps&&att.emps[no];if(!a)return;const pt=e.type==="pt",ex=((S.pyCfg&&S.pyCfg.emp)||{})[no];
+    const r=pt?pyCalcPT(e,a,ex,hol):(e.base?pyCalc(e,a,hol,ex):null);if(!r||(pt&&!r.ready))return;out.push({no,e,a,pt,r})});return out}
+function pySlipLines(x){const r=x.r,L=[];
+  if(x.pt){Object.keys(r.groups).sort().forEach(k=>{const[u,t]=k.split("|"),n=r.groups[k];L.push(["ค่าจ้าง เข้า "+t+" (ชม.ละ "+u+") "+n+" วัน × "+PT_RATE[u][t],n*PT_RATE[u][t],""])});
+    L.push(["ขาดงานแต่ได้เงิน "+r.absPaid+" วัน",r.absPaidPay,"+"],["มาสาย "+r.lateMin+" นาที",r.lateDed,"−"],["ไม่มีเวลาสแกนเข้า "+r.noIn+" ช่อง",r.noInDed,"−"],["ไม่มีเวลาสแกนออก "+r.noOut+" ช่อง",r.noOutDed,"−"],["เบี้ยขยัน",r.bonus,"+"])}
+  else{L.push(["ฐานเงินเดือน (วันละ "+money0(r.daily)+")",r.base,""],["ขาดงาน "+r.absent+" วัน",r.absDed,"−"],["วันหยุดบริษัทเกิน "+PY_WELFARE+" วัน "+r.holExtra+" วัน",r.holExtraDed,"−"],["มาสาย "+r.lateMin+" นาที",r.lateDed,"−"],["สายเพราะไปต่อบัตร "+r.cardMin+" นาที",r.cardDed,"−"],
+    ["ออกก่อนเวลา "+r.earlyMin+" นาที",r.earlyDed,"−"],["ไม่มีเวลาสแกนเข้า "+r.noIn+" ช่อง",r.noInDed,"−"],["ไม่มีเวลาสแกนออก "+r.noOut+" ช่อง",r.noOutDed,"−"],["สวัสดิการวันหยุด "+r.welfare+" วัน",r.bonus,"+"])}
+  L.push(["1. เบิกเงิน/เบิกเสื้อ",r.adv,"−"],["2. ประกันสังคม",r.sso,"−"]);
+  return L.filter(l=>l[1]||!l[2])}
+function pySlip(x){const r=x.r,L=pySlipLines(x);
+  return '<div class="slip"><div class="sl-h"><b>สลิปเงินเดือน</b><span>'+esc(thM(S.month))+'</span></div>'+
+    '<div class="sl-n">'+esc(x.no)+'. '+esc(x.a.name)+'</div><div class="sl-s">'+(x.pt?'พาสไทม์':'พนักงานประจำ')+' · มาทำงาน '+(x.pt?r.present:r.worked)+' วัน</div>'+
+    '<table class="sl-t">'+L.map(l=>'<tr><td>'+(l[2]?l[2]+' ':'')+esc(l[0])+'</td><td>'+(l[2]==="−"?'−':'')+money(l[1])+'</td></tr>').join("")+'</table>'+
+    '<div class="sl-net"><span>รับสุทธิ</span><b>฿'+money(r.net)+'</b></div>'+
+    (r.note?'<div class="sl-note">หมายเหตุ: '+esc(r.note)+'</div>':'')+
+    '<div class="sl-sig"><span>ผู้จ่ายเงิน ......................</span><span>ผู้รับเงิน ......................</span></div></div>'}
+function pySlipsHtml(list){let h='';for(let i=0;i<list.length;i+=4){const g=list.slice(i,i+4);h+='<div class="pg">'+g.map(pySlip).join("")+'</div>'}return h}
+const PY_PRINT_CSS='#pyprint{display:none}@media print{@page{size:A4;margin:6mm}body.pyprinting>*:not(#pyprint){display:none!important}body.pyprinting{background:#fff!important}body.pyprinting #pyprint{display:block}}'+
+  '#pyprint .pg{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;width:198mm;height:284mm;page-break-after:always;break-after:page;color:#000;font-family:var(--font)}#pyprint .pg:last-child{page-break-after:auto;break-after:auto}'+
+  '#pyprint .slip{border:1px dashed #999;padding:5mm 6mm;display:flex;flex-direction:column;gap:2mm;overflow:hidden;font-size:11.5pt;line-height:1.35}'+
+  '#pyprint .sl-h{display:flex;justify-content:space-between;align-items:baseline;border-bottom:1.5px solid #000;padding-bottom:1.5mm}#pyprint .sl-h b{font-size:14pt}#pyprint .sl-n{font-size:15pt;font-weight:700}#pyprint .sl-s{font-size:10pt;color:#333}'+
+  '#pyprint .sl-t{width:100%;border-collapse:collapse}#pyprint .sl-t td{padding:.8mm 0;border-bottom:1px dotted #bbb;font-size:10.5pt}#pyprint .sl-t td:last-child{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;padding-left:3mm}'+
+  '#pyprint .sl-net{display:flex;justify-content:space-between;align-items:center;border:2.5px solid #000;border-radius:3mm;padding:2mm 4mm;margin-top:1mm}#pyprint .sl-net span{font-weight:700;font-size:13pt}#pyprint .sl-net b{font-size:20pt;font-weight:800}'+
+  '#pyprint .sl-note{font-size:10pt;border:1px solid #999;border-radius:2mm;padding:1.5mm 3mm}#pyprint .sl-sig{margin-top:auto;display:flex;justify-content:space-between;font-size:9.5pt;padding-top:4mm}';
+function pyPrint(){const list=pyList();if(!list.length)return toast("ยังไม่มีพนักงานที่คิดเงินเสร็จ");
+  let el=document.getElementById("pyprint");if(!el){el=document.createElement("div");el.id="pyprint";document.body.appendChild(el);const st=document.createElement("style");st.textContent=PY_PRINT_CSS;document.head.appendChild(st)}
+  el.innerHTML=pySlipsHtml(list);document.body.classList.add("pyprinting");
+  const done=()=>{document.body.classList.remove("pyprinting");window.removeEventListener("afterprint",done)};window.addEventListener("afterprint",done);
+  setTimeout(()=>{window.print();setTimeout(done,1500)},50)}
 let pyLib=null;
 const pyLoad=()=>pyLib||(pyLib=new Promise((ok,no)=>{if(window.XLSX)return ok(window.XLSX);const s=document.createElement("script");s.src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";s.onload=()=>ok(window.XLSX);s.onerror=()=>{pyLib=null;no(new Error("load"))};document.head.appendChild(s)}));
 function pyParse(X,buf){
@@ -1983,6 +2015,7 @@ function onClick(e){
   else if(a==="pywk"){if(S.limited)return;pyPatch("payroll/m-"+S.month,{emp:{[el.dataset.no]:{wk:{[el.dataset.w]:el.dataset.v}}}}).catch(fail)}
   else if(a==="pywkall"){if(S.limited)return;const wk={};PT_WD.forEach(([w])=>wk[w]=el.dataset.v);pyPatch("payroll/m-"+S.month,{emp:{[el.dataset.no]:{wk}}}).catch(fail)}
   else if(a==="pyab"){if(S.limited)return;pyPatch("payroll/m-"+S.month,{emp:{[el.dataset.no]:{pab:{[el.dataset.d]:el.dataset.v==="1"}}}}).catch(fail)}
+  else if(a==="pyprint")pyPrint();
   else if(a==="pyadd")pyPatch("payroll/settings",{emps:{[el.dataset.no]:{base:null,in:"12:30",out:"23:15",off:false}}}).catch(fail);
   else if(a==="pyoff")pyPatch("payroll/settings",{emps:{[el.dataset.no]:{off:true}}}).catch(fail);
   else if(a==="mprev")setMonth(addM(S.month,-1));else if(a==="mnext")setMonth(addM(S.month,1));
