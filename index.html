@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="th">
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>สมุดจ่ายรายวัน</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#FACC15">
@@ -32,6 +32,8 @@ body{background:var(--bg);color:var(--ink);font-family:var(--font);font-size:16p
 .num{font-variant-numeric:tabular-nums}
 button{font:inherit;color:inherit;cursor:pointer}
 input,textarea{font:inherit;color:var(--ink)}
+html{touch-action:manipulation;-webkit-text-size-adjust:100%}
+input,select,textarea{font-size:16px!important}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 [hidden]{display:none!important}
 
