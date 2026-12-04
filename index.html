@@ -1014,7 +1014,7 @@ function subPay(){
 function pyPatch(path,patch){return Q(path,async()=>{const ref=db.doc(path);try{await ref.update(patch)}catch(e){if(e&&e.code==="invalid_argument"){const g=await ref.get();if(g.exists)throw e;await ref.set(patch)}else throw e}})}
 function pyEmps(){const st=(S.pySet&&S.pySet.emps)||{},out={};
   new Set([...Object.keys(PY_DEF),...Object.keys(st)]).forEach(no=>{const e=Object.assign({},PY_DEF[no],st[no]);if(!e.off)out[no]=e});return out}
-function pyHol(){const h=Object.assign({},PY_HOL_DEF[S.month],(S.pyCfg&&S.pyCfg.hol)||{});return Object.keys(h).filter(k=>h[k]).map(Number).sort((a,b)=>a-b)}
+function pyHol(){if(S.pyCfg&&S.pyCfg.none)return[];const h=Object.assign({},PY_HOL_DEF[S.month],(S.pyCfg&&S.pyCfg.hol)||{});return Object.keys(h).filter(k=>h[k]).map(Number).sort((a,b)=>a-b)}
 function pyCalc(set,att,hol){
   const m=S.month,dim=pyDim(m),base=Math.floor(Number(set.base)||0),daily=Math.floor(base/30);
   const sIn=pyMin(set.in||"12:30"),sOut=pyMin(set.out||"23:15");
@@ -1040,8 +1040,8 @@ function vPay(){
   const m=S.month,dim=pyDim(m),att=S.pyAtt,hol=pyHol(),emps=pyEmps();
   let h='<div class="datebar"><button class="iconbtn" data-act="mprev" aria-label="เดือนก่อน">'+IC.prev+'</button><div class="datelabel">เงินเดือน '+esc(thM(m))+'</div><button class="iconbtn" data-act="mnext" aria-label="เดือนถัดไป">'+IC.next+'</button></div>';
   h+='<div class="sec" style="margin-bottom:14px"><div class="sec-h"><div><h2>1. ไฟล์จากเครื่องสแกนนิ้ว</h2><div class="sub">'+(att?'ไฟล์ '+esc(att.file||"")+' · อัปโหลด '+stampTxt(att.at)+(att.by?' โดย '+esc(att.by):''):'ยังไม่มีไฟล์ของเดือนนี้')+'</div></div></div><div class="cashbox"><label class="btn primary" style="cursor:pointer">'+(att?'อัปโหลดไฟล์ใหม่':'เลือกไฟล์ .xls')+'<input type="file" id="pyfile" accept=".xls,.xlsx" hidden></label><div class="popsub">ใช้ไฟล์ “รายงานการลงเวลา” ที่ดึงจากเครื่อง ระบบอ่านทุกแผ่นที่ชื่อเป็นลำดับ เช่น 1.2.3</div></div></div>';
-  const used=hol.length,left=Math.max(0,PY_WELFARE-used);
-  h+='<div class="sec" style="margin-bottom:14px"><div class="sec-h"><div><h2>2. วันหยุดบริษัท</h2><div class="sub">สวัสดิการเดือนละ '+PY_WELFARE+' วัน · ใช้ไป '+used+' · เหลือ '+left+' วัน (บวกเงินให้)</div></div></div><div class="cashbox"><div class="pyhol">'+
+  const used=hol.length,left=Math.max(0,PY_WELFARE-used),none=!!(S.pyCfg&&S.pyCfg.none),told=none||used>0;
+  h+='<div class="sec" style="margin-bottom:14px"><div class="sec-h"><div><h2>2. วันหยุดบริษัท</h2><div class="sub">สวัสดิการเดือนละ '+PY_WELFARE+' วัน · ใช้ไป '+used+' · เหลือ '+left+' วัน (บวกเงินให้)</div></div></div><div class="cashbox">'+(told?'':'<div class="banner bad" style="margin:0"><span><b>ยังไม่ได้บอกวันหยุดบริษัทของเดือนนี้</b> · แตะวันที่หยุด หรือกด “เดือนนี้ไม่มีวันหยุด”</span></div>')+chk("pynone",none,"เดือนนี้ไม่มีวันหยุด","บวกเงินสวัสดิการให้พนักงาน "+PY_WELFARE+" วัน")+'<div class="pyhol">'+
     Array.from({length:dim},(_,i)=>i+1).map(d=>'<button type="button" data-act="pyhol" data-d="'+d+'" aria-pressed="'+hol.includes(d)+'"><b>'+d+'</b><small>'+esc(pyWd(m,d))+'</small></button>').join("")+'</div></div></div>';
   const nos=Object.keys(emps).sort((a,b)=>a-b);
   h+='<div class="sec-h" style="border:0;padding:4px 2px"><h2>3. เงินเดือนแต่ละคน</h2></div>';
@@ -1881,7 +1881,8 @@ function onClick(e){
   else if(a==="model")store.patchMonth(S.month,{x:{[el.dataset.id]:{g:el.dataset.g,deleted:true}}}).catch(fail);
   else if(a==="mopaid"){const mc=monCalc(),id=el.dataset.id,k=el.dataset.k;if(id){const it=mc.groups.flatMap(g=>g.extras).find(z=>z.id===id);if(it)store.patchMonth(S.month,{x:{[id]:{g:it.g,n:it.n,a:it.a,paid:!it.paid,paidAt:Date.now()}}}).catch(fail)}else{const it=mc.groups.flatMap(g=>g.rows).find(z=>z.k===k);if(it)store.patchMonth(S.month,{v:{[k]:{a:it.a,paid:!it.paid,paidAt:Date.now()}}}).catch(fail)}}
   else if(a==="xoadd")store.patchDay(S.date,{sales:{[el.dataset.k]:{[uid()]:Object.assign({n:"",a:null},el.dataset.k==="wf"?{mkt:true}:{})}}}).catch(fail);else if(a==="xodel")store.patchDay(S.date,{sales:{[el.dataset.k]:{[el.dataset.id]:{deleted:true}}}}).catch(fail);else if(a==="dprev")setDate(addD(S.date,-1));else if(a==="dnext")setDate(addD(S.date,1));
-  else if(a==="pyhol"){const d=el.dataset.d,on=pyHol().includes(+d);pyPatch("payroll/m-"+S.month,{hol:{[d]:!on}}).catch(fail)}
+  else if(a==="pyhol"){const d=el.dataset.d,on=pyHol().includes(+d);pyPatch("payroll/m-"+S.month,{none:false,hol:{[d]:!on}}).catch(fail)}
+  else if(a==="pynone"){const on=!(S.pyCfg&&S.pyCfg.none),h={};if(on)for(let d=1;d<=pyDim(S.month);d++)h[d]=false;pyPatch("payroll/m-"+S.month,on?{none:true,hol:h}:{none:false}).catch(fail)}
   else if(a==="pyadd")pyPatch("payroll/settings",{emps:{[el.dataset.no]:{base:null,in:"12:30",out:"23:15",off:false}}}).catch(fail);
   else if(a==="pyoff")pyPatch("payroll/settings",{emps:{[el.dataset.no]:{off:true}}}).catch(fail);
   else if(a==="mprev")setMonth(addM(S.month,-1));else if(a==="mnext")setMonth(addM(S.month,1));
