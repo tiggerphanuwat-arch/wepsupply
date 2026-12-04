@@ -275,6 +275,7 @@ main{padding-left:max(14px,env(safe-area-inset-left,0px));padding-right:max(14px
 .pyseg{display:flex;gap:4px;flex-wrap:wrap}.pyseg button{flex:1;min-width:0;height:38px;padding:0 8px;border-radius:10px;border:1px solid var(--line);background:var(--surface);font-weight:600;font-size:13px}.pyseg button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--surface)}.pyseg.sm button{height:32px;padding:0 4px;font-size:12px}
 .pyrt{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}.pyrt span{display:grid;text-align:center;font-size:12px;color:var(--muted);background:var(--accent-soft);border-radius:8px;padding:4px 0}.pyrt b{font-size:15px;color:var(--ink)}
 .pyall{display:grid;grid-template-columns:auto 1fr;gap:8px;align-items:center;font-size:13px;font-weight:600}.pywk{display:grid;gap:4px}.pywkr{display:grid;grid-template-columns:34px 1fr;gap:6px;align-items:center}.pywkr.miss b{color:var(--bad)}.pywarn{color:var(--bad);font-size:13px;font-weight:600}
+.pywd{display:inline-block;margin-top:3px;padding:2px 10px;border-radius:999px;background:var(--ink);color:var(--surface);font-size:13px;font-weight:700}
 .pyd summary{cursor:pointer;font-weight:600;padding:6px 0;color:var(--accent)}.pyt{width:100%;border-collapse:collapse;font-size:12px}.pyt th,.pyt td{padding:4px 3px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}.pyt td.num{text-align:right;white-space:nowrap}.pyt tr.bad td{color:var(--bad);background:var(--bad-soft)}.pyt tr.hol td{color:var(--good);background:var(--good-soft)}
 .fxrow{display:grid;gap:4px;padding:6px 0;border-bottom:1px solid var(--line)}.fxrow:last-of-type{border-bottom:0}
 .fxl{display:grid;grid-template-columns:minmax(0,1fr) 100px 42px;gap:6px;align-items:center}.fxl2{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:center}
@@ -1027,56 +1028,63 @@ function pyHol(){if(S.pyCfg&&S.pyCfg.none)return[];const h=Object.assign({},PY_H
 function pyCalc(set,att,hol,ex){ex=ex||{};const card=ex.card||{};
   const m=S.month,dim=pyDim(m),base=Math.floor(Number(set.base)||0),daily=Math.floor(base/30);
   const sIn=pyMin(set.in||"12:30"),sOut=pyMin(set.out||"23:15");
-  const r={base,daily,days:[],absent:0,absDed:0,lateMin:0,lateDed:0,cardMin:0,cardDed:0,asks:[],holExtra:0,holExtraDed:0,earlyMin:0,earlyDed:0,noOut:0,noOutDed:0,noIn:0,holOff:0};
+  const r={base,daily,days:[],absent:0,absDed:0,worked:0,noInDed:0,lateMin:0,lateDed:0,cardMin:0,cardDed:0,asks:[],holExtra:0,holExtraDed:0,earlyMin:0,earlyDed:0,noOut:0,noOutDed:0,noIn:0,holOff:0};
   for(let d=1;d<=dim;d++){const x=(att&&att.d&&att.d[d])||null,isH=hol.includes(d),row={d,i:x&&x.i||"",o:x&&x.o||"",hol:isH,ded:0,tag:"",bad:false};
     if(!x){row.tag="ไม่มีข้อมูลในไฟล์";r.days.push(row);continue}
     const absent=x.a||(!x.i&&!x.o);
     if(absent){if(isH&&hol.indexOf(d)>=PY_WELFARE){row.tag="วันหยุดบริษัทเกิน "+PY_WELFARE+" วัน หักค่าแรง";row.ded=daily;row.bad=true;r.holExtra++}else if(isH){row.tag="วันหยุดบริษัท";r.holOff++}else{row.tag="ขาดงาน";row.ded=daily;row.bad=true;r.absent++}r.days.push(row);continue}
-    const tags=[];
+    const tags=[];r.worked++;
     if(x.i){const late=Math.max(0,pyMin(x.i)-sIn);if(late){row.late=true;row.bad=true;
       if(late>=PY_ASK){row.ask=true;row.lateMin=late;row.ans=card[d]===true?"y":card[d]===false?"n":"";if(!row.ans)r.asks.push(row)}
       if(late>=PY_ASK&&card[d]===true){row.card=true;r.cardMin+=late;row.ded+=Math.floor(late*daily/PY_HRS/60);tags.push("สาย "+late+" นาที · ไปต่อบัตร (คิดแบบออกก่อนเวลา)")}   // สายเพราะไปต่อบัตร: หักเรตเดียวกับออกก่อนเวลา
       else{r.lateMin+=late;row.ded+=late*PY_LATE;tags.push("สาย "+late+" นาที"+(row.ask&&!row.ans?" · ยังไม่ได้ตอบว่าไปต่อบัตรไหม":""))}}}
-    else{r.noIn++;tags.push("ไม่มีเวลาเข้า (ไม่หัก)");row.bad=true}
+    else{r.noIn++;row.ded+=PY_NOOUT;tags.push("ไม่มีเวลาเข้า −"+PY_NOOUT);row.bad=true}
     if(x.o){const early=Math.max(0,sOut-pyMin(x.o));if(early){r.earlyMin+=early;tags.push("ออกก่อน "+early+" นาที");row.bad=true}}
     else if(d===dim)tags.push("วันสุดท้าย ไม่ต้องสแกนออก");
     else{r.noOut++;row.ded+=PY_NOOUT;tags.push("ไม่มีเวลาออก −"+PY_NOOUT);row.bad=true}
     if(isH)tags.unshift("มาทำงานวันหยุดบริษัท");
     row.tag=tags.join(" · ");r.days.push(row)}
-  r.absDed=r.absent*daily;r.holExtraDed=r.holExtra*daily;r.lateDed=r.lateMin*PY_LATE;r.cardDed=Math.floor(r.cardMin*daily/PY_HRS/60);r.earlyDed=Math.floor(r.earlyMin*daily/PY_HRS/60);r.noOutDed=r.noOut*PY_NOOUT;
+  r.absDed=r.absent*daily;r.holExtraDed=r.holExtra*daily;r.lateDed=r.lateMin*PY_LATE;r.cardDed=Math.floor(r.cardMin*daily/PY_HRS/60);r.earlyDed=Math.floor(r.earlyMin*daily/PY_HRS/60);r.noOutDed=r.noOut*PY_NOOUT;r.noInDed=r.noIn*PY_NOOUT;
   /* สวัสดิการวันหยุดที่เหลือ: สายรวมทั้งเดือน (ไม่นับวันไปต่อบัตร) ไม่เกิน 5 นาทีได้ปกติ · 6-10 นาทีลด 1 วัน · เกิน 10 นาทีไม่ได้เลย · มีวันไปต่อบัตรลด 1 วัน */
   r.wBase=Math.max(0,PY_WELFARE-hol.length);r.wCut=[];
   if(r.lateMin>10)r.wCut.push("สายรวม "+r.lateMin+" นาที เกิน 10 นาที ไม่ได้สวัสดิการ");else if(r.lateMin>5)r.wCut.push("สายรวม "+r.lateMin+" นาที (6-10 นาที) ลด 1 วัน");
   if(r.cardMin)r.wCut.push("ไปต่อบัตร ลด 1 วัน");
   r.welfare=r.lateMin>10?0:Math.max(0,r.wBase-(r.lateMin>5?1:0)-(r.cardMin?1:0));r.bonus=r.welfare*daily;
   r.adv=Number(ex.adv)||0;r.sso=Number(ex.sso)||0;r.note=ex.note||"";   // เบิกเงิน/เบิกเสื้อ และประกันสังคม: เจ้าของกรอกเอง หักจากเงินเดือนตรงๆ
-  r.ded=r.absDed+r.holExtraDed+r.lateDed+r.cardDed+r.earlyDed+r.noOutDed;r.net=Math.floor(base-r.ded+r.bonus-r.adv-r.sso);
+  r.ded=r.absDed+r.holExtraDed+r.noInDed+r.lateDed+r.cardDed+r.earlyDed+r.noOutDed;r.net=Math.floor(base-r.ded+r.bonus-r.adv-r.sso);
   return r}
 const pyLine=(l,v,neg)=>'<div class="line"><span>'+l+'</span><span class="num">'+(neg&&v?'−':'')+money0(v)+'</span></div>';
 /* พนักงานพาสไทม์: ได้เงินรายวันตามเรตชั่วโมงและเวลาเข้างานที่ตั้งไว้ในตารางสัปดาห์ · สายหักนาทีละ 1 บาท
+   ไม่มีเวลาสแกนเข้าหรือออก หักช่องละ 100 (ยกเว้นช่องออกของวันสุดท้ายของเดือน) · วันหยุดบริษัทไม่นับว่าขาด
+   เบี้ยขยัน 500: มาครบทุกวันที่ต้องทำงาน (ตามตาราง ไม่นับวันหยุดบริษัท) ไม่สายเลย และสแกนครบ
    เรต 50 ที่ติ๊ก "สายแล้วคิดเรต 45" (ลำดับ 38, 54): วันที่สาย คิดเงินตามเรต 45 ของเวลาเข้างานวันนั้น แล้วหักสายต่อ */
-const PT_TIMES=["15:00","17:00","18:00","19:00"];
+const PT_TIMES=["15:00","17:00","18:00","19:00"],PT_BONUS=500;
 const PT_RATE={40:{"15:00":350,"17:00":260,"18:00":220,"19:00":160},45:{"15:00":400,"17:00":290,"18:00":225,"19:00":180},50:{"15:00":450,"17:00":350,"18:00":300,"19:00":250}};
 const PT_WD=[[1,"จ."],[2,"อ."],[3,"พ."],[4,"พฤ."],[5,"ศ."],[6,"ส."],[0,"อา."]];
 const pyDow=(m,d)=>{const[a,b]=m.split("-").map(Number);return new Date(a,b-1,d).getDay()};
-function pyCalcPT(set,att,ex){ex=ex||{};
+function pyCalcPT(set,att,ex,hol){ex=ex||{};hol=hol||[];
   const m=S.month,dim=pyDim(m),rate=+ex.rate||0,wk=ex.wk||{},miss=PT_WD.filter(([w])=>!wk[w]).map(x=>x[1]);
-  const r={pt:true,rate,wk,miss,ready:!!PT_RATE[rate]&&!miss.length,days:[],groups:{},pay:0,lateMin:0,lateDed:0,down:0,worked:0,absent:0,offWork:0,noIn:0,asks:[]};
+  const r={pt:true,rate,wk,miss,ready:!!PT_RATE[rate]&&!miss.length,days:[],groups:{},pay:0,lateMin:0,lateDed:0,down:0,worked:0,absent:0,offWork:0,noIn:0,noOut:0,need:0,present:0,holOff:0,asks:[]};
   for(let d=1;d<=dim;d++){const x=(att&&att.d&&att.d[d])||null,st=wk[pyDow(m,d)],row={d,i:x&&x.i||"",o:x&&x.o||"",st:st||"",pay:0,ded:0,tag:"",bad:false};
     if(!x){row.tag="ไม่มีข้อมูลในไฟล์";r.days.push(row);continue}
-    const worked=!(x.a||(!x.i&&!x.o));
+    const worked=!(x.a||(!x.i&&!x.o));if(worked)r.present++;
     if(!st){row.tag="ยังไม่ได้ตั้งเวลาเข้างานของวันนี้";row.bad=true;r.days.push(row);continue}
+    if(hol.includes(d)&&!worked){row.tag="วันหยุดบริษัท";row.hol=true;r.holOff++;r.days.push(row);continue}
     if(st==="off"){if(worked){row.tag="มาทำงาน แต่ตารางเป็นวันหยุด (ไม่ได้คิดเงิน)";row.bad=true;r.offWork++}else{row.tag="หยุดตามตาราง";row.hol=true}r.days.push(row);continue}
+    if(!hol.includes(d))r.need++;
     if(!worked){row.tag="ไม่มาทำงาน";row.bad=true;r.absent++;r.days.push(row);continue}
     if(!PT_RATE[rate]){row.tag="ยังไม่ได้เลือกค่าจ้างต่อชั่วโมง";row.bad=true;r.days.push(row);continue}
     r.worked++;const tags=[];let use=rate,late=0;
-    if(x.i)late=Math.max(0,pyMin(x.i)-pyMin(st));else{r.noIn++;tags.push("ไม่มีเวลาเข้า (คิดเงินปกติ)");row.bad=true}
+    if(x.i)late=Math.max(0,pyMin(x.i)-pyMin(st));else{r.noIn++;row.ded+=PY_NOOUT;tags.push("ไม่มีเวลาสแกนเข้า −"+PY_NOOUT);row.bad=true}
+    if(!x.o){if(d===dim)tags.push("วันสุดท้าย ไม่ต้องสแกนออก");else{r.noOut++;row.ded+=PY_NOOUT;tags.push("ไม่มีเวลาสแกนออก −"+PY_NOOUT);row.bad=true}}
     if(late&&rate===50&&set.down45){use=45;r.down++;tags.push("สาย → คิดเรตชั่วโมงละ 45")}
     row.pay=PT_RATE[use][st];row.use=use;r.pay+=row.pay;const k=use+"|"+st;r.groups[k]=(r.groups[k]||0)+1;
-    if(late){r.lateMin+=late;row.ded=late*PY_LATE;tags.unshift("สาย "+late+" นาที");row.bad=true}
+    if(late){r.lateMin+=late;row.ded+=late*PY_LATE;tags.unshift("สาย "+late+" นาที");row.bad=true}
     row.tag=tags.join(" · ");r.days.push(row)}
-  r.lateDed=r.lateMin*PY_LATE;r.adv=Number(ex.adv)||0;r.sso=Number(ex.sso)||0;r.note=ex.note||"";
-  r.net=Math.floor(r.pay-r.lateDed-r.adv-r.sso);return r}
+  r.lateDed=r.lateMin*PY_LATE;r.noInDed=r.noIn*PY_NOOUT;r.noOutDed=r.noOut*PY_NOOUT;r.adv=Number(ex.adv)||0;r.sso=Number(ex.sso)||0;r.note=ex.note||"";
+  r.bonusWhy=r.absent?"ขาดงาน "+r.absent+" วัน":r.lateMin?"มาสายรวม "+r.lateMin+" นาที":(r.noIn||r.noOut)?"สแกนไม่ครบ "+(r.noIn+r.noOut)+" ช่อง":r.offWork?"":"";
+  r.bonus=r.worked&&!r.bonusWhy?PT_BONUS:0;
+  r.net=Math.floor(r.pay+r.bonus-r.lateDed-r.noInDed-r.noOutDed-r.adv-r.sso);return r}
 const pySeg=(act,no,cur,opts,ro,cls)=>'<div class="pyseg'+(cls?' '+cls:'')+'">'+opts.map(([v,l])=>'<button type="button" data-act="'+act+'" data-no="'+esc(no)+'" data-v="'+esc(v)+'" aria-pressed="'+(String(cur)===String(v))+'"'+ro+'>'+l+'</button>').join("")+'</div>';
 const pyBox=(n,t,body,bad)=>'<div class="pybox'+(bad?' bad':'')+'"><div class="pybt"><span class="pyn">'+n+'</span>'+t+'</div>'+body+'</div>';
 function pyTail(no,r,ro){
@@ -1085,8 +1093,8 @@ function pyTail(no,r,ro){
     '<div class="pynet"><span>รับสุทธิ</span><b class="num">฿'+money0(r.net)+'</b></div>'+
     '<label class="pynote">หมายเหตุพนักงาน<input class="inp pyxi" id="px-'+esc(no)+'-note" data-no="'+esc(no)+'" data-f="note" placeholder="เขียนหมายเหตุ เช่น เบิกเสื้อ 2 ตัว" value="'+esc(r.note)+'"'+ro+'></label>'+
     (S.limited?'<div class="popsub">เฉพาะเจ้าของร้าน (รหัสเต็ม) แก้ยอดเบิก ประกันสังคม หมายเหตุ ค่าจ้าง และตารางเวลาได้</div>':'')}
-function pyCardPT(no,e,a,ex,ro){
-  const r=pyCalcPT(e,a,ex),m=S.month;let h='';
+function pyCardPT(no,e,a,ex,ro,hol){
+  const r=pyCalcPT(e,a,ex,hol),m=S.month;let h='';
   h+=pyBox("2","ค่าจ้างต่อชั่วโมง",pySeg("pyrate",no,r.rate,[[40,"ชม.ละ 40"],[45,"ชม.ละ 45"],[50,"ชม.ละ 50"]],ro)+
     (PT_RATE[r.rate]?'<div class="pyrt">'+PT_TIMES.map(t=>'<span>เข้า '+t+'<b class="num">'+PT_RATE[r.rate][t]+'</b></span>').join("")+'</div>':'<div class="pywarn">ยังไม่ได้เลือก · ต้องเลือกก่อนทุกเดือน</div>')+
     (r.rate===50?'<button type="button" class="chkrow" data-act="pydown" data-no="'+esc(no)+'" aria-pressed="'+!!e.down45+'"'+ro+'><i>✓</i><span>วันที่มาสาย คิดเงินเรตชั่วโมงละ 45<small>แล้วหักสายนาทีละ '+PY_LATE+' บาทต่อ (ใช้กับลำดับ 38, 54)</small></span></button>':''),!PT_RATE[r.rate]);
@@ -1097,6 +1105,8 @@ function pyCardPT(no,e,a,ex,ro){
   const gl=Object.keys(r.groups).sort().map(k=>{const[u,t]=k.split("|"),n=r.groups[k],p=PT_RATE[u][t];return pyLine("เข้า "+t+" · ชม.ละ "+u+" · "+n+" วัน × "+p,n*p)}).join("");
   h+=pyBox("4","สรุปเงิน",gl+'<div class="line"><span>รวมค่าจ้าง '+r.worked+' วัน</span><span class="num"><b>'+money0(r.pay)+'</b></span></div>'+
     pyLine("− มาสาย "+r.lateMin+" นาที × "+PY_LATE+" บาท",r.lateDed,1)+
+    pyLine("− ไม่มีเวลาสแกนเข้า "+r.noIn+" ช่อง × "+PY_NOOUT,r.noInDed,1)+pyLine("− ไม่มีเวลาสแกนออก "+r.noOut+" ช่อง × "+PY_NOOUT,r.noOutDed,1)+
+    pyLine("+ เบี้ยขยัน",r.bonus)+'<div class="popsub" style="margin:0'+(r.bonus?';color:var(--good)':';color:var(--bad)')+'">'+(r.bonus?'มาครบ '+r.need+' วันที่ร้านเปิด ไม่สายเลย ได้เบี้ยขยัน':'ไม่ได้เบี้ยขยัน · '+esc(r.bonusWhy||"ยังไม่มีวันทำงาน"))+'</div>'+
     (r.down?'<div class="popsub" style="margin:0">สาย '+r.down+' วัน คิดเรตชั่วโมงละ 45 แทน 50</div>':'')+
     (r.absent?'<div class="popsub" style="margin:0">ไม่มาทำงาน '+r.absent+' วัน (ไม่ได้เงินวันนั้น)</div>':'')+
     (r.offWork?'<div class="popsub" style="margin:0;color:var(--bad)">มาทำงานวันที่ตารางเป็นวันหยุด '+r.offWork+' วัน ยังไม่ได้คิดเงิน ตรวจตารางเวลาเข้างาน</div>':'')+
@@ -1111,10 +1121,10 @@ function pyCardFT(no,e,a,hol,ex,ro){
   h+=pyBox("3","สรุปเงิน",pyLine("ฐานเงินเดือน",r.base)+
     pyLine("− ขาดงาน "+r.absent+" วัน",r.absDed,1)+(r.holExtra?pyLine("− วันหยุดบริษัทเกิน "+PY_WELFARE+" วัน "+r.holExtra+" วัน",r.holExtraDed,1):"")+
     pyLine("− มาสาย "+r.lateMin+" นาที × "+PY_LATE+" บาท",r.lateDed,1)+(r.cardMin?pyLine("− สายเพราะไปต่อบัตร "+r.cardMin+" นาที (คิดแบบออกก่อนเวลา)",r.cardDed,1):"")+
-    pyLine("− ออกก่อนเวลา "+r.earlyMin+" นาที",r.earlyDed,1)+pyLine("− ไม่มีเวลาออก "+r.noOut+" ช่อง × "+PY_NOOUT,r.noOutDed,1)+
+    pyLine("− ออกก่อนเวลา "+r.earlyMin+" นาที",r.earlyDed,1)+pyLine("− ไม่มีเวลาสแกนเข้า "+r.noIn+" ช่อง × "+PY_NOOUT,r.noInDed,1)+pyLine("− ไม่มีเวลาสแกนออก "+r.noOut+" ช่อง × "+PY_NOOUT,r.noOutDed,1)+
     pyLine("+ สวัสดิการวันหยุดเหลือ "+r.welfare+" วัน",r.bonus)+(r.wCut.length?'<div class="popsub" style="margin:0;color:var(--bad)">จากเดิม '+r.wBase+' วัน · '+esc(r.wCut.join(" · "))+'</div>':'')+
     (r.asks.length?'<div class="pyask"><b>ถามก่อน: มาสายตั้งแต่ 3 ชั่วโมง ไปต่อบัตรหรือเปล่า?</b>'+r.asks.map(x=>'<div class="pyaskr"><span>วันที่ '+x.d+' '+esc(pyWd(m,x.d))+' · เข้า '+esc(x.i)+' · สาย '+Math.floor(x.lateMin/60)+' ชม. '+(x.lateMin%60)+' นาที</span><div><button type="button" class="btn sm" data-act="pycard" data-v="1" data-no="'+esc(no)+'" data-d="'+x.d+'"'+ro+'>ไปต่อบัตร</button><button type="button" class="btn sm" data-act="pycard" data-v="0" data-no="'+esc(no)+'" data-d="'+x.d+'"'+ro+'>ไม่ใช่ หักสายปกติ</button></div></div>').join("")+'<div class="popsub" style="margin:0">ถ้ายังไม่ตอบ ระบบหักสายปกติไว้ก่อน</div></div>':'')+
-    pyTail(no,r,ro)+(r.noIn?'<div class="popsub" style="color:var(--bad)">มี '+r.noIn+' วันที่ไม่มีเวลาเข้า ยังไม่ได้หัก ตรวจดูในตารางรายวัน</div>':''));
+    pyTail(no,r,ro));
   h+='<details class="pyd"'+(S.pyOpen&&S.pyOpen[no]?' open':'')+'><summary data-act="pyopen" data-no="'+esc(no)+'">ดูรายวัน</summary><div class="popsub" style="margin:0 0 6px">วันที่สายตั้งแต่ 3 ชั่วโมง ถ้าไปต่อบัตร ระบบหักแบบออกก่อนเวลาแทนนาทีละ '+PY_LATE+' บาท</div><table class="pyt"><tr><th>วัน</th><th>เข้า</th><th>ออก</th><th>หมายเหตุ</th><th>หัก</th></tr>'+
     r.days.map(x=>'<tr class="'+(x.bad?'bad':x.hol?'hol':'')+'"><td>'+x.d+' '+esc(pyWd(m,x.d))+'</td><td>'+esc(x.i||"–")+'</td><td>'+esc(x.o||"–")+'</td><td>'+esc(x.tag)+(x.ask&&x.ans?'<button type="button" class="pycard" data-act="pycard" data-v="'+(x.ans==="y"?"0":"1")+'" data-no="'+esc(no)+'" data-d="'+x.d+'" aria-pressed="'+(x.ans==="y")+'"'+(S.limited?' disabled':'')+'>'+(x.ans==="y"?'✓ ไปต่อบัตร · แตะเพื่อเปลี่ยน':'ไม่ได้ไปต่อบัตร · แตะเพื่อเปลี่ยน')+'</button>':'')+'</td><td class="num">'+(x.ded?money0(x.ded):"")+'</td></tr>').join("")+'</table></details>';
   return {r,h}}
@@ -1130,10 +1140,10 @@ function vPay(){
   if(!att)h+='<div class="empty">อัปโหลดไฟล์ก่อน แล้วยอดจะขึ้นที่นี่</div>';
   else{let sum=0,sFT=0,sPT=0;h+='<div class="cols"><div class="colstack">'+nos.map(no=>{const e=emps[no],a=att.emps&&att.emps[no],pt=e.type==="pt",ro=S.limited?" disabled":"",ex=((S.pyCfg&&S.pyCfg.emp)||{})[no];
       let body=pyBox("1","ประเภทพนักงาน",pySeg("pytype",no,pt?"pt":"ft",[["ft","ประจำ (เงินเดือน)"],["pt","พาสไทม์ (รายชั่วโมง)"]],""));
-      let net=null;
+      let net=null,wd=null;
       if(!a)body+='<div class="popsub">ไม่พบลำดับนี้ในไฟล์</div>';
-      else{const c=pt?pyCardPT(no,e,a,ex,ro):pyCardFT(no,e,a,hol,ex,ro);body+=c.h;if(c.r&&(!pt||c.r.ready)){net=c.r.net;sum+=net;if(pt)sPT+=net;else sFT+=net}}
-      return '<div class="sec"><div class="sec-h"><div><h2>'+esc(no)+'. '+esc(a?a.name:"(ไม่มีในไฟล์)")+'</h2><div class="sub">'+(pt?'พาสไทม์':'ประจำ')+(a&&a.dept?' · '+esc(a.dept):'')+'</div></div>'+(net!=null?'<div class="tot num">฿'+money0(net)+'</div>':'<span class="pill bad">ยังไม่ครบ</span>')+'</div><div class="cashbox">'+body+
+      else{const c=pt?pyCardPT(no,e,a,ex,ro,hol):pyCardFT(no,e,a,hol,ex,ro);body+=c.h;if(c.r)wd=pt?c.r.present:c.r.worked;if(c.r&&(!pt||c.r.ready)){net=c.r.net;sum+=net;if(pt)sPT+=net;else sFT+=net}}
+      return '<div class="sec"><div class="sec-h"><div><h2>'+esc(no)+'. '+esc(a?a.name:"(ไม่มีในไฟล์)")+'</h2><div class="sub">'+(pt?'พาสไทม์':'ประจำ')+(a&&a.dept?' · '+esc(a.dept):'')+'</div>'+(wd!=null?'<div class="pywd">มาทำงาน '+wd+' วัน</div>':'')+'</div>'+(net!=null?'<div class="tot num">฿'+money0(net)+'</div>':'<span class="pill bad">ยังไม่ครบ</span>')+'</div><div class="cashbox">'+body+
         (net==null?'<button type="button" class="btn sm" data-act="pyoff" data-no="'+esc(no)+'">เอาออกจากรายการ</button>':'')+'</div></div>'}).join("")+'</div></div>';
     h+='<div class="kpis" style="margin-top:14px"><div class="kpi t"><div class="k">รวมที่ต้องจ่ายทั้งหมด</div><div class="v num">'+money0(sum)+'</div></div><div class="kpi"><div class="k">ประจำ</div><div class="v num">'+money0(sFT)+'</div><div class="k">พาสไทม์ '+money0(sPT)+'</div></div></div>';
     const rest=Object.keys(att.emps||{}).filter(no=>!emps[no]).sort((a,b)=>a-b);
