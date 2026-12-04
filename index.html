@@ -1155,6 +1155,14 @@ function vSum(){
 
 /* popups */
 let popCtx=null;
+/* เตือนลงยอดซ้ำ: ชื่อเดียวกัน ยอดเท่ากัน ในวันเดียวกัน */
+function dupAsk(name,amount,exId,yes,no){
+  if(amount==null||!(amount>0))return false;const E=(S.day&&S.day.entries)||{},nm=String(name||"").trim();
+  const f=Object.entries(E).find(([i,e])=>i!==exId&&e&&!e.deleted&&e.amount===amount&&String(e.name||"").trim()===nm);
+  if(!f)return false;const by=f[1].by||"พนักงาน/ไม่ทราบชื่อ";
+  pop('<h3>⚠ ยอดนี้มีคนลงไว้แล้ว</h3><div class="info"><b>'+esc(nm)+'</b> ยอด <b>'+money(amount)+'</b> บาท<br>ลงไว้ก่อนหน้านี้โดย <b>'+esc(by)+'</b><br><br>จะลงซ้ำอีกรอบไหม?</div><button class="btn primary block" id="dy">ลงซ้ำ</button><button class="btn block" id="dn">ยกเลิก ไม่ลง</button>',q=>{
+    q.querySelector("#dy").addEventListener("click",()=>{close();yes()});q.querySelector("#dn").addEventListener("click",()=>{close();no&&no()})});
+  return true}
 function pop(html,mount){const r=document.getElementById("poproot");const af=document.activeElement;if(af&&af.tagName==="BUTTON")af.blur();r.innerHTML='<div class="scrim" id="scrim"><div class="pop" role="dialog" aria-modal="true"><div class="grab"></div>'+html+'</div></div>';const s=document.getElementById("scrim");s.addEventListener("click",e=>{if(e.target===s)close()});mount&&mount(r.querySelector(".pop"))}
 function close(){if(BK&&BK.open){BK.open=false;setTimeout(()=>render(),0)}popCtx=null;document.getElementById("poproot").innerHTML=""}
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!S.lock.locked)close()});
@@ -1590,7 +1598,7 @@ function extraPop(g,id){
       if(sp){const a=num(p.querySelector("#x-a").value),a2=num(p.querySelector("#x-a2").value);if(a==null||a<=0||a2==null||a2<=0){toast("ใส่ยอดทั้งเงินสดและโอน");return}
         const nt=p.querySelector("#x-note").value.trim(),b0="x_"+uid();close();
         store.patchDay(S.date,{entries:{[b0+"a"]:{name:n,group:g,sp:b0,pay:"cash",mkt:OTHERG.includes(g)?mk:false,till:g==="market"&&till,amount:a,note:nt,deleted:false},[b0+"b"]:{name:n,group:g,sp:b0,pay:"transfer",mkt:false,till:false,amount:a2,note:nt,deleted:false}}}).catch(fail);return}
-      const nid=id||("x_"+uid());close();store.patchDay(S.date,{entries:{[nid]:{name:n,group:g,pay:g==="market"&&till?"cash":pm,till:g==="market"&&till,mkt:OTHERG.includes(g)?mk:false,amount:num(p.querySelector("#x-a").value),note:p.querySelector("#x-note").value.trim(),deleted:false}}}).catch(fail)});
+      const nid=id||("x_"+uid());const am1=num(p.querySelector("#x-a").value),nt1=p.querySelector("#x-note").value.trim();const go=()=>store.patchDay(S.date,{entries:{[nid]:{name:n,group:g,pay:g==="market"&&till?"cash":pm,till:g==="market"&&till,mkt:OTHERG.includes(g)?mk:false,amount:am1,note:nt1,deleted:false}}}).catch(fail);if(dupAsk(n,am1,nid,go))return;close();go()});
     const del=p.querySelector("#del");del&&arm(del,"กดอีกครั้งเพื่อลบ",()=>{close();store.patchDay(S.date,{entries:{[id]:{deleted:true}}}).catch(fail)});
   });
 }
@@ -1850,7 +1858,7 @@ document.getElementById("view").addEventListener("change",e=>{
   if(t.classList.contains("rv")){const k=t.dataset.k,x=num(t.value),cur=((S.day&&S.day.sales)||{})[k];if(cur===x||(cur==null&&x==null))return;store.patchDay(S.date,{sales:{[k]:x}}).catch(fail);return}
   if(t.id==="c-open"||t.id==="c-left"){const k=t.id==="c-open"?"opening":"left";const v=num(t.value);const cur=((S.day&&S.day.cash)||{})[k];if(cur===v||(cur==null&&v==null))return;store.patchDay(S.date,{cash:{[k]:v}}).catch(fail);return}
   if(t.classList.contains("amt")){const id=t.dataset.id;const v=num(t.value);const cur=(((S.day&&S.day.entries)||{})[id]||{}).amount;if(cur===v||(cur==null&&v==null))return;
-    store.patchDay(S.date,{entries:{[id]:{name:t.dataset.name,group:t.dataset.g,amount:v}}}).catch(fail);return}
+    const go=()=>store.patchDay(S.date,{entries:{[id]:{name:t.dataset.name,group:t.dataset.g,amount:v}}}).catch(fail);if(dupAsk(t.dataset.name,v,id,go,()=>render()))return;go();return}
   if(t.id&&t.id.startsWith("n-")){const id=t.dataset.id;store.patchDay(S.date,{entries:{[id]:{name:t.dataset.name,group:t.dataset.g,note:t.value.trim()}}}).catch(fail)}
 });
 document.getElementById("view").addEventListener("input",e=>{const id=e.target.id;
