@@ -284,10 +284,11 @@ main{padding-left:max(14px,env(safe-area-inset-left,0px));padding-right:max(14px
 .pysteps{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}@media (min-width:920px){.pysteps{grid-template-columns:1fr 1.4fr;align-items:start}}
 .pysteps h2 .pyn{margin-right:4px;vertical-align:2px}
 .pyfil{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}.pyfil button{height:34px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--surface);font-weight:600;font-size:13px}.pyfil button[aria-pressed=true]{background:var(--ink);color:var(--surface);border-color:var(--ink)}
-.pysum{width:100%;border-collapse:collapse;font-size:14px}.pysum th{font-size:12px;color:var(--muted);text-align:left;padding:6px 10px;border-bottom:1px solid var(--line)}.pysum td{padding:9px 10px;border-bottom:1px solid var(--line);cursor:pointer}.pysum tr:last-child td{border-bottom:0}.pysum td.num{text-align:right;white-space:nowrap}.pysum th:nth-child(4),.pysum th:nth-child(5){text-align:right}.pysum tr[data-k]:hover td{background:var(--accent-soft)}.pysum tr.todo td{color:var(--bad)}
+.pysum{width:100%;border-collapse:collapse;font-size:14px}.pysum th{font-size:12px;color:var(--muted);text-align:left;padding:6px 10px;border-bottom:1px solid var(--line)}.pysum td{padding:9px 10px;border-bottom:1px solid var(--line);cursor:pointer}.pysum tr:last-child td{border-bottom:0}.pysum td.num{text-align:right;white-space:nowrap}.pysum th:nth-child(5),.pysum th:nth-child(6){text-align:right}.pysum tr[data-k]:hover td{background:var(--accent-soft)}.pysum tr.todo td{color:var(--bad)}
 .pyhead{display:flex;width:100%;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;background:none;border:0;text-align:left;cursor:pointer;color:inherit;font:inherit}.pyhl{display:grid;min-width:0}.pyhl b{font-size:16px}.pyhl small{font-size:12px;color:var(--muted)}.pyhr{display:flex;align-items:center;gap:10px;white-space:nowrap}.pyhr b{font-size:18px}.pychev{font-style:normal;color:var(--muted);font-size:14px}
 .pyc{border-left:4px solid var(--good)}.pyc.todo{border-left-color:var(--bad)}.pyc.open .pyhead{border-bottom:1px solid var(--line)}
 .pysetd{border:1px dashed var(--line);border-radius:12px;padding:0 10px;margin-bottom:8px}.pysetd summary{cursor:pointer;font-weight:700;font-size:14px;padding:10px 0}.pysetb{display:grid;gap:8px;padding-bottom:10px}
+.pyqrrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.pycash{display:flex;justify-content:space-between;align-items:center;font-weight:600}.pycash b{font-size:18px}
 .pyd summary{cursor:pointer;font-weight:600;padding:6px 0;color:var(--accent)}.pyt{width:100%;border-collapse:collapse;font-size:12px}.pyt th,.pyt td{padding:4px 3px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}.pyt td.num{text-align:right;white-space:nowrap}.pyt tr.bad td{color:var(--bad);background:var(--bad-soft)}.pyt tr.hol td{color:var(--good);background:var(--good-soft)}
 .fxrow{display:grid;gap:4px;padding:6px 0;border-bottom:1px solid var(--line)}.fxrow:last-of-type{border-bottom:0}
 .fxl{display:grid;grid-template-columns:minmax(0,1fr) 100px 42px;gap:6px;align-items:center}.fxl2{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:center}
@@ -1197,6 +1198,32 @@ function pyCardMan(m,ro){const ex=pyManEx(m),r=pyCalcMan(ex),k=m.key,inp=(f,v,ph
   else h+='<div class="banner bad" style="margin:8px 0 0"><span><b>ยังคิดเงินไม่ได้</b> · เลือกค่าจ้างต่อชั่วโมงในส่วนตั้งค่าก่อน</span></div>';
   return {r,s:sH,h}}
 /* การ์ดพนักงาน 1 คน: หัวการ์ดแตะเพื่อเปิด/ปิด · ข้างในแยก "ตั้งค่า (จำไว้)" กับ "เดือนนี้" */
+/* ---- วิธีจ่ายเงินเดือน: เงินสด / โอนพร้อมเพย์ ---- */
+const PY_CASH=["92","81","46","18","47","85","17","33","26","51","41","44","22","20"];   // ค่าตั้งต้น: คนที่รับเงินสด
+function pySrc(k){return k.startsWith("m_")?(((S.pySet&&S.pySet.man)||{})[k.slice(2)]||{}):(pyEmps()[k]||{})}
+function pyPayOf(k){const s=pySrc(k);return {pay:s.pay||(PY_CASH.includes(k)?"cash":"transfer"),pp:s.pp||"",qr:s.qr||""}}
+const pyPayPatch=(k,patch)=>pyPatch("payroll/settings",k.startsWith("m_")?{man:{[k.slice(2)]:patch}}:{emps:{[k]:patch}});
+function pyPaySet(k,name,ro){const p=pyPayOf(k),qrOk=!!p.qr&&qrValid(p.qr),ppOk=!!ppTarget(p.pp);
+  return pyBox("","วิธีจ่ายเงินเดือน",pySeg("pypay",k,p.pay,[["cash","💵 เงินสด"],["transfer","📲 โอนพร้อมเพย์"]],ro)+
+    (p.pay==="transfer"?'<div class="pyxr"><label for="pp-'+esc(k)+'">เลขพร้อมเพย์ (เบอร์โทร / เลขบัตร)</label><input class="inp pypp" id="pp-'+esc(k)+'" data-k="'+esc(k)+'" inputmode="numeric" placeholder="ไม่ใส่ก็ได้ถ้ามีรูป QR" value="'+esc(p.pp)+'"'+ro+'></div>'+
+      '<div class="pyqrrow">'+(qrOk?'<span class="pill good">✓ มีรูป QR แล้ว</span><button type="button" class="btn sm" data-act="pyqrdel" data-k="'+esc(k)+'"'+ro+'>ลบ QR</button>':'<span class="pill'+(ppOk?' good':' bad')+'">'+(ppOk?'✓ ใช้เลขพร้อมเพย์':'ยังไม่มี QR')+'</span>')+
+      (ro?'':'<label class="btn sm" style="cursor:pointer">'+(qrOk?'เปลี่ยนรูป QR':'อัปโหลดรูป QR พร้อมเพย์')+'<input type="file" class="pyqrfile" data-k="'+esc(k)+'" accept="image/*" hidden></label>')+'</div>':''))}
+function pyPayBox(k,name,net){const p=pyPayOf(k);if(p.pay!=="transfer")return pyBox("","จ่ายเงินสด",'<div class="pycash">💵 จ่ายเงินสด <b class="num">฿'+money(net)+'</b></div>');
+  if(!(net>0))return '';
+  const d={qr:p.qr,promptpay:p.pp,name},q=payQr(d,net);
+  if(!q.svg)return pyBox("","โอนพร้อมเพย์",'<div class="pywarn">ยังไม่มี QR หรือเลขพร้อมเพย์ของคนนี้ · ใส่ในส่วนตั้งค่า</div>',true);
+  return pyBox("","โอนพร้อมเพย์ (ใส่ยอดให้แล้ว)",'<div class="qrcard">'+q.svg+'<div class="qamt num">฿'+money(net)+'</div><div class="qto">'+esc(name)+(p.qr?'':'<br>พร้อมเพย์ '+esc(p.pp))+'<br><b>ตรวจชื่อผู้รับและยอดในแอปธนาคารก่อนกดโอน</b></div></div><button type="button" class="btn sm" data-act="pyqrsave" data-k="'+esc(k)+'" data-n="'+esc(name)+'" data-a="'+net+'">บันทึกรูป QR</button>')}
+let pyJsqr=null;
+const pyJsqrLoad=()=>pyJsqr||(pyJsqr=new Promise((ok,no)=>{if(window.jsQR)return ok(window.jsQR);const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js";s.onload=()=>ok(window.jsQR);s.onerror=()=>{pyJsqr=null;no(new Error("load"))};document.head.appendChild(s)}));
+async function pyReadQr(file){
+  const url=URL.createObjectURL(file);try{const img=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=url});
+    if("BarcodeDetector" in window){try{const r=await new window.BarcodeDetector({formats:["qr_code"]}).detect(img);if(r&&r[0]&&r[0].rawValue)return r[0].rawValue}catch(e){}}
+    const J=await pyJsqrLoad();for(const sc of [1,0.5,2]){const w=Math.max(1,Math.round(img.naturalWidth*sc)),h=Math.max(1,Math.round(img.naturalHeight*sc));if(w*h>16e6)continue;
+      const c=document.createElement("canvas");c.width=w;c.height=h;const x=c.getContext("2d");x.drawImage(img,0,0,w,h);const d=x.getImageData(0,0,w,h),r=J(d.data,w,h);if(r&&r.data)return r.data}
+    return null}finally{URL.revokeObjectURL(url)}}
+async function pyQrUpload(k,file){if(!file||S.limited)return;toast("กำลังอ่าน QR…");
+  try{const t=await pyReadQr(file);if(!t)return toast("อ่าน QR ในรูปไม่ได้ ลองครอปให้เห็น QR ชัดๆ");if(!qrValid(t))return toast("รูปนี้ไม่ใช่ QR พร้อมเพย์/Thai QR");
+    await pyPayPatch(k,{qr:t,pay:"transfer"});toast("บันทึก QR แล้ว")}catch(e){if(e&&e.message==="load")toast("โหลดตัวอ่าน QR ไม่ได้ ตรวจอินเทอร์เน็ต");else if(e&&e.code)fail(e);else toast("อ่านรูปไม่ได้")}}
 function pyCardWrap(it,open){const ok=it.net!=null;
   const head='<button type="button" class="pyhead" data-act="pytg" data-k="'+esc(it.k)+'" aria-expanded="'+open+'"><span class="pyhl"><b>'+(it.no?esc(it.no)+'. ':'')+esc(it.name)+'</b><small>'+esc(it.type)+(it.dept?' · '+esc(it.dept):'')+(it.wd!=null?' · มาทำงาน '+it.wd+' วัน':'')+'</small></span><span class="pyhr">'+(ok?'<b class="num">฿'+money0(it.net)+'</b>':'<span class="pill bad">ยังไม่ครบ</span>')+'<i class="pychev">'+(open?'▴':'▾')+'</i></span></button>';
   if(!open)return '<div class="sec pyc'+(ok?'':' todo')+'" id="pyc-'+esc(it.k)+'">'+head+'</div>';
@@ -1218,23 +1245,23 @@ function vPay(){
   if(att)Object.keys(emps).sort((a,b)=>a-b).forEach(no=>{const e=emps[no],a=att.emps&&att.emps[no];if(!a)return;const pt=e.type==="pt",ex=pyEx(no);
     const c=pt?pyCardPT(no,e,a,ex,ro,hol):pyCardFT(no,e,a,hol,ex,ro),ok=c.r&&(!pt||c.r.ready);
     const wd=Object.keys(a.d||{}).filter(k=>{const x=a.d[k];return x&&!(x.a||(!x.i&&!x.o))&&!((ex&&ex.fab)||{})[k]}).length;
-    items.push({k:no,no,name:a.name,dept:a.dept,pt,type:pt?"พาสไทม์":"ประจำ",wd,net:ok?c.r.net:null,
-      s:pyBox("","ประเภทพนักงาน",pySeg("pytype",no,pt?"pt":"ft",[["ft","ประจำ (เงินเดือน)"],["pt","พาสไทม์ (รายชั่วโมง)"]],ro))+c.s+(ok?'':'<button type="button" class="btn sm" data-act="pyoff" data-no="'+esc(no)+'"'+ro+'>ซ่อนคนนี้ (ไม่ต้องคิดเงิน)</button>'),h:c.h})});
-  pyMen().forEach(mm=>{const c=pyCardMan(mm,ro);items.push({k:mm.key,no:"",name:mm.name,pt:true,man:true,type:"พาสไทม์ · กรอกเอง",wd:c.r.present,net:c.r.ready?c.r.net:null,s:c.s,h:c.h})});
-  let sum=0,sFT=0,sPT=0,todo=0;items.forEach(it=>{if(it.net==null){todo++;return}sum+=it.net;if(it.pt)sPT+=it.net;else sFT+=it.net});
-  const hit=it=>(!q||it.no===q||(it.no&&it.no.startsWith(q))||String(it.name).toLowerCase().includes(q))&&(F==="all"||(F==="ft"&&!it.pt)||(F==="pt"&&it.pt)||(F==="todo"&&it.net==null));
+    items.push({k:no,no,name:a.name,dept:a.dept,pt,type:pt?"พาสไทม์":"ประจำ",wd,net:ok?c.r.net:null,pay:pyPayOf(no).pay,
+      s:pyBox("","ประเภทพนักงาน",pySeg("pytype",no,pt?"pt":"ft",[["ft","ประจำ (เงินเดือน)"],["pt","พาสไทม์ (รายชั่วโมง)"]],ro))+c.s+pyPaySet(no,a.name,ro)+(ok?'':'<button type="button" class="btn sm" data-act="pyoff" data-no="'+esc(no)+'"'+ro+'>ซ่อนคนนี้ (ไม่ต้องคิดเงิน)</button>'),h:c.h+(ok?pyPayBox(no,a.name,c.r.net):'')})});
+  pyMen().forEach(mm=>{const c=pyCardMan(mm,ro);items.push({k:mm.key,no:"",name:mm.name,pt:true,man:true,type:"พาสไทม์ · กรอกเอง",wd:c.r.present,net:c.r.ready?c.r.net:null,pay:pyPayOf(mm.key).pay,s:c.s+pyPaySet(mm.key,mm.name,ro),h:c.h+(c.r.ready?pyPayBox(mm.key,mm.name,c.r.net):'')})});
+  let sum=0,sFT=0,sPT=0,todo=0,sCash=0,sTr=0,nCash=0,nTr=0;items.forEach(it=>{if(it.net==null){todo++;return}sum+=it.net;if(it.pt)sPT+=it.net;else sFT+=it.net;if(it.pay==="cash"){sCash+=it.net;nCash++}else{sTr+=it.net;nTr++}});
+  const hit=it=>(!q||it.no===q||(it.no&&it.no.startsWith(q))||String(it.name).toLowerCase().includes(q))&&(F==="all"||(F==="ft"&&!it.pt)||(F==="pt"&&it.pt)||(F==="todo"&&it.net==null)||(F==="cash"&&it.pay==="cash")||(F==="tr"&&it.pay!=="cash"));
   const shown=items.filter(hit);
   /* ภาพรวม */
-  h+='<div class="kpis" style="margin-top:14px"><div class="kpi t"><div class="k">รวมที่ต้องจ่ายเดือนนี้</div><div class="v num">฿'+money0(sum)+'</div><div class="k">คิดเสร็จ '+(items.length-todo)+' จาก '+items.length+' คน</div></div><div class="kpi"><div class="k">ประจำ</div><div class="v num">'+money0(sFT)+'</div><div class="k">พาสไทม์ '+money0(sPT)+'</div></div></div>';
+  h+='<div class="kpis" style="margin-top:14px"><div class="kpi t"><div class="k">รวมที่ต้องจ่ายเดือนนี้</div><div class="v num">฿'+money0(sum)+'</div><div class="k">คิดเสร็จ '+(items.length-todo)+' จาก '+items.length+' คน</div></div><div class="kpi"><div class="k">ประจำ</div><div class="v num">'+money0(sFT)+'</div><div class="k">พาสไทม์ '+money0(sPT)+'</div></div><div class="kpi"><div class="k">💵 จ่ายเงินสด ('+nCash+' คน)</div><div class="v num">'+money0(sCash)+'</div></div><div class="kpi"><div class="k">📲 จ่ายเงินโอน ('+nTr+' คน)</div><div class="v num">'+money0(sTr)+'</div></div></div>';
   if(todo)h+='<div class="banner bad"><span><b>ยังคิดเงินไม่ครบ '+todo+' คน</b> · ใส่ฐานเงินเดือน หรือเลือกเรตพาสไทม์ในส่วนตั้งค่าของคนนั้น</span>'+(F!=="todo"?'<button class="btn sm" data-act="pyf" data-v="todo">ดูคนที่ยังไม่ครบ</button>':'')+'</div>';
   h+='<button type="button" class="btn primary" data-act="pyprint" style="width:100%;margin-bottom:12px">🖨 พิมพ์สลิปเงินเดือน (A4 แผ่นละ 4 คน)</button>';
   /* ค้นหา + ตัวกรอง */
   h+='<div class="pysearch"><input class="inp" id="pyq" placeholder="ค้นหาชื่อ หรือลำดับ เช่น KAN หรือ 38" value="'+esc(S.pyQ||"")+'" autocomplete="off">'+(q?'<button type="button" class="btn sm" data-act="pyqx">ล้าง</button>':'')+'</div>'+
-    '<div class="pyfil">'+[["all","ทั้งหมด "+items.length],["ft","ประจำ"],["pt","พาสไทม์"],["todo","ยังไม่ครบ "+todo]].map(([v,l])=>'<button type="button" data-act="pyf" data-v="'+v+'" aria-pressed="'+(F===v)+'">'+l+'</button>').join("")+'</div>';
+    '<div class="pyfil">'+[["all","ทั้งหมด "+items.length],["ft","ประจำ"],["pt","พาสไทม์"],["cash","💵 เงินสด"],["tr","📲 โอน"],["todo","ยังไม่ครบ "+todo]].map(([v,l])=>'<button type="button" data-act="pyf" data-v="'+v+'" aria-pressed="'+(F===v)+'">'+l+'</button>').join("")+'</div>';
   if(!att)h+='<div class="empty" style="margin-bottom:10px">ยังไม่มีไฟล์สแกนนิ้วของเดือนนี้ · อัปโหลดในขั้นที่ 1 แล้วรายชื่อพนักงานจะขึ้นที่นี่</div>';
   /* ตารางสรุปทุกคน */
-  if(shown.length)h+='<div class="sec" style="margin-bottom:12px"><div class="sec-h"><div><h2>สรุปทุกคน</h2><div class="sub">แตะชื่อเพื่อเปิดดู/แก้ไข</div></div><div style="display:flex;gap:6px"><button class="btn sm" data-act="pyall" data-v="1">เปิดทั้งหมด</button><button class="btn sm" data-act="pyall" data-v="0">ปิดทั้งหมด</button></div></div><table class="pysum"><tr><th>ลำดับ</th><th>ชื่อ</th><th>ประเภท</th><th>มา</th><th>รับสุทธิ</th></tr>'+
-    shown.map(it=>'<tr data-act="pygo" data-k="'+esc(it.k)+'" class="'+(it.net==null?'todo':'')+'"><td>'+(it.no?esc(it.no):'–')+'</td><td>'+esc(it.name)+'</td><td>'+esc(it.man?'กรอกเอง':it.type)+'</td><td class="num">'+(it.wd!=null?it.wd:'')+'</td><td class="num">'+(it.net!=null?money0(it.net):'<span class="pill bad">ยังไม่ครบ</span>')+'</td></tr>').join("")+'</table></div>';
+  if(shown.length)h+='<div class="sec" style="margin-bottom:12px"><div class="sec-h"><div><h2>สรุปทุกคน</h2><div class="sub">แตะชื่อเพื่อเปิดดู/แก้ไข</div></div><div style="display:flex;gap:6px"><button class="btn sm" data-act="pyall" data-v="1">เปิดทั้งหมด</button><button class="btn sm" data-act="pyall" data-v="0">ปิดทั้งหมด</button></div></div><table class="pysum"><tr><th>ลำดับ</th><th>ชื่อ</th><th>ประเภท</th><th>จ่าย</th><th>มา</th><th>รับสุทธิ</th></tr>'+
+    shown.map(it=>'<tr data-act="pygo" data-k="'+esc(it.k)+'" class="'+(it.net==null?'todo':'')+'"><td>'+(it.no?esc(it.no):'–')+'</td><td>'+esc(it.name)+'</td><td>'+esc(it.man?'กรอกเอง':it.type)+'</td><td>'+(it.pay==="cash"?'💵 สด':'📲 โอน')+'</td><td class="num">'+(it.wd!=null?it.wd:'')+'</td><td class="num">'+(it.net!=null?money0(it.net):'<span class="pill bad">ยังไม่ครบ</span>')+'</td></tr>').join("")+'</table></div>';
   else if(items.length)h+='<div class="empty">ไม่พบชื่อหรือลำดับนี้</div>';
   /* การ์ดรายคน */
   const OP=S.pyCard||{};
@@ -1248,7 +1275,7 @@ function vPay(){
 function pyList(){const att=S.pyAtt||{emps:{}},hol=pyHol(),emps=pyEmps(),out=[];
   Object.keys(emps).sort((a,b)=>a-b).forEach(no=>{const e=emps[no],a=att.emps&&att.emps[no];if(!a)return;const pt=e.type==="pt",ex=pyEx(no);
     const r=pt?pyCalcPT(e,a,ex,hol):(e.base?pyCalc(e,a,hol,ex):null);if(!r||(pt&&!r.ready))return;out.push({no,e,a,pt,r})});
-  pyMen().forEach(m=>{const r=pyCalcMan(pyManEx(m));if(r.ready)out.push({no:"",a:{name:m.name},pt:true,man:true,r})});return out}
+  pyMen().forEach(m=>{const r=pyCalcMan(pyManEx(m));if(r.ready)out.push({no:"",k:m.key,a:{name:m.name},pt:true,man:true,r})});return out}
 function pySlipLines(x){const r=x.r,L=[];
   if(x.pt){Object.keys(r.groups).sort().forEach(k=>{const[u,t]=k.split("|"),n=r.groups[k];L.push(["ค่าจ้าง เข้า "+ptT(t)+" (ชม.ละ "+u+") "+n+" วัน × "+PT_RATE[u][t],n*PT_RATE[u][t],""])});
     L.push(["ขาดงานแต่ได้เงิน "+r.absPaid+" วัน",r.absPaidPay,"+"],["มาสาย "+r.lateMin+" นาที",r.lateDed,"−"],["ไม่มีเวลาสแกนเข้า "+r.noIn+" ช่อง",r.noInDed,"−"],["ไม่มีเวลาสแกนออก "+r.noOut+" ช่อง",r.noOutDed,"−"],["เบี้ยขยัน",r.bonus,"+"])}
@@ -1258,7 +1285,7 @@ function pySlipLines(x){const r=x.r,L=[];
   return L.filter(l=>l[1]||!l[2])}
 function pySlip(x){const r=x.r,L=pySlipLines(x);
   return '<div class="slip"><div class="sl-h"><b>สลิปเงินเดือน</b><span>'+esc(thM(S.month))+'</span></div>'+
-    '<div class="sl-n">'+(x.man?'':esc(x.no)+'. ')+esc(x.a.name)+'</div><div class="sl-s">'+(x.man?'พาสไทม์ (กรอกเอง)':x.pt?'พาสไทม์':'พนักงานประจำ')+' · มาทำงาน '+(x.pt?r.present:r.worked)+' วัน</div>'+
+    '<div class="sl-n">'+(x.man?'':esc(x.no)+'. ')+esc(x.a.name)+'</div><div class="sl-s">'+(x.man?'พาสไทม์ (กรอกเอง)':x.pt?'พาสไทม์':'พนักงานประจำ')+' · '+(pyPayOf(x.man?x.k:x.no).pay==="cash"?'จ่ายเงินสด':'โอนพร้อมเพย์')+' · มาทำงาน '+(x.pt?r.present:r.worked)+' วัน</div>'+
     '<table class="sl-t">'+L.map(l=>'<tr><td>'+(l[2]?l[2]+' ':'')+esc(l[0])+'</td><td>'+(l[2]==="−"?'−':'')+money(l[1])+'</td></tr>').join("")+'</table>'+
     '<div class="sl-net"><span>รับสุทธิ</span><b>฿'+money(r.net)+'</b></div>'+
     (r.note?'<div class="sl-note">หมายเหตุ: '+esc(r.note)+'</div>':'')+
@@ -2117,6 +2144,9 @@ function onClick(e){
   else if(a==="pyf"){S.pyF=el.dataset.v;render()}
   else if(a==="pyall"){S.pyCard={};if(el.dataset.v==="1")document.querySelectorAll("#view .pysum tr[data-k]").forEach(r=>S.pyCard[r.dataset.k]=true);render()}
   else if(a==="pygo"){const k=el.dataset.k;S.pyCard=S.pyCard||{};S.pyCard[k]=true;render();setTimeout(()=>{const c=document.getElementById("pyc-"+k);if(c)c.scrollIntoView({block:"start",behavior:"smooth"})},30)}
+  else if(a==="pypay"){if(S.limited)return;pyPayPatch(el.dataset.no,{pay:el.dataset.v}).catch(fail)}
+  else if(a==="pyqrdel"){if(S.limited)return;if(confirm("ลบรูป QR ของคนนี้?"))pyPayPatch(el.dataset.k,{qr:""}).catch(fail)}
+  else if(a==="pyqrsave"){const p=pyPayOf(el.dataset.k),q=payQr({qr:p.qr,promptpay:p.pp,name:el.dataset.n},+el.dataset.a);if(q.payload)saveQr(q.payload,{amount:+el.dataset.a,name:el.dataset.n})}
   else if(a==="pyadd"){if(S.limited)return;pyPatch("payroll/settings",{emps:{[el.dataset.no]:{off:false}}}).catch(fail)}
   else if(a==="pyqx"){S.pyQ="";render()}
   else if(a==="pyoff"){if(S.limited)return;pyPatch("payroll/settings",{emps:{[el.dataset.no]:{off:true}}}).catch(fail)}
@@ -2181,6 +2211,8 @@ document.getElementById("stickyroot").addEventListener("click",onClick);
 document.getElementById("view").addEventListener("change",e=>{
   const t=e.target;
   if(t.id==="dpick"&&t.value)return setDate(t.value);
+  if(t.classList.contains("pyqrfile")){const f=t.files&&t.files[0],k=t.dataset.k;t.value="";return pyQrUpload(k,f)}
+  if(t.classList.contains("pypp")){if(S.limited)return;const v=t.value.replace(/\D/g,"");if(v&&!ppTarget(v))toast("เลขพร้อมเพย์ต้องเป็นเบอร์ 10 หลัก หรือเลขบัตร 13 หลัก");pyPayPatch(t.dataset.k,{pp:v}).catch(fail);return}
   if(t.id==="pyfile"){const f=t.files&&t.files[0];t.value="";if(S.limited)return;return pyUpload(f)}
   if(t.classList.contains("pymi")){if(S.limited)return;const k=t.dataset.k,f=t.dataset.f;let patch;
     if(f==="note")patch={note:t.value.trim()};else if(f[0]==="c"&&f.includes(":"))patch={cnt:{[f.slice(1)]:num(t.value)||0}};else patch={[f]:num(t.value)||0};
