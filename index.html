@@ -1018,7 +1018,8 @@ const PY_LATECUT_FROM="2026-12",PY_WELFARE=2,PY_LATE=1,PY_NOOUT=100,PY_HRS=11,PY
 const PY_DEF={"1":{base:17000,in:"12:30",out:"23:15"},"2":{base:15000,in:"12:30",out:"23:15"},"15":{skill:1000},"38":{type:"pt",down45:true},"54":{type:"pt",down45:true}};   // ค่าตั้งต้น ลำดับ 1 KAN, 2 SURIN (แก้ได้ในหน้า)
 /* วันที่เจ้าของสั่งให้นับเป็นขาดงาน (ไม่คิดเงิน) แม้มีสแกน: ค่าตั้งต้น + กดเพิ่มในหน้าได้ */
 const PY_FAB_DEF={"2026-11":{"51":{"4":true}}};
-function pyEx(no){const ex=Object.assign({},((S.pyCfg&&S.pyCfg.emp)||{})[no]),d=(PY_FAB_DEF[S.month]||{})[no];if(d)ex.fab=Object.assign({},d,ex.fab);return ex}
+const PY_WNO_DEF={"2026-11":{"31":true}};   // เจ้าของสั่งไม่ให้สวัสดิการวันหยุดเดือนนั้น
+function pyEx(no){const ex=Object.assign({},((S.pyCfg&&S.pyCfg.emp)||{})[no]),d=(PY_FAB_DEF[S.month]||{})[no];if(d)ex.fab=Object.assign({},d,ex.fab);if(ex.wNo===undefined&&(PY_WNO_DEF[S.month]||{})[no])ex.wNo=true;return ex}
 const pyFabBtn=(no,x)=>x.fab?'<button type="button" class="pycard" data-act="pyfab" data-v="0" data-no="'+esc(no)+'" data-d="'+x.d+'"'+(S.limited?' disabled':'')+'>ยกเลิก กลับมาคิดเงิน</button>':x.worked?'<button type="button" class="pycard" data-act="pyfab" data-v="1" data-no="'+esc(no)+'" data-d="'+x.d+'"'+(S.limited?' disabled':'')+'>ทำเป็นขาดงาน</button>':'';
 const PY_HOL_DEF={"2026-11":{"2":true}};                         // วันหยุดบริษัท พ.ย. 2569 = วันที่ 2
 const pyMin=t=>{const m=/(\d{1,2}):(\d{2})\s*(\+)?/.exec(t||"");return m?(+m[1])*60+(+m[2])+(m[3]?1440:0):null};
@@ -1066,7 +1067,8 @@ function pyCalc(set,att,hol,ex){ex=ex||{};const card=ex.card||{},pab=ex.pab||{},
   if(r.cardMin)r.wCut.push("ไปต่อบัตร ลด 1 วัน");
   /* หยุดงานเอง (ขาดงานที่หักเงิน) → ไม่ได้สวัสดิการวันหยุด เว้นแต่เจ้าของกดยืนยันว่าให้ได้ (ex.wOk) */
   r.wAsk=r.absent>0&&r.wBase>0;r.wOk=ex.wOk;if(r.wAsk&&ex.wOk!==true)r.wCut.push("หยุดงานเอง "+r.absent+" วัน ไม่ได้สวัสดิการ");
-  r.welfare=(lc&&r.lateMin>10)||(r.wAsk&&ex.wOk!==true)?0:Math.max(0,r.wBase-(lc&&r.lateMin>5?1:0)-(r.cardMin?1:0));r.bonus=r.welfare*daily;
+  r.wNo=!!ex.wNo;if(r.wNo&&r.wBase)r.wCut.push("เจ้าของตั้งว่าไม่ให้สวัสดิการเดือนนี้");
+  r.welfare=r.wNo||(lc&&r.lateMin>10)||(r.wAsk&&ex.wOk!==true)?0:Math.max(0,r.wBase-(lc&&r.lateMin>5?1:0)-(r.cardMin?1:0));r.bonus=r.welfare*daily;
   r.adv=Number(ex.adv)||0;r.sso=Number(ex.sso)||0;r.note=ex.note||"";   // เบิกเงิน/เบิกเสื้อ และประกันสังคม: เจ้าของกรอกเอง หักจากเงินเดือนตรงๆ
   r.skill=Number(set.skill)||0;   // ค่าทักษะ: ได้ทุกเดือน ตั้งไว้ที่ตัวพนักงาน
   r.ded=r.absDed+r.holSelfDed+r.holExtraDed+r.noInDed+r.lateDed+r.cardDed+r.earlyDed+r.noOutDed;r.net=Math.floor(base-r.ded+r.bonus+r.skill-r.adv-r.sso);
@@ -1148,7 +1150,8 @@ function pyCardFT(no,e,a,hol,ex,ro){
     pyLine("− มาสาย "+r.lateMin+" นาที × "+PY_LATE+" บาท",r.lateDed,1)+(r.cardMin?pyLine("− สายเพราะไปต่อบัตร "+r.cardMin+" นาที (คิดแบบออกก่อนเวลา)",r.cardDed,1):"")+
     pyLine("− ออกก่อนเวลา "+r.earlyMin+" นาที",r.earlyDed,1)+pyLine("− ไม่มีเวลาสแกนเข้า "+r.noIn+" ช่อง × "+PY_NOOUT,r.noInDed,1)+pyLine("− ไม่มีเวลาสแกนออก "+r.noOut+" ช่อง × "+PY_NOOUT,r.noOutDed,1)+
     pyLine("+ สวัสดิการวันหยุดเหลือ "+r.welfare+" วัน",r.bonus)+
-    (r.wAsk?'<div class="pyask'+(r.wOk===undefined?'':' done')+'"><b>หยุดงานเอง '+r.absent+' วัน · ได้สวัสดิการวันหยุดไหม?</b>'+pySeg("pywok",no,r.wOk===true?"1":r.wOk===false?"0":"",[["0","ไม่ได้สวัสดิการ"],["1","ให้ได้สวัสดิการ"]],ro,"sm")+(r.wOk===undefined?'<div class="popsub" style="margin:0">ถ้ายังไม่ตอบ ระบบไม่ให้สวัสดิการไว้ก่อน</div>':'')+'</div>':'')+(r.wCut.length?'<div class="popsub" style="margin:0;color:var(--bad)">จากเดิม '+r.wBase+' วัน · '+esc(r.wCut.join(" · "))+'</div>':'')+
+    (r.wBase?'<button type="button" class="chkrow" data-act="pywno" data-no="'+esc(no)+'" aria-pressed="'+r.wNo+'"'+ro+'><i>✓</i><span>ไม่ให้สวัสดิการวันหยุดเดือนนี้<small>ติ๊กเมื่อพนักงานคนนี้ไม่ควรได้ แม้คิดตามกฎแล้วได้</small></span></button>':'')+
+    (r.wAsk&&!r.wNo?'<div class="pyask'+(r.wOk===undefined?'':' done')+'"><b>หยุดงานเอง '+r.absent+' วัน · ได้สวัสดิการวันหยุดไหม?</b>'+pySeg("pywok",no,r.wOk===true?"1":r.wOk===false?"0":"",[["0","ไม่ได้สวัสดิการ"],["1","ให้ได้สวัสดิการ"]],ro,"sm")+(r.wOk===undefined?'<div class="popsub" style="margin:0">ถ้ายังไม่ตอบ ระบบไม่ให้สวัสดิการไว้ก่อน</div>':'')+'</div>':'')+(r.wCut.length?'<div class="popsub" style="margin:0;color:var(--bad)">จากเดิม '+r.wBase+' วัน · '+esc(r.wCut.join(" · "))+'</div>':'')+
     (r.asks.length?'<div class="pyask"><b>ถามก่อน: มาสายตั้งแต่ 3 ชั่วโมง ไปต่อบัตรหรือเปล่า?</b>'+r.asks.map(x=>'<div class="pyaskr"><span>วันที่ '+x.d+' '+esc(pyWd(m,x.d))+' · เข้า '+esc(x.i)+' · สาย '+Math.floor(x.lateMin/60)+' ชม. '+(x.lateMin%60)+' นาที</span><div><button type="button" class="btn sm" data-act="pycard" data-v="1" data-no="'+esc(no)+'" data-d="'+x.d+'"'+ro+'>ไปต่อบัตร</button><button type="button" class="btn sm" data-act="pycard" data-v="0" data-no="'+esc(no)+'" data-d="'+x.d+'"'+ro+'>ไม่ใช่ หักสายปกติ</button></div></div>').join("")+'<div class="popsub" style="margin:0">ถ้ายังไม่ตอบ ระบบหักสายปกติไว้ก่อน</div></div>':'')+
     pyTail(no,r,ro));
   h+='<details class="pyd"'+(S.pyOpen&&S.pyOpen[no]?' open':'')+'><summary data-act="pyopen" data-no="'+esc(no)+'">ดูรายวัน</summary><div class="popsub" style="margin:0 0 6px">วันที่สายตั้งแต่ 3 ชั่วโมง ถ้าไปต่อบัตร ระบบหักแบบออกก่อนเวลาแทนนาทีละ '+PY_LATE+' บาท</div><table class="pyt"><tr><th>วัน</th><th>เข้า</th><th>ออก</th><th>หมายเหตุ</th><th>หัก</th></tr>'+
@@ -2040,6 +2043,7 @@ function onClick(e){
   else if(a==="pyprint")pyPrint();
   else if(a==="pywok"){if(S.limited)return;pyPatch("payroll/m-"+S.month,{emp:{[el.dataset.no]:{wOk:el.dataset.v==="1"}}}).catch(fail)}
   else if(a==="pyfab"){if(S.limited)return;pyPatch("payroll/m-"+S.month,{emp:{[el.dataset.no]:{fab:{[el.dataset.d]:el.dataset.v==="1"}}}}).catch(fail)}
+  else if(a==="pywno"){if(S.limited)return;const no=el.dataset.no;pyPatch("payroll/m-"+S.month,{emp:{[no]:{wNo:!pyEx(no).wNo}}}).catch(fail)}
   else if(a==="pyadd")pyPatch("payroll/settings",{emps:{[el.dataset.no]:{off:false}}}).catch(fail);
   else if(a==="pyqx"){S.pyQ="";render()}
   else if(a==="pyoff")pyPatch("payroll/settings",{emps:{[el.dataset.no]:{off:true}}}).catch(fail);
