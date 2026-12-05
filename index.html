@@ -280,6 +280,7 @@ main{padding-left:max(14px,env(safe-area-inset-left,0px));padding-right:max(14px
 .pygrid{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;align-items:start}@media (min-width:920px){.pygrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .pysearch{display:flex;gap:8px;margin-bottom:4px;position:sticky;top:calc(env(safe-area-inset-top,0px) + 60px);z-index:20;background:var(--bg);padding:4px 0}.pysearch .inp{flex:1}
 .pyask.done{border-color:var(--line);background:var(--bg);color:var(--ink)}
+.pyadd{display:flex;gap:8px;margin-bottom:10px}.pyadd .inp{flex:1}
 .pyd summary{cursor:pointer;font-weight:600;padding:6px 0;color:var(--accent)}.pyt{width:100%;border-collapse:collapse;font-size:12px}.pyt th,.pyt td{padding:4px 3px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}.pyt td.num{text-align:right;white-space:nowrap}.pyt tr.bad td{color:var(--bad);background:var(--bad-soft)}.pyt tr.hol td{color:var(--good);background:var(--good-soft)}
 .fxrow{display:grid;gap:4px;padding:6px 0;border-bottom:1px solid var(--line)}.fxrow:last-of-type{border-bottom:0}
 .fxl{display:grid;grid-template-columns:minmax(0,1fr) 100px 42px;gap:6px;align-items:center}.fxl2{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:center}
@@ -1160,6 +1161,36 @@ function pyCardFT(no,e,a,hol,ex,ro){
   h+='<details class="pyd"'+(S.pyOpen&&S.pyOpen[no]?' open':'')+'><summary data-act="pyopen" data-no="'+esc(no)+'">ดูรายวัน</summary><div class="popsub" style="margin:0 0 6px">วันที่สายตั้งแต่ 3 ชั่วโมง ถ้าไปต่อบัตร ระบบหักแบบออกก่อนเวลาแทนนาทีละ '+PY_LATE+' บาท</div><table class="pyt"><tr><th>วัน</th><th>เข้า</th><th>ออก</th><th>หมายเหตุ</th><th>หัก</th></tr>'+
     r.days.map(x=>'<tr class="'+(x.bad?'bad':x.hol?'hol':'')+'"><td>'+x.d+' '+esc(pyWd(m,x.d))+'</td><td>'+esc(x.i||"–")+'</td><td>'+esc(x.o||"–")+'</td><td>'+esc(x.tag)+pyFabBtn(no,x)+(x.ask&&x.ans?'<button type="button" class="pycard" data-act="pycard" data-v="'+(x.ans==="y"?"0":"1")+'" data-no="'+esc(no)+'" data-d="'+x.d+'" aria-pressed="'+(x.ans==="y")+'"'+(S.limited?' disabled':'')+'>'+(x.ans==="y"?'✓ ไปต่อบัตร · แตะเพื่อเปลี่ยน':'ไม่ได้ไปต่อบัตร · แตะเพื่อเปลี่ยน')+'</button>':'')+'</td><td class="num">'+(x.ded?money0(x.ded):"")+'</td></tr>').join("")+'</table></details>';
   return {r,h}}
+/* ---- พนักงานที่ไม่มีไฟล์สแกนนิ้ว: เจ้าของกรอกเองทั้งหมด ใช้เรตเดียวกับพาสไทม์ ----
+   รายชื่อเก็บใน payroll/settings.man · ยอดแต่ละเดือนเก็บใน payroll/m-เดือน emp["m_"+id] */
+function pyMen(){const m=(S.pySet&&S.pySet.man)||{};return Object.keys(m).filter(id=>m[id]&&!m[id].off&&m[id].name).map(id=>({id,key:"m_"+id,name:m[id].name,at:m[id].at||0})).sort((a,b)=>a.at-b.at)}
+function pyCalcMan(ex){ex=ex||{};const rate=+ex.rate||0,cnt=ex.cnt||{},r={pt:true,man:true,rate,ready:!!PT_RATE[rate],groups:{},pay:0,present:0,absPaid:0,absPaidPay:0,noIn:0,noInDed:0,noOut:0,noOutDed:0};
+  if(r.ready)PT_TIMES.forEach(t=>{const n=Math.max(0,Math.floor(Number(cnt[t])||0));if(n){r.groups[rate+"|"+t]=n;r.pay+=n*PT_RATE[rate][t];r.present+=n}});
+  else PT_TIMES.forEach(t=>r.present+=Math.max(0,Math.floor(Number(cnt[t])||0)));
+  r.lateMin=Math.max(0,Number(ex.late)||0);r.lateDed=r.lateMin*PY_LATE;r.bonus=ex.bonus?PT_BONUS:0;r.skill=0;
+  r.adv=Number(ex.adv)||0;r.sso=Number(ex.sso)||0;r.note=ex.note||"";r.net=Math.floor(r.pay+r.bonus-r.lateDed-r.adv-r.sso);return r}
+function pyCardMan(m,ro){const ex=((S.pyCfg&&S.pyCfg.emp)||{})[m.key]||{},r=pyCalcMan(ex),k=m.key,inp=(f,v,ph)=>'<input class="inp num pymi" id="pm-'+esc(k)+'-'+esc(f.replace(":",""))+'" data-k="'+esc(k)+'" data-f="'+esc(f)+'" inputmode="decimal" placeholder="'+(ph||"0")+'" value="'+(v||"")+'"'+ro+'>';
+  let b=pyBox("1","ชื่อพนักงาน",'<input class="inp pymn" id="pm-'+esc(m.id)+'-name" data-id="'+esc(m.id)+'" value="'+esc(m.name)+'"'+ro+'>');
+  b+=pyBox("2","ค่าจ้างต่อชั่วโมง",pySeg("pymrate",k,r.rate,[[40,"ชม.ละ 40"],[45,"ชม.ละ 45"],[50,"ชม.ละ 50"]],ro)+
+    (r.ready?'<div class="pyrt">'+PT_TIMES.map(t=>'<span>เข้า '+ptT(t)+'<b class="num">'+PT_RATE[r.rate][t]+'</b></span>').join("")+'</div>':'<div class="pywarn">ยังไม่ได้เลือก · ต้องเลือกก่อนทุกเดือน</div>'),!r.ready);
+  b+=pyBox("3","จำนวนวันที่มาทำงาน (กรอกเอง)",PT_TIMES.map(t=>'<div class="pyxr"><label for="pm-'+esc(k)+'-c'+t.replace(":","")+'">เข้า '+ptT(t)+(r.ready?' · วันละ '+PT_RATE[r.rate][t]:'')+'</label>'+inp("c"+t,(ex.cnt||{})[t],"0 วัน")+'</div>').join("")+
+    '<div class="pyxr"><label for="pm-'+esc(k)+'-late">มาสายรวม (นาที)</label>'+inp("late",ex.late)+'</div>'+
+    '<button type="button" class="chkrow" data-act="pymbonus" data-k="'+esc(k)+'" aria-pressed="'+!!ex.bonus+'"'+ro+'><i>✓</i><span>ได้เบี้ยขยัน '+PT_BONUS+' บาท<small>มาครบทุกวันที่ร้านเปิด และไม่สายเลย</small></span></button>');
+  if(r.ready)b+=pyBox("4","สรุปเงิน",Object.keys(r.groups).sort().map(g=>{const[u,t]=g.split("|"),n=r.groups[g];return pyLine("เข้า "+ptT(t)+" · ชม.ละ "+u+" · "+n+" วัน × "+PT_RATE[u][t],n*PT_RATE[u][t])}).join("")+
+    '<div class="line"><span>รวมค่าจ้าง '+r.present+' วัน</span><span class="num"><b>'+money0(r.pay)+'</b></span></div>'+pyLine("− มาสาย "+r.lateMin+" นาที × "+PY_LATE+" บาท",r.lateDed,1)+pyLine("+ เบี้ยขยัน",r.bonus)+
+    '<div class="pyxr"><label for="pm-'+esc(k)+'-adv">− 1. เบิกเงิน/เบิกเสื้อ</label>'+inp("adv",r.adv)+'</div><div class="pyxr"><label for="pm-'+esc(k)+'-sso">− 2. ประกันสังคม</label>'+inp("sso",r.sso)+'</div>'+
+    '<div class="pynet"><span>รับสุทธิ</span><b class="num">฿'+money0(r.net)+'</b></div>'+
+    '<label class="pynote">หมายเหตุพนักงาน<input class="inp pymi" id="pm-'+esc(k)+'-note" data-k="'+esc(k)+'" data-f="note" placeholder="เขียนหมายเหตุ" value="'+esc(r.note)+'"'+ro+'></label>');
+  else b+='<div class="banner bad" style="margin:8px 0 0"><span><b>ยังคิดเงินไม่ได้</b> · เลือกค่าจ้างต่อชั่วโมงก่อน</span></div>';
+  b+='<button type="button" class="btn sm" data-act="pymdel" data-id="'+esc(m.id)+'"'+ro+'>ลบคนนี้ออกจากรายชื่อ</button>';
+  return {r,h:'<div class="sec"><div class="sec-h"><div><h2>'+esc(m.name)+'</h2><div class="sub">พาสไทม์ · กรอกเอง (ไม่มีไฟล์สแกนนิ้ว)</div><div class="pywd">มาทำงาน '+r.present+' วัน</div></div>'+(r.ready?'<div class="tot num">฿'+money0(r.net)+'</div>':'<span class="pill bad">ยังไม่ครบ</span>')+'</div><div class="cashbox">'+b+'</div></div>'}}
+function pyManSection(q){const ro=S.limited?" disabled":"",men=pyMen(),list=men.filter(m=>!q||m.name.toLowerCase().includes(q));let sum=0;
+  const cards=list.map(m=>{const c=pyCardMan(m,ro);if(c.r.ready)sum+=c.r.net;return c.h});
+  men.filter(m=>!list.includes(m)).forEach(m=>{const r=pyCalcMan(((S.pyCfg&&S.pyCfg.emp)||{})[m.key]);if(r.ready)sum+=r.net});
+  const h='<div class="sec-h" style="border:0;padding:16px 2px 4px"><div><h2>4. พนักงานที่ไม่มีไฟล์สแกนนิ้ว (กรอกเอง)</h2><div class="sub">ใช้เรตเดียวกับพาสไทม์ · กรอกจำนวนวัน นาทีสาย และเบี้ยขยันเอง</div></div></div>'+
+    '<div class="pyadd"><input class="inp" id="pymname" placeholder="ชื่อพนักงานใหม่" autocomplete="off"'+ro+'><button type="button" class="btn primary" data-act="pymadd"'+ro+'>+ เพิ่มพนักงาน</button></div>'+
+    (cards.length?'<div class="pygrid">'+cards.join("")+'</div>':'<div class="empty">'+(q&&men.length?'ไม่พบชื่อนี้ในกลุ่มกรอกเอง':'ยังไม่มีพนักงานกลุ่มนี้ · พิมพ์ชื่อแล้วกด “เพิ่มพนักงาน”')+'</div>');
+  return {h,sum}}
 function vPay(){
   const m=S.month,dim=pyDim(m),att=S.pyAtt,hol=pyHol(),emps=pyEmps();
   let h='<div class="datebar"><button class="iconbtn" data-act="mprev" aria-label="เดือนก่อน">'+IC.prev+'</button><div class="datelabel">เงินเดือน '+esc(thM(m))+'</div><button class="iconbtn" data-act="mnext" aria-label="เดือนถัดไป">'+IC.next+'</button></div>';
@@ -1169,7 +1200,7 @@ function vPay(){
     Array.from({length:dim},(_,i)=>i+1).map(d=>'<button type="button" data-act="pyhol" data-d="'+d+'" aria-pressed="'+hol.includes(d)+'"><b>'+d+'</b><small>'+esc(pyWd(m,d))+'</small></button>').join("")+'</div></div></div>';
   const nos=Object.keys(emps).sort((a,b)=>a-b);
   h+='<div class="sec-h" style="border:0;padding:4px 2px"><h2>3. เงินเดือนแต่ละคน</h2></div>';
-  if(!att)h+='<div class="empty">อัปโหลดไฟล์ก่อน แล้วยอดจะขึ้นที่นี่</div>';
+  if(!att){h+='<div class="empty">อัปโหลดไฟล์ก่อน แล้วยอดจะขึ้นที่นี่</div>';h+=pyManSection((S.pyQ||"").trim().toLowerCase()).h}
   else{let sum=0,sFT=0,sPT=0;const q=(S.pyQ||"").trim().toLowerCase(),hit=no=>{if(!q)return true;const a=att.emps&&att.emps[no];return no===q||no.startsWith(q)||!!(a&&String(a.name).toLowerCase().includes(q))};
     const shown=nos.filter(hit);
     h+='<div class="pysearch"><input class="inp" id="pyq" placeholder="ค้นหาชื่อ หรือลำดับ เช่น KAN หรือ 38" value="'+esc(S.pyQ||"")+'" autocomplete="off">'+(q?'<button type="button" class="btn sm" data-act="pyqx">ล้าง</button>':'')+'</div><div class="popsub" style="margin:0 0 8px">'+(q?'พบ '+shown.length+' คน จากทั้งหมด '+nos.length+' คน':'พนักงานทั้งหมด '+nos.length+' คน')+'</div>';
@@ -1181,14 +1212,16 @@ function vPay(){
       return '<div class="sec"><div class="sec-h"><div><h2>'+esc(no)+'. '+esc(a?a.name:"(ไม่มีในไฟล์)")+'</h2><div class="sub">'+(pt?'พาสไทม์':'ประจำ')+(a&&a.dept?' · '+esc(a.dept):'')+'</div>'+(wd!=null?'<div class="pywd">มาทำงาน '+wd+' วัน</div>':'')+'</div>'+(net!=null?'<div class="tot num">฿'+money0(net)+'</div>':'<span class="pill bad">ยังไม่ครบ</span>')+'</div><div class="cashbox">'+body+
         (net==null?'<button type="button" class="btn sm" data-act="pyoff" data-no="'+esc(no)+'">ซ่อนคนนี้</button>':'')+'</div></div>'});
     h+='<div class="pygrid">'+nos.map((no,i)=>hit(no)?cards[i]:"").join("")+'</div>'+(q&&!shown.length?'<div class="empty">ไม่พบชื่อหรือลำดับนี้</div>':'');
+    const mS=pyManSection(q);h+=mS.h;sum+=mS.sum;sPT+=mS.sum;
     h+='<div class="kpis" style="margin-top:14px"><div class="kpi t"><div class="k">รวมที่ต้องจ่ายทั้งหมด</div><div class="v num">'+money0(sum)+'</div></div><div class="kpi"><div class="k">ประจำ</div><div class="v num">'+money0(sFT)+'</div><div class="k">พาสไทม์ '+money0(sPT)+'</div></div></div><button type="button" class="btn primary" data-act="pyprint" style="width:100%;margin-top:4px">พิมพ์สลิปเงินเดือน (A4 แผ่นละ 4 คน)</button><div class="popsub">พิมพ์เฉพาะส่วนคิดเงินของคนที่คิดเสร็จแล้ว ไม่มีตารางรายวัน</div>';
     const rest=pyEmps(true).filter(no=>att.emps&&att.emps[no]);
     if(rest.length)h+='<div class="sec" style="margin-top:14px"><div class="sec-h"><div><h2>พนักงานที่ซ่อนไว้</h2><div class="sub">แตะชื่อเพื่อเอากลับมาคิดเงินเดือน</div></div></div><div class="cashbox"><div class="newtoday">'+rest.map(no=>'<button type="button" class="chip" data-act="pyadd" data-no="'+esc(no)+'">'+esc(no)+'. '+esc(att.emps[no].name)+'</button>').join("")+'</div></div></div>'}
   return h}
 /* ---- สลิปเงินเดือนสำหรับพิมพ์: A4 แผ่นละ 4 คน (2×2) เฉพาะส่วนคิดเงิน ไม่มีตารางรายวัน ---- */
-function pyList(){const att=S.pyAtt,hol=pyHol(),emps=pyEmps(),out=[];if(!att)return out;
+function pyList(){const att=S.pyAtt||{emps:{}},hol=pyHol(),emps=pyEmps(),out=[];
   Object.keys(emps).sort((a,b)=>a-b).forEach(no=>{const e=emps[no],a=att.emps&&att.emps[no];if(!a)return;const pt=e.type==="pt",ex=pyEx(no);
-    const r=pt?pyCalcPT(e,a,ex,hol):(e.base?pyCalc(e,a,hol,ex):null);if(!r||(pt&&!r.ready))return;out.push({no,e,a,pt,r})});return out}
+    const r=pt?pyCalcPT(e,a,ex,hol):(e.base?pyCalc(e,a,hol,ex):null);if(!r||(pt&&!r.ready))return;out.push({no,e,a,pt,r})});
+  pyMen().forEach(m=>{const r=pyCalcMan(((S.pyCfg&&S.pyCfg.emp)||{})[m.key]);if(r.ready)out.push({no:"",a:{name:m.name},pt:true,man:true,r})});return out}
 function pySlipLines(x){const r=x.r,L=[];
   if(x.pt){Object.keys(r.groups).sort().forEach(k=>{const[u,t]=k.split("|"),n=r.groups[k];L.push(["ค่าจ้าง เข้า "+ptT(t)+" (ชม.ละ "+u+") "+n+" วัน × "+PT_RATE[u][t],n*PT_RATE[u][t],""])});
     L.push(["ขาดงานแต่ได้เงิน "+r.absPaid+" วัน",r.absPaidPay,"+"],["มาสาย "+r.lateMin+" นาที",r.lateDed,"−"],["ไม่มีเวลาสแกนเข้า "+r.noIn+" ช่อง",r.noInDed,"−"],["ไม่มีเวลาสแกนออก "+r.noOut+" ช่อง",r.noOutDed,"−"],["เบี้ยขยัน",r.bonus,"+"])}
@@ -1198,7 +1231,7 @@ function pySlipLines(x){const r=x.r,L=[];
   return L.filter(l=>l[1]||!l[2])}
 function pySlip(x){const r=x.r,L=pySlipLines(x);
   return '<div class="slip"><div class="sl-h"><b>สลิปเงินเดือน</b><span>'+esc(thM(S.month))+'</span></div>'+
-    '<div class="sl-n">'+esc(x.no)+'. '+esc(x.a.name)+'</div><div class="sl-s">'+(x.pt?'พาสไทม์':'พนักงานประจำ')+' · มาทำงาน '+(x.pt?r.present:r.worked)+' วัน</div>'+
+    '<div class="sl-n">'+(x.man?'':esc(x.no)+'. ')+esc(x.a.name)+'</div><div class="sl-s">'+(x.man?'พาสไทม์ (กรอกเอง)':x.pt?'พาสไทม์':'พนักงานประจำ')+' · มาทำงาน '+(x.pt?r.present:r.worked)+' วัน</div>'+
     '<table class="sl-t">'+L.map(l=>'<tr><td>'+(l[2]?l[2]+' ':'')+esc(l[0])+'</td><td>'+(l[2]==="−"?'−':'')+money(l[1])+'</td></tr>').join("")+'</table>'+
     '<div class="sl-net"><span>รับสุทธิ</span><b>฿'+money(r.net)+'</b></div>'+
     (r.note?'<div class="sl-note">หมายเหตุ: '+esc(r.note)+'</div>':'')+
@@ -2048,6 +2081,10 @@ function onClick(e){
   else if(a==="pyfab"){if(S.limited)return;pyPatch("payroll/m-"+S.month,{emp:{[el.dataset.no]:{fab:{[el.dataset.d]:el.dataset.v==="1"}}}}).catch(fail)}
   else if(a==="pywno"){if(S.limited)return;const no=el.dataset.no;pyPatch("payroll/m-"+S.month,{emp:{[no]:{wNo:!pyEx(no).wNo}}}).catch(fail)}
   else if(a==="pynso"){if(S.limited)return;const no=el.dataset.no;pyPatch("payroll/m-"+S.month,{emp:{[no]:{nsOk:!pyEx(no).nsOk}}}).catch(fail)}
+  else if(a==="pymadd"){if(S.limited)return;const i=document.getElementById("pymname"),nm=(i&&i.value||"").trim().replace(/\s+/g," ");if(!nm)return toast("พิมพ์ชื่อก่อน");pyPatch("payroll/settings",{man:{[uid()]:{name:nm,at:Date.now()}}}).then(()=>toast("เพิ่ม "+nm+" แล้ว")).catch(fail)}
+  else if(a==="pymdel"){if(S.limited)return;const id=el.dataset.id,m=pyMen().find(x=>x.id===id);if(m&&confirm("ลบ "+m.name+" ออกจากรายชื่อ?"))pyPatch("payroll/settings",{man:{[id]:{off:true}}}).catch(fail)}
+  else if(a==="pymrate"){if(S.limited)return;pyPatch("payroll/m-"+S.month,{emp:{[el.dataset.no]:{rate:+el.dataset.v}}}).catch(fail)}
+  else if(a==="pymbonus"){if(S.limited)return;const k=el.dataset.k,cur=!!((((S.pyCfg&&S.pyCfg.emp)||{})[k])||{}).bonus;pyPatch("payroll/m-"+S.month,{emp:{[k]:{bonus:!cur}}}).catch(fail)}
   else if(a==="pyadd")pyPatch("payroll/settings",{emps:{[el.dataset.no]:{off:false}}}).catch(fail);
   else if(a==="pyqx"){S.pyQ="";render()}
   else if(a==="pyoff")pyPatch("payroll/settings",{emps:{[el.dataset.no]:{off:true}}}).catch(fail);
@@ -2113,6 +2150,10 @@ document.getElementById("view").addEventListener("change",e=>{
   const t=e.target;
   if(t.id==="dpick"&&t.value)return setDate(t.value);
   if(t.id==="pyfile"){const f=t.files&&t.files[0];t.value="";return pyUpload(f)}
+  if(t.classList.contains("pymi")){if(S.limited)return;const k=t.dataset.k,f=t.dataset.f;let patch;
+    if(f==="note")patch={note:t.value.trim()};else if(f[0]==="c"&&f.includes(":"))patch={cnt:{[f.slice(1)]:num(t.value)||0}};else patch={[f]:num(t.value)||0};
+    pyPatch("payroll/m-"+S.month,{emp:{[k]:patch}}).catch(fail);return}
+  if(t.classList.contains("pymn")){if(S.limited)return;const nm=t.value.trim();if(nm)pyPatch("payroll/settings",{man:{[t.dataset.id]:{name:nm}}}).catch(fail);return}
   if(t.classList.contains("pyxi")){if(S.limited)return;const no=t.dataset.no,f=t.dataset.f,x=f==="note"?t.value.trim():(num(t.value)||0);pyPatch("payroll/m-"+S.month,{emp:{[no]:{[f]:x}}}).catch(fail);return}
   if(t.classList.contains("pys")){const no=t.dataset.no,f=t.dataset.f,e=pyEmps()[no]||{},isN=f==="base"||f==="skill",x=isN?(f==="skill"?(num(t.value)||0):num(t.value)):t.value;if(x===e[f]||(!isN&&!x))return;pyPatch("payroll/settings",{emps:{[no]:{[f]:x}}}).catch(fail);return}
   if(t.classList.contains("fx")){const id=t.dataset.id,f=t.dataset.f,g=t.dataset.g;let x=t.value;if(f==="a")x=num(x)||0;else x=x.trim();
