@@ -2166,7 +2166,7 @@ function jpegPdf(canvas){
   obj(2,"<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
   obj(3,"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>");
   offs[4]=len;put(enc("4 0 obj\n<< /Type /XObject /Subtype /Image /Width "+canvas.width+" /Height "+canvas.height+" /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length "+img.length+" >>\nstream\n"));put(img);put(enc("\nendstream\nendobj\n"));
-  const cs="q 595.28 0 0 841.89 0 0 cm /Im0 Do Q";obj(5,"<< /Length "+cs.length+" >>\nstream\n"+cs+"\nendstream");
+  const cs="q 571.28 0 0 807.95 12 16.97 cm /Im0 Do Q";   /* เว้นขอบกระดาษเพิ่ม เครื่องพิมพ์ไม่ตัดขอบ */obj(5,"<< /Length "+cs.length+" >>\nstream\n"+cs+"\nendstream");
   const xref=len;let xr="xref\n0 6\n0000000000 65535 f \n";for(let i=1;i<=5;i++)xr+=String(offs[i]).padStart(10,"0")+" 00000 n \n";
   put(enc(xr+"trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n"+xref+"\n%%EOF\n"));
   return new Blob(parts,{type:"application/pdf"});

@@ -1099,7 +1099,7 @@ function makePdf(pages){
   put("%PDF-1.4\n");
   obj(1,"<< /Type /Catalog /Pages 2 0 R >>");
   obj(2,"<< /Type /Pages /Kids ["+pages.map((_,i)=>(3+i*3)+" 0 R").join(" ")+"] /Count "+pages.length+" >>");
-  pages.forEach((cv,i)=>{const n=3+i*3,jpg=Uint8Array.from(atob(cv.toDataURL("image/jpeg",.92).split(",")[1]),ch=>ch.charCodeAt(0)),draw="q 595 0 0 842 0 0 cm /Im0 Do Q";
+  pages.forEach((cv,i)=>{const n=3+i*3,jpg=Uint8Array.from(atob(cv.toDataURL("image/jpeg",.92).split(",")[1]),ch=>ch.charCodeAt(0)),draw="q 555 0 0 785 20 28.5 cm /Im0 Do Q";   /* เว้นขอบกระดาษ ~7 มม. เครื่องพิมพ์ไม่ตัดขอบ */
     obj(n,"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /XObject << /Im0 "+(n+2)+" 0 R >> >> /Contents "+(n+1)+" 0 R >>");
     obj(n+1,"<< /Length "+draw.length+" >>",enc.encode(draw));
     obj(n+2,"<< /Type /XObject /Subtype /Image /Width "+cv.width+" /Height "+cv.height+" /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length "+jpg.length+" >>",jpg)});
