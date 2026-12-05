@@ -1018,8 +1018,10 @@ const PY_LATECUT_FROM="2026-12",PY_WELFARE=2,PY_LATE=1,PY_NOOUT=100,PY_HRS=11,PY
 const PY_DEF={"1":{base:17000,in:"12:30",out:"23:15"},"2":{base:15000,in:"12:30",out:"23:15"},"15":{skill:1000},"38":{type:"pt",down45:true},"54":{type:"pt",down45:true}};   // ค่าตั้งต้น ลำดับ 1 KAN, 2 SURIN (แก้ได้ในหน้า)
 /* วันที่เจ้าของสั่งให้นับเป็นขาดงาน (ไม่คิดเงิน) แม้มีสแกน: ค่าตั้งต้น + กดเพิ่มในหน้าได้ */
 const PY_FAB_DEF={"2026-11":{"51":{"4":true}}};
-const PY_WNO_DEF={};   // เจ้าของสั่งไม่ให้สวัสดิการวันหยุดเดือนนั้น
-function pyEx(no){const ex=Object.assign({},((S.pyCfg&&S.pyCfg.emp)||{})[no]),d=(PY_FAB_DEF[S.month]||{})[no];if(d)ex.fab=Object.assign({},d,ex.fab);if(ex.wNo===undefined&&(PY_WNO_DEF[S.month]||{})[no])ex.wNo=true;return ex}
+const PY_WNO_DEF={};
+const PY_NSO_DEF={"2026-11":{"7":true}};   // เดือนนั้น คนนั้น ช่องสแกนว่างไม่หัก 100   // เจ้าของสั่งไม่ให้สวัสดิการวันหยุดเดือนนั้น
+function pyEx(no){const ex=Object.assign({},((S.pyCfg&&S.pyCfg.emp)||{})[no]),d=(PY_FAB_DEF[S.month]||{})[no];if(d)ex.fab=Object.assign({},d,ex.fab);if(ex.wNo===undefined&&(PY_WNO_DEF[S.month]||{})[no])ex.wNo=true;if(ex.nsOk===undefined&&(PY_NSO_DEF[S.month]||{})[no])ex.nsOk=true;return ex}
+const pyNsBtn=(no,r,ro)=>(r.noIn||r.noOut||r.nsOk)?'<button type="button" class="chkrow" data-act="pynso" data-no="'+esc(no)+'" aria-pressed="'+!!r.nsOk+'"'+ro+'><i>✓</i><span>เดือนนี้ช่องสแกนว่างไม่หัก '+PY_NOOUT+' บาท<small>เฉพาะคนนี้ เฉพาะเดือนนี้</small></span></button>':'';
 const pyFabBtn=(no,x)=>x.fab?'<button type="button" class="pycard" data-act="pyfab" data-v="0" data-no="'+esc(no)+'" data-d="'+x.d+'"'+(S.limited?' disabled':'')+'>ยกเลิก กลับมาคิดเงิน</button>':x.worked?'<button type="button" class="pycard" data-act="pyfab" data-v="1" data-no="'+esc(no)+'" data-d="'+x.d+'"'+(S.limited?' disabled':'')+'>ทำเป็นขาดงาน</button>':'';
 const PY_HOL_DEF={"2026-11":{"2":true}};                         // วันหยุดบริษัท พ.ย. 2569 = วันที่ 2
 const pyMin=t=>{const m=/(\d{1,2}):(\d{2})\s*(\+)?/.exec(t||"");return m?(+m[1])*60+(+m[2])+(m[3]?1440:0):null};
@@ -1035,7 +1037,7 @@ function pyPatch(path,patch){return Q(path,async()=>{const ref=db.doc(path);try{
 function pyEmps(hidden){const st=(S.pySet&&S.pySet.emps)||{},att=(S.pyAtt&&S.pyAtt.emps)||{},out={},hid=[];
   new Set([...Object.keys(PY_DEF),...Object.keys(st),...Object.keys(att)]).forEach(no=>{const e=Object.assign({},PY_DEF[no],st[no]);if(e.off)hid.push(no);else out[no]=e});return hidden?hid.sort((a,b)=>a-b):out}
 function pyHol(){if(S.pyCfg&&S.pyCfg.none)return[];const h=Object.assign({},PY_HOL_DEF[S.month],(S.pyCfg&&S.pyCfg.hol)||{});return Object.keys(h).filter(k=>h[k]).map(Number).sort((a,b)=>a-b)}
-function pyCalc(set,att,hol,ex){ex=ex||{};const card=ex.card||{},pab=ex.pab||{},fab=ex.fab||{};
+function pyCalc(set,att,hol,ex){ex=ex||{};const NS=ex.nsOk?0:PY_NOOUT;const card=ex.card||{},pab=ex.pab||{},fab=ex.fab||{};
   const m=S.month,dim=pyDim(m),base=Math.floor(Number(set.base)||0),daily=Math.floor(base/30);
   const sIn=pyMin(set.in||"12:30"),sOut=pyMin(set.out||"23:15");
   const r={base,daily,days:[],absent:0,absDed:0,worked:0,noInDed:0,absDays:[],absPaid:0,holRows:[],holSelf:0,holSelfDed:0,lateMin:0,lateDed:0,cardMin:0,cardDed:0,asks:[],holExtra:0,holExtraDed:0,earlyMin:0,earlyDed:0,noOut:0,noOutDed:0,noIn:0,holOff:0};
@@ -1050,16 +1052,16 @@ function pyCalc(set,att,hol,ex){ex=ex||{};const card=ex.card||{},pab=ex.pab||{},
       if(late>=PY_ASK){row.ask=true;row.lateMin=late;row.ans=card[d]===true?"y":card[d]===false?"n":"";if(!row.ans)r.asks.push(row)}
       if(late>=PY_ASK&&card[d]===true){row.card=true;r.cardMin+=late;row.ded+=Math.floor(late*daily/PY_HRS/60);tags.push("สาย "+late+" นาที · ไปต่อบัตร (คิดแบบออกก่อนเวลา)")}   // สายเพราะไปต่อบัตร: หักเรตเดียวกับออกก่อนเวลา
       else{r.lateMin+=late;row.ded+=late*PY_LATE;tags.push("สาย "+late+" นาที"+(row.ask&&!row.ans?" · ยังไม่ได้ตอบว่าไปต่อบัตรไหม":""))}}}
-    else{r.noIn++;row.ded+=PY_NOOUT;tags.push("ไม่มีเวลาเข้า −"+PY_NOOUT);row.bad=true}
+    else{r.noIn++;row.ded+=NS;tags.push("ไม่มีเวลาเข้า"+(NS?" −"+NS:" (เดือนนี้ไม่หัก)"));row.bad=true}
     if(x.o){const early=Math.max(0,sOut-pyMin(x.o));if(early){r.earlyMin+=early;tags.push("ออกก่อน "+early+" นาที");row.bad=true}}
     else if(d===dim)tags.push("วันสุดท้าย ไม่ต้องสแกนออก");
-    else{r.noOut++;row.ded+=PY_NOOUT;tags.push("ไม่มีเวลาออก −"+PY_NOOUT);row.bad=true}
+    else{r.noOut++;row.ded+=NS;tags.push("ไม่มีเวลาออก"+(NS?" −"+NS:" (เดือนนี้ไม่หัก)"));row.bad=true}
     if(isH)tags.unshift("มาทำงานวันหยุดบริษัท");
     row.tag=tags.join(" · ");r.days.push(row)}
   r.days.forEach(row=>{if(row.fab)row.tag+=" (เจ้าของตั้งเป็นขาดงาน)"});
   /* หยุดงานเองด้วย (ขาดงานที่หักเงิน) → วันหยุดร้านที่ไม่ได้มาก็หักค่าแรงด้วย เช่น หยุดเอง 4 + ร้านหยุด 1 = หัก 5 วัน */
   if(r.absent)r.holRows.forEach(row=>{row.tag="วันหยุดร้าน · หักด้วยเพราะหยุดงานเอง";row.ded=daily;row.bad=true;row.hol=false;r.holSelf++});
-  r.holSelfDed=r.holSelf*daily;r.absDed=r.absent*daily;r.holExtraDed=r.holExtra*daily;r.lateDed=r.lateMin*PY_LATE;r.cardDed=Math.floor(r.cardMin*daily/PY_HRS/60);r.earlyDed=Math.floor(r.earlyMin*daily/PY_HRS/60);r.noOutDed=r.noOut*PY_NOOUT;r.noInDed=r.noIn*PY_NOOUT;
+  r.holSelfDed=r.holSelf*daily;r.absDed=r.absent*daily;r.holExtraDed=r.holExtra*daily;r.lateDed=r.lateMin*PY_LATE;r.cardDed=Math.floor(r.cardMin*daily/PY_HRS/60);r.earlyDed=Math.floor(r.earlyMin*daily/PY_HRS/60);r.noOutDed=r.noOut*NS;r.noInDed=r.noIn*NS;
   /* สวัสดิการวันหยุดที่เหลือ: สายรวมทั้งเดือน (ไม่นับวันไปต่อบัตร) ไม่เกิน 5 นาทีได้ปกติ · 6-10 นาทีลด 1 วัน · เกิน 10 นาทีไม่ได้เลย · มีวันไปต่อบัตรลด 1 วัน */
   r.wBase=Math.max(0,PY_WELFARE-hol.length);r.wCut=[];
   const lc=S.month>=PY_LATECUT_FROM;   // กฎสายแล้วลดสวัสดิการ เริ่มใช้ ธ.ค. 2569
@@ -1071,7 +1073,7 @@ function pyCalc(set,att,hol,ex){ex=ex||{};const card=ex.card||{},pab=ex.pab||{},
   if(r.earlyMin&&r.wBase)r.wCut.push("ออกงานก่อนเวลา "+r.earlyMin+" นาที ไม่ได้สวัสดิการ");   // ออกก่อนเวลาแม้นาทีเดียว ไม่ได้สวัสดิการวันหยุด
   r.welfare=r.wNo||r.earlyMin>0||(lc&&r.lateMin>10)||(r.wAsk&&ex.wOk!==true)?0:Math.max(0,r.wBase-(lc&&r.lateMin>5?1:0)-(r.cardMin?1:0));r.bonus=r.welfare*daily;
   r.adv=Number(ex.adv)||0;r.sso=Number(ex.sso)||0;r.note=ex.note||"";   // เบิกเงิน/เบิกเสื้อ และประกันสังคม: เจ้าของกรอกเอง หักจากเงินเดือนตรงๆ
-  r.skill=Number(set.skill)||0;   // ค่าทักษะ: ได้ทุกเดือน ตั้งไว้ที่ตัวพนักงาน
+  r.nsOk=!!ex.nsOk;r.skill=Number(set.skill)||0;   // ค่าทักษะ: ได้ทุกเดือน ตั้งไว้ที่ตัวพนักงาน
   r.ded=r.absDed+r.holSelfDed+r.holExtraDed+r.noInDed+r.lateDed+r.cardDed+r.earlyDed+r.noOutDed;r.net=Math.floor(base-r.ded+r.bonus+r.skill-r.adv-r.sso);
   return r}
 const pyLine=(l,v,neg)=>'<div class="line"><span>'+l+'</span><span class="num">'+(neg&&v?'−':'')+money0(v)+'</span></div>';
@@ -1085,7 +1087,7 @@ const ptT=t=>t==="15:00"&&S.month>="2026-12"?"14:40":t;
 const PT_RATE={40:{"15:00":400,"17:00":260,"18:00":220,"19:00":160},45:{"15:00":400,"17:00":290,"18:00":225,"19:00":180},50:{"15:00":450,"17:00":350,"18:00":300,"19:00":250}};
 const PT_WD=[[1,"จ."],[2,"อ."],[3,"พ."],[4,"พฤ."],[5,"ศ."],[6,"ส."],[0,"อา."]];
 const pyDow=(m,d)=>{const[a,b]=m.split("-").map(Number);return new Date(a,b-1,d).getDay()};
-function pyCalcPT(set,att,ex,hol){ex=ex||{};hol=hol||[];const pab=ex.pab||{},fab=ex.fab||{};
+function pyCalcPT(set,att,ex,hol){ex=ex||{};const NS=ex.nsOk?0:PY_NOOUT;hol=hol||[];const pab=ex.pab||{},fab=ex.fab||{};
   const m=S.month,dim=pyDim(m),rate=+ex.rate||0,wk=ex.wk||{},miss=PT_WD.filter(([w])=>!wk[w]).map(x=>x[1]);
   const r={pt:true,rate,wk,miss,ready:!!PT_RATE[rate]&&!miss.length,days:[],groups:{},pay:0,lateMin:0,lateDed:0,down:0,worked:0,absent:0,offWork:0,noIn:0,noOut:0,need:0,present:0,absDays:[],absPaid:0,absPaidPay:0,holOff:0,asks:[]};
   for(let d=1;d<=dim;d++){const x=(att&&att.d&&att.d[d])||null,st=wk[pyDow(m,d)],row={d,i:x&&x.i||"",o:x&&x.o||"",st:st||"",pay:0,ded:0,tag:"",bad:false};
@@ -1100,16 +1102,16 @@ function pyCalcPT(set,att,ex,hol){ex=ex||{};hol=hol||[];const pab=ex.pab||{},fab
       else{row.tag="ไม่มาทำงาน"+(row.fab?" (เจ้าของตั้งเป็นขาดงาน)":"");row.bad=true}r.days.push(row);continue}
     if(!PT_RATE[rate]){row.tag="ยังไม่ได้เลือกค่าจ้างต่อชั่วโมง";row.bad=true;r.days.push(row);continue}
     r.worked++;const tags=[];let use=rate,late=0;
-    if(x.i)late=Math.max(0,pyMin(x.i)-pyMin(ptT(st)));else{r.noIn++;row.ded+=PY_NOOUT;tags.push("ไม่มีเวลาสแกนเข้า −"+PY_NOOUT);row.bad=true}
-    if(!x.o){if(d===dim)tags.push("วันสุดท้าย ไม่ต้องสแกนออก");else{r.noOut++;row.ded+=PY_NOOUT;tags.push("ไม่มีเวลาสแกนออก −"+PY_NOOUT);row.bad=true}}
+    if(x.i)late=Math.max(0,pyMin(x.i)-pyMin(ptT(st)));else{r.noIn++;row.ded+=NS;tags.push("ไม่มีเวลาสแกนเข้า"+(NS?" −"+NS:" (เดือนนี้ไม่หัก)"));row.bad=true}
+    if(!x.o){if(d===dim)tags.push("วันสุดท้าย ไม่ต้องสแกนออก");else{r.noOut++;row.ded+=NS;tags.push("ไม่มีเวลาสแกนออก"+(NS?" −"+NS:" (เดือนนี้ไม่หัก)"));row.bad=true}}
     if(late&&rate===50&&set.down45){use=45;r.down++;tags.push("สาย → คิดเรตชั่วโมงละ 45")}
     row.pay=PT_RATE[use][st];row.use=use;r.pay+=row.pay;const k=use+"|"+st;r.groups[k]=(r.groups[k]||0)+1;
     if(late){r.lateMin+=late;row.ded+=late*PY_LATE;tags.unshift("สาย "+late+" นาที");row.bad=true}
     row.tag=tags.join(" · ");r.days.push(row)}
-  r.lateDed=r.lateMin*PY_LATE;r.noInDed=r.noIn*PY_NOOUT;r.noOutDed=r.noOut*PY_NOOUT;r.adv=Number(ex.adv)||0;r.sso=Number(ex.sso)||0;r.note=ex.note||"";
+  r.lateDed=r.lateMin*PY_LATE;r.noInDed=r.noIn*NS;r.noOutDed=r.noOut*NS;r.adv=Number(ex.adv)||0;r.sso=Number(ex.sso)||0;r.note=ex.note||"";
   r.bonusWhy=r.absent?"ขาดงาน "+r.absent+" วัน":r.lateMin?"มาสายรวม "+r.lateMin+" นาที":(r.noIn||r.noOut)?"สแกนไม่ครบ "+(r.noIn+r.noOut)+" ช่อง":r.offWork?"":"";
   r.bonus=r.worked&&!r.bonusWhy?PT_BONUS:0;
-  r.skill=Number(set.skill)||0;r.net=Math.floor(r.pay+r.bonus+r.skill-r.lateDed-r.noInDed-r.noOutDed-r.adv-r.sso);return r}
+  r.nsOk=!!ex.nsOk;r.skill=Number(set.skill)||0;r.net=Math.floor(r.pay+r.bonus+r.skill-r.lateDed-r.noInDed-r.noOutDed-r.adv-r.sso);return r}
 const pySeg=(act,no,cur,opts,ro,cls)=>'<div class="pyseg'+(cls?' '+cls:'')+'">'+opts.map(([v,l])=>'<button type="button" data-act="'+act+'" data-no="'+esc(no)+'" data-v="'+esc(v)+'" aria-pressed="'+(String(cur)===String(v))+'"'+ro+'>'+l+'</button>').join("")+'</div>';
 const pyBox=(n,t,body,bad)=>'<div class="pybox'+(bad?' bad':'')+'"><div class="pybt"><span class="pyn">'+n+'</span>'+t+'</div>'+body+'</div>';
 /* วันที่ขาดงาน: เจ้าของติ๊กได้ทีละวันว่า "ได้เงิน" หรือ "หักเงิน" (ค่าเริ่มต้น = หักตามกฎ) */
@@ -1133,7 +1135,7 @@ function pyCardPT(no,e,a,ex,ro,hol){
   const gl=Object.keys(r.groups).sort().map(k=>{const[u,t]=k.split("|"),n=r.groups[k],p=PT_RATE[u][t];return pyLine("เข้า "+ptT(t)+" · ชม.ละ "+u+" · "+n+" วัน × "+p,n*p)}).join("");
   h+=pyBox("4","สรุปเงิน",gl+'<div class="line"><span>รวมค่าจ้าง '+r.worked+' วัน</span><span class="num"><b>'+money0(r.pay)+'</b></span></div>'+
     pyLine("− มาสาย "+r.lateMin+" นาที × "+PY_LATE+" บาท",r.lateDed,1)+
-    pyLine("− ไม่มีเวลาสแกนเข้า "+r.noIn+" ช่อง × "+PY_NOOUT,r.noInDed,1)+pyLine("− ไม่มีเวลาสแกนออก "+r.noOut+" ช่อง × "+PY_NOOUT,r.noOutDed,1)+
+    pyLine("− ไม่มีเวลาสแกนเข้า "+r.noIn+" ช่อง × "+(r.nsOk?0:PY_NOOUT),r.noInDed,1)+pyLine("− ไม่มีเวลาสแกนออก "+r.noOut+" ช่อง × "+(r.nsOk?0:PY_NOOUT),r.noOutDed,1)+pyNsBtn(no,r,ro)+
     pyLine("+ เบี้ยขยัน",r.bonus)+'<div class="popsub" style="margin:0'+(r.bonus?';color:var(--good)':';color:var(--bad)')+'">'+(r.bonus?'มาครบ '+r.need+' วันที่ร้านเปิด ไม่สายเลย ได้เบี้ยขยัน':'ไม่ได้เบี้ยขยัน · '+esc(r.bonusWhy||"ยังไม่มีวันทำงาน"))+'</div>'+
     (r.down?'<div class="popsub" style="margin:0">สาย '+r.down+' วัน คิดเรตชั่วโมงละ 45 แทน 50</div>':'')+
     (r.absPaid?pyLine("ไม่มาทำงานแต่ได้เงิน "+r.absPaid+" วัน",r.absPaidPay):'')+(r.absent-r.absPaid?'<div class="popsub" style="margin:0">ไม่มาทำงาน '+(r.absent-r.absPaid)+' วัน (ไม่ได้เงินวันนั้น)</div>':'')+pyAbs(no,r,ro)+
@@ -1149,7 +1151,7 @@ function pyCardFT(no,e,a,hol,ex,ro){
   h+=pyBox("3","สรุปเงิน",pyLine("ฐานเงินเดือน",r.base)+
     pyLine("− ขาดงาน "+r.absent+" วัน",r.absDed,1)+(r.holSelf?pyLine("− วันหยุดร้าน "+r.holSelf+" วัน (หยุดงานเองด้วย จึงหัก)",r.holSelfDed,1):"")+(r.absPaid?'<div class="popsub" style="margin:0;color:var(--good)">ขาดงานแต่ได้เงิน '+r.absPaid+' วัน (ไม่หัก)</div>':'')+pyAbs(no,r,ro)+(r.holExtra?pyLine("− วันหยุดบริษัทเกิน "+PY_WELFARE+" วัน "+r.holExtra+" วัน",r.holExtraDed,1):"")+
     pyLine("− มาสาย "+r.lateMin+" นาที × "+PY_LATE+" บาท",r.lateDed,1)+(r.cardMin?pyLine("− สายเพราะไปต่อบัตร "+r.cardMin+" นาที (คิดแบบออกก่อนเวลา)",r.cardDed,1):"")+
-    pyLine("− ออกก่อนเวลา "+r.earlyMin+" นาที",r.earlyDed,1)+pyLine("− ไม่มีเวลาสแกนเข้า "+r.noIn+" ช่อง × "+PY_NOOUT,r.noInDed,1)+pyLine("− ไม่มีเวลาสแกนออก "+r.noOut+" ช่อง × "+PY_NOOUT,r.noOutDed,1)+
+    pyLine("− ออกก่อนเวลา "+r.earlyMin+" นาที",r.earlyDed,1)+pyLine("− ไม่มีเวลาสแกนเข้า "+r.noIn+" ช่อง × "+(r.nsOk?0:PY_NOOUT),r.noInDed,1)+pyLine("− ไม่มีเวลาสแกนออก "+r.noOut+" ช่อง × "+(r.nsOk?0:PY_NOOUT),r.noOutDed,1)+pyNsBtn(no,r,ro)+
     pyLine("+ สวัสดิการวันหยุดเหลือ "+r.welfare+" วัน",r.bonus)+
     (r.wBase?'<button type="button" class="chkrow" data-act="pywno" data-no="'+esc(no)+'" aria-pressed="'+r.wNo+'"'+ro+'><i>✓</i><span>ไม่ให้สวัสดิการวันหยุดเดือนนี้<small>ติ๊กเมื่อพนักงานคนนี้ไม่ควรได้ แม้คิดตามกฎแล้วได้</small></span></button>':'')+
     (r.wAsk&&!r.wNo?'<div class="pyask'+(r.wOk===undefined?'':' done')+'"><b>หยุดงานเอง '+r.absent+' วัน · ได้สวัสดิการวันหยุดไหม?</b>'+pySeg("pywok",no,r.wOk===true?"1":r.wOk===false?"0":"",[["0","ไม่ได้สวัสดิการ"],["1","ให้ได้สวัสดิการ"]],ro,"sm")+(r.wOk===undefined?'<div class="popsub" style="margin:0">ถ้ายังไม่ตอบ ระบบไม่ให้สวัสดิการไว้ก่อน</div>':'')+'</div>':'')+(r.wCut.length?'<div class="popsub" style="margin:0;color:var(--bad)">จากเดิม '+r.wBase+' วัน · '+esc(r.wCut.join(" · "))+'</div>':'')+
@@ -2045,6 +2047,7 @@ function onClick(e){
   else if(a==="pywok"){if(S.limited)return;pyPatch("payroll/m-"+S.month,{emp:{[el.dataset.no]:{wOk:el.dataset.v==="1"}}}).catch(fail)}
   else if(a==="pyfab"){if(S.limited)return;pyPatch("payroll/m-"+S.month,{emp:{[el.dataset.no]:{fab:{[el.dataset.d]:el.dataset.v==="1"}}}}).catch(fail)}
   else if(a==="pywno"){if(S.limited)return;const no=el.dataset.no;pyPatch("payroll/m-"+S.month,{emp:{[no]:{wNo:!pyEx(no).wNo}}}).catch(fail)}
+  else if(a==="pynso"){if(S.limited)return;const no=el.dataset.no;pyPatch("payroll/m-"+S.month,{emp:{[no]:{nsOk:!pyEx(no).nsOk}}}).catch(fail)}
   else if(a==="pyadd")pyPatch("payroll/settings",{emps:{[el.dataset.no]:{off:false}}}).catch(fail);
   else if(a==="pyqx"){S.pyQ="";render()}
   else if(a==="pyoff")pyPatch("payroll/settings",{emps:{[el.dataset.no]:{off:true}}}).catch(fail);
