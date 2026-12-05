@@ -414,14 +414,14 @@ const pkText=e=>{const t=[e&&e.code,e&&e.name,e&&e.message].filter(Boolean).join
   return"สแกนไม่สำเร็จ เข้าด้วยอีเมลแทนได้ (รหัสตรวจ: "+t.slice(0,120)+")"};
 const msg=e=>MSG[e&&e.code]||("เกิดข้อผิดพลาด: "+((e&&e.message)||""));
 
-/* คำนวณ (หน่วยขวดทั้งหมด): ยอดสต็อค = เหลือเมื่อวาน + รับเข้า · ร้านใช้ = ยอดสต็อค − นับได้ · ผลต่าง = ร้านใช้ − POS · บวก = ของขาด */
+/* คำนวณ (หน่วยขวดทั้งหมด): ยอดสต็อค = เหลือเมื่อวาน + รับเข้า · ร้านใช้ = ยอดสต็อค − นับได้ (โชว์ไว้ดู) · ผลต่าง = POS − นับได้วันนี้ (POS คือของเหลือในระบบ) · บวก = ของขาด */
 function calc(it,c,prevT){
   c=c||{};const per=it.per||1;
   const counted=c.wh!=null||c.front!=null;
   const total=counted?Math.round(((+c.wh||0)*per+(+c.front||0))*100)/100:null;
   const stock=prevT==null?null:prevT+(+c.recv||0);
   const used=stock!=null&&total!=null?stock-total:null;   // ร้านใช้
-  const diff=used!=null&&c.pos!=null?used-c.pos:null;
+  const diff=total!=null&&c.pos!=null?c.pos-total:null;   // เทียบ POS กับสต็อกวันนี้
   return{per,counted,total,stock,used,diff};
 }
 
@@ -442,7 +442,7 @@ function makeDemo(){
       db.counts[d2][it.id]={wh,front:fr,recv:0,shop_use:0,counted_by:"น้องเอ"};
       const t0=wh*per+fr,recv=r(5)===0?per:0,sold=Math.min(t0+recv,r(8)),miss=r(7)===0?1+r(2):0;
       let left=Math.max(0,t0+recv-sold-miss);
-      db.counts[d1][it.id]={recv,wh:it.per?Math.floor(left/per):0,front:it.per?left%per:left,pos:sold,counted_by:"น้องบี"}});
+      db.counts[d1][it.id]={recv,wh:it.per?Math.floor(left/per):0,front:it.per?left%per:left,pos:left+miss,counted_by:"น้องบี"}});
     db.days[d2]={checker:"น้องเอ",done_at:new Date(Date.now()-2*864e5).toISOString()};
     db.days[d1]={checker:"น้องบี",done_at:new Date(Date.now()-864e5).toISOString()};
   }
@@ -943,7 +943,6 @@ function rowData(){
 function resChip(r){
   const k=r.k;
   if(!k.counted)return'<span class="res na">ยังไม่นับ</span>';
-  if(k.stock==null)return'<span class="res na">ไม่มียอดยกมา</span>';
   if(k.diff==null)return'<span class="res na">รอ POS</span>';
   if(Math.abs(k.diff)<1e-9)return'<span class="res ok">ตรง ✓</span>';
   return k.diff>0?'<span class="res short">ขาด '+show(k.diff)+"</span>":'<span class="res over">เกิน '+show(-k.diff)+"</span>";
@@ -973,7 +972,7 @@ function sRow(r){
   return'<div class="srow'+cls+'" data-id="'+it.id+'"><div class="h"><div class="nm" style="flex:1">'+esc(it.name)+(S.edits.some(e=>e.item_id===it.id)?' <span class="edtag">มีการแก้</span>':"")+'</div><span data-res>'+resChip(r)+"</span></div>"+
     '<div class="pack">'+(it.per?'1 <span class="u-c">'+P+'</span> = '+it.per+' <span class="u-b">'+U+"</span>":'นับเป็น <span class="u-b">'+U+"</span> ทั้งหมด")+"</div>"+
     calcB(it)+
-    '<div class="posrow"><label for="pos-'+it.id+'">POS</label><input id="pos-'+it.id+'" data-pos inputmode="numeric" pattern="[0-9]*" placeholder="–" value="'+(c.pos==null?"":c.pos)+'"><span class="used">เทียบกับร้านใช้<br><b>'+show(k.used)+"</b> "+U+"</span></div>"+noteInput(it,c)+"</div>";
+    '<div class="posrow"><label for="pos-'+it.id+'">POS</label><input id="pos-'+it.id+'" data-pos inputmode="numeric" pattern="[0-9]*" placeholder="–" value="'+(c.pos==null?"":c.pos)+'"><span class="used">เทียบกับสต็อกวันนี้<br><b>'+show(k.total)+"</b> "+U+"</span></div>"+noteInput(it,c)+"</div>";
 }
 
 /* ประวัติการแก้ */
@@ -1004,11 +1003,11 @@ function monthTotals(days){
     let short=0;
     d.rows.forEach(({it,c,k})=>{
       if(!k.counted)return;
-      const t=items.get(it.id)||{it,used:0,pos:0,short:0,over:0,nopos:0};items.set(it.id,t);
-      if(k.used!=null)t.used+=k.stock-k.total;
-      t.pos+=+c.pos||0;
-      if(k.diff!=null){if(k.diff>1e-9){t.short+=k.diff;short++}else if(k.diff<-1e-9)t.over+=-k.diff}
-      else if(c.pos==null&&k.stock!=null)t.nopos++;
+      const t=items.get(it.id)||{it,used:0,short:0,over:0,bad:0,last:null,nopos:0};items.set(it.id,t);
+      if(k.used!=null)t.used+=k.used;
+      if(k.diff!=null){t.last=d.day;t.short=k.diff>1e-9?k.diff:0;t.over=k.diff<-1e-9?-k.diff:0;   // ขาด/เกินของวันล่าสุดที่ใส่ POS (ไม่บวกซ้ำทุกวัน)
+        if(Math.abs(k.diff)>1e-9){t.bad++;if(k.diff>0)short++}}
+      else if(c.pos==null)t.nopos++;
     });
     if(d.info&&d.info.done_at){const w=who.get(d.info.checker)||{name:d.info.checker,days:0,short:0};w.days++;w.short+=short;who.set(w.name,w)}
   });
@@ -1029,14 +1028,14 @@ function vMonth(){
   if(!days.length)return h+'<div class="empty">เดือนนี้ยังไม่มีการนับ</div>';
   const t=monthTotals(days),sh=t.items.filter(x=>x.short>0).sort((a,b)=>b.short-a.short),ov=t.items.filter(x=>x.over>0).sort((a,b)=>b.over-a.over);
   const sum=(l,f)=>l.reduce((a,x)=>a+x[f],0);
-  h+='<div class="kpis"><div class="kpi"><b class="num">'+days.length+'</b><span>วันที่มีการนับ</span></div><div class="kpi'+(sh.length?" bad":"")+'"><b class="num">'+show(sum(sh,"short"))+'</b><span>ของขาดรวม (ชิ้น)</span></div><div class="kpi"><b class="num">'+show(sum(ov,"over"))+'</b><span>ของเกินรวม</span></div><div class="kpi"><b class="num">'+S.mdata.edits.length+"</b><span>การแก้ย้อนหลัง</span></div></div>";
+  h+='<div class="kpis"><div class="kpi"><b class="num">'+days.length+'</b><span>วันที่มีการนับ</span></div><div class="kpi'+(sh.length?" bad":"")+'"><b class="num">'+show(sum(sh,"short"))+'</b><span>ขาดล่าสุด (ชิ้น)</span></div><div class="kpi"><b class="num">'+show(sum(ov,"over"))+'</b><span>เกินล่าสุด (ชิ้น)</span></div><div class="kpi"><b class="num">'+S.mdata.edits.length+"</b><span>การแก้ย้อนหลัง</span></div></div>";
   h+='<button class="btn primary block" data-act="report-month">ตาราง / PDF ทั้งเดือน</button>';
   h+=editsBox(S.mdata.edits,true);
   const notes=days.slice().reverse().flatMap(d=>d.rows.filter(r=>r.c.note).map(r=>({d:d.day,name:r.it.name,note:r.c.note})));
   if(notes.length)h+='<div class="panel"><h3>หมายเหตุในเดือนนี้</h3>'+notes.map(n=>'<button class="mrow day" data-goday="'+n.d+'"><div class="nm">'+esc(n.name)+"<small>"+fmtDay(n.d)+'</small><div class="notetext">'+esc(n.note)+"</div></div></button>").join("")+"</div>";
-  const mlist=(l,f,cls)=>l.map(x=>'<div class="mrow"><div class="nm">'+esc(x.it.name)+"<small>ร้านใช้ "+show(x.used)+" · POS "+show(x.pos)+'</small></div><span class="res '+cls+'">'+(f==="short"?"ขาด ":"เกิน ")+show(x[f])+"</span></div>").join("");
-  h+='<div class="panel"><h3>สินค้าที่ขาด (มากไปน้อย)</h3>'+(sh.length?mlist(sh,"short","short"):'<div class="muted">ไม่มีของขาดในเดือนนี้</div>')+"</div>";
-  if(ov.length)h+='<div class="panel"><h3>สินค้าที่เกิน</h3>'+mlist(ov,"over","over")+"</div>";
+  const mlist=(l,f,cls)=>l.map(x=>'<div class="mrow"><div class="nm">'+esc(x.it.name)+"<small>ไม่ตรง "+x.bad+" วัน · ล่าสุด "+(x.last?fmtDay(x.last):"–")+" · ร้านใช้รวม "+show(x.used)+'</small></div><span class="res '+cls+'">'+(f==="short"?"ขาด ":"เกิน ")+show(x[f])+"</span></div>").join("");
+  h+='<div class="panel"><h3>สินค้าที่ขาด ณ วันล่าสุด (มากไปน้อย)</h3>'+(sh.length?mlist(sh,"short","short"):'<div class="muted">ไม่มีของขาดในเดือนนี้</div>')+"</div>";
+  if(ov.length)h+='<div class="panel"><h3>สินค้าที่เกิน ณ วันล่าสุด</h3>'+mlist(ov,"over","over")+"</div>";
   if(t.who.length)h+='<div class="panel"><h3>ตามคนส่งยอด</h3>'+t.who.map(w=>'<div class="mrow"><div class="nm">'+esc(w.name)+"<small>ส่งยอด "+w.days+' วัน</small></div><span class="res na">รายการขาดในวันที่ส่ง '+w.short+"</span></div>").join("")+'<div class="muted" style="font-size:12px;margin-top:6px">ตัวเลขนี้บอกแค่ว่าวันที่คนนั้นส่งยอดมีรายการขาดกี่รายการ ไม่ได้แปลว่าคนนั้นทำของหาย</div></div>';
   h+='<div class="panel"><h3>รายวัน (กดเพื่อเปิดดู)</h3>'+days.slice().reverse().map(d=>{const n=d.rows.filter(r=>r.k.counted).length,b=d.rows.filter(r=>r.k.diff!=null&&Math.abs(r.k.diff)>1e-9).length,np=d.rows.filter(r=>r.k.counted&&r.c.pos==null).length;
     return'<button class="mrow day" data-goday="'+d.day+'"><div class="nm">'+fmtDay(d.day)+"<small>"+(d.info&&d.info.done_at?"ส่งโดย "+esc(d.info.checker):"ยังไม่กดส่ง")+" · นับ "+n+" รายการ</small></div>"+(b?'<span class="res short">ไม่ตรง '+b+"</span>":np?'<span class="res na">รอ POS</span>':'<span class="res ok">ตรง ✓</span>')+"</button>"}).join("")+"</div>";
@@ -1100,15 +1099,15 @@ function dayPages(){
       if(used!=null&&used<0)colors[6]="#C81E1E";if(bad)colors[8]="#C81E1E";if(over)colors[8]="#C2410C";if(d!=null&&Math.abs(d)<1e-9)colors[8]="#167A3E";if(!k.counted)colors[8]="#8A94A3";
       return{cells:[it.name,c.recv?show(+c.recv):"",cell(k.stock),cell(c.wh),cell(c.front),cell(k.total),cell(used),cell(c.pos),res,c.note||""],colors,bg:bad?"#FDE2E2":null}});
     return drawPages("สต็อกบาร์ · "+cat.name,fmtDay(S.day,{weekday:"long",month:"long",year:"numeric"})+"   ผู้ตรวจ: "+((inf&&inf.checker)||"ยังไม่ได้ส่ง"),
-      cat.id==="beer"?"#1E4FA8":"#8E1D3B",cols,rows,["ตัวเลขเป็นขวด (ช่องโกดังเป็นลัง) · ร้านใช้ = สต็อก − รวม · สต็อกรวมรับเข้าแล้ว"])});
+      cat.id==="beer"?"#1E4FA8":"#8E1D3B",cols,rows,["ตัวเลขเป็นขวด (ช่องโกดังเป็นลัง) · ร้านใช้ = สต็อก − รวม · ขาด/เกิน = POS − รวม (เทียบกับสต็อกวันนี้)"])});
 }
 function monthPages(){
   const days=monthDays(S.mdata,S.month),t=monthTotals(days);
-  const cols=[{t:"รายการ",w:240,left:1},{t:"ร้านใช้",w:95,bold:1},{t:"POS",w:85},{t:"ขาด",w:80,bold:1},{t:"เกิน",w:80},{t:"วันรอ POS",w:100},{t:"หมายเหตุ (วันที่)",w:320,wrap:1}];
+  const cols=[{t:"รายการ",w:240,left:1},{t:"ร้านใช้รวม",w:95},{t:"วันไม่ตรง",w:85},{t:"ขาด",w:80,bold:1},{t:"เกิน",w:80},{t:"วันรอ POS",w:100},{t:"หมายเหตุ (วันที่)",w:320,wrap:1}];
   const notesOf=id=>days.map(d=>{const r=d.rows.find(x=>x.it.id===id);return r&&r.c.note?fmtDay(d.day,{weekday:undefined})+": "+r.c.note:""}).filter(Boolean).join("\n");
   return CATS.flatMap(cat=>{const l=t.items.filter(x=>x.it.cat===cat.id).sort((a,b)=>a.it.sort-b.it.sort);if(!l.length)return[];
-    const rows=l.map(x=>({cells:[x.it.name,show(x.used),show(x.pos),x.short?show(x.short):"",x.over?show(x.over):"",x.nopos||"",notesOf(x.it.id)],colors:{3:"#C81E1E",4:"#C2410C"},bg:x.short?"#FDE2E2":null}));
-    return drawPages("สรุปเดือน · "+cat.name,monthName(S.month)+"   นับ "+days.length+" วัน",cat.id==="beer"?"#1E4FA8":"#8E1D3B",cols,rows,["ตัวเลขเป็นขวด"])});
+    const rows=l.map(x=>({cells:[x.it.name,show(x.used),x.bad||"",x.short?show(x.short):"",x.over?show(x.over):"",x.nopos||"",notesOf(x.it.id)],colors:{3:"#C81E1E",4:"#C2410C"},bg:x.short?"#FDE2E2":null}));
+    return drawPages("สรุปเดือน · "+cat.name,monthName(S.month)+"   นับ "+days.length+" วัน",cat.id==="beer"?"#1E4FA8":"#8E1D3B",cols,rows,["ตัวเลขเป็นขวด · ขาด/เกิน = ของวันล่าสุดที่ใส่ POS (POS − รวมที่นับได้) ไม่ได้บวกทุกวัน"])});
 }
 /* สร้างไฟล์ PDF จากรูปแต่ละหน้า (ไม่ต้องโหลดไลบรารีเพิ่ม) */
 function makePdf(pages){
