@@ -180,7 +180,7 @@ main{max-width:960px;margin:0 auto;padding:12px 16px 120px}
 .submitbar .btn.ghost{background:var(--warn-soft);color:var(--todo);border-color:transparent}
 
 /* owner tabs */
-.tabs{display:flex;gap:6px;overflow-x:auto;margin:0 -16px 12px;padding:0 16px;scrollbar-width:none}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
 .tabs button{flex:none;border:1px solid var(--line);background:var(--surface);border-radius:99px;padding:7px 14px;font-size:14px;font-weight:500}
 .tabs button[aria-pressed="true"]{background:var(--accent);color:var(--bg);border-color:var(--accent)}
 
@@ -344,7 +344,7 @@ body.wpadon .toast{bottom:auto;top:calc(env(safe-area-inset-top) + 64px)}
  .wpad .in{grid-auto-rows:41px;gap:4px}body.wpadon main{padding-bottom:210px;padding-top:3px}body.wpadon .wone{gap:4px}
 }
 .gftbtn{flex:none;color:#fff;text-decoration:none;border:1px solid rgba(255,255,255,.5);border-radius:10px;padding:7px 10px;font-weight:700;font-size:14px;white-space:nowrap}
-.barlogo{display:block;margin:0 auto 4px;border-radius:20px;background:#fff;object-fit:contain}.gftback{text-align:center;font-size:14px;color:var(--muted);text-decoration:underline;background:none;border:0;font:inherit;padding:8px}
+.barlogo{display:block;margin:0 auto 4px;object-fit:contain}.gftback{text-align:center;font-size:14px;color:var(--muted);text-decoration:underline;background:none;border:0;font:inherit;padding:8px}
 .homebtn{flex:none;background:#fff;color:#1C1716;border:0;border-radius:10px;padding:8px 12px;font-weight:700;font-size:15px;white-space:nowrap}
 body.wpadon .homebtn{padding:6px 12px}
 @media (max-width:420px){.top:has(.homebtn:not([hidden])) .brand{visibility:hidden}}
@@ -621,7 +621,7 @@ async function showLogin(){
   if(L.tab==="staff"&&L.names==null){L.names=[];API.names().then(n=>{L.names=n;if(!S.sess)showLogin()}).catch(e=>{L.msg=msg(e);if(!S.sess)showLogin()})}
   if(L.tab==="staff"&&L.gopen==null){L.gopen=false;API.guestOpen().then(v=>{L.gopen=v;if(!S.sess&&v)showLogin()}).catch(()=>{})}
   const st=L.tab==="staff";
-  let h='<div class="login"><img class="barlogo" src="../logo.jpg" alt="ไกด์ โฟกัส ทิกเกอร์ Restaurant" width="130" height="130"><h1>สต็อกบาร์น้ำ</h1><div class="seg"><button data-lt="staff" aria-pressed="'+st+'">พนักงานบาร์</button><button data-lt="owner" aria-pressed="'+!st+'">เจ้าของร้าน</button></div>';
+  let h='<div class="login"><img class="barlogo" src="../logo.png" alt="ไกด์ โฟกัส ทิกเกอร์ Restaurant" width="130" height="130"><h1>สต็อกบาร์น้ำ</h1><div class="seg"><button data-lt="staff" aria-pressed="'+st+'">พนักงานบาร์</button><button data-lt="owner" aria-pressed="'+!st+'">เจ้าของร้าน</button></div>';
   if(st){
     h+='<div><div class="muted" style="font-size:14px;margin-bottom:8px">เลือกชื่อของคุณ</div><div class="names">'+
       (L.names.length?L.names.map(n=>'<button data-name="'+esc(n)+'" aria-pressed="'+(!L.guest&&L.name===n)+'">'+esc(n)+"</button>").join(""):'<span class="muted" style="font-size:14px">ยังไม่มีรายชื่อ ให้เจ้าของเพิ่มชื่อในเมนู “พนักงาน”</span>')+"</div></div>";

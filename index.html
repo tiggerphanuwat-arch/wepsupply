@@ -289,9 +289,9 @@ main{padding-left:max(14px,env(safe-area-inset-left,0px));padding-right:max(14px
 .pyc{border-left:4px solid var(--good)}.pyc.todo{border-left-color:var(--bad)}.pyc.open .pyhead{border-bottom:1px solid var(--line)}
 .pysetd{border:1px dashed var(--line);border-radius:12px;padding:0 10px;margin-bottom:8px}.pysetd summary{cursor:pointer;font-weight:700;font-size:14px;padding:10px 0}.pysetb{display:grid;gap:8px;padding-bottom:10px}
 .pyqrrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.pycash{display:flex;justify-content:space-between;align-items:center;font-weight:600}.pycash b{font-size:18px}
-.mark{object-fit:cover}
+img.mark{object-fit:contain;background:none;border-radius:0}
 .appbar{display:flex;align-items:center;gap:10px;margin-bottom:12px}.appbar b{font-size:18px}
-.menuh{display:grid;justify-items:center;gap:4px;margin:4px 0 16px;text-align:center}.logo{display:block;border-radius:24px;background:#fff;object-fit:contain}.barbtn{text-decoration:none;justify-content:center;font-weight:600;border:2px solid var(--accent);color:var(--accent)}.loginlogo,.stafflogo{display:flex;justify-content:center;margin:0 0 12px}.stafflogo .logo{border-radius:16px}
+.menuh{display:grid;justify-items:center;gap:4px;margin:4px 0 16px;text-align:center}.logo{display:block;object-fit:contain}.logo-slot{display:block}.barbtn{text-decoration:none;justify-content:center;font-weight:600;border:2px solid var(--accent);color:var(--accent)}.loginlogo,.stafflogo{display:flex;justify-content:center;margin:0 0 12px}
 .menug{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}@media (min-width:700px){.menug{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .menut{position:relative;display:grid;gap:4px;text-align:left;padding:20px 18px;border-radius:18px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;cursor:pointer;box-shadow:0 1px 0 var(--line)}.menut:active{transform:scale(.99)}
 .menut .mi{font-size:34px;line-height:1}.menut b{font-size:20px}.menut small{color:var(--muted);font-size:13px}.menut .badge{position:absolute;top:12px;right:12px;display:inline-grid;place-items:center;min-width:24px;height:24px;padding:0 6px;border-radius:12px;background:var(--bad);color:#fff;font-weight:700;font-size:13px}
@@ -363,9 +363,9 @@ th{font-size:12px;color:var(--muted);font-weight:600;border-top:0}
 </style>
 
 <div class="app" id="app">
-  <nav class="rail" aria-label="เมนู"><div class="brand"><img class="mark" src="icon-192.png" alt="">Guide Focus Tigger</div><button type="button" class="rbtn" id="railmenu">☰ <span>เมนูหลัก</span></button><div id="railbtns"></div></nav>
+  <nav class="rail" aria-label="เมนู"><div class="brand"><img class="mark" src="mark.png" alt="">Guide Focus Tigger</div><button type="button" class="rbtn" id="railmenu">☰ <span>เมนูหลัก</span></button><div id="railbtns"></div></nav>
   <main>
-    <div class="head"><div class="brand"><img class="mark" src="icon-192.png" alt="">Guide Focus Tigger</div><div class="headr"><button class="btn sm" id="menubtn" hidden>☰ เมนู</button><div class="sync" id="sync"><span class="dot"></span>กำลังเชื่อมต่อ…</div><button class="gear" id="biobtn" hidden aria-label="สแกนนิ้วเข้าแอป" title="สแกนนิ้วเข้าแอป"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M5 6.5A9 9 0 0 1 19 6.5M3.5 11a8.5 8.5 0 0 1 17 0c0 2-.2 3.5-.6 5M7 19c-1-2-1.5-4.500-1.500-7a6.500 6.500 0 0 1 13 0c0 3-.4 5.5-1.2 7.500M9.5 21c-1.2-2.600-1.500-5.500-1.500-9a4 4 0 0 1 8 0c0 4-.5 7-1.5 9.500M12 12c0 4-.2 6.800-1 9.500"/></svg></button><button class="btn sm" id="logout" hidden>ออก</button><button class="gear" id="gear" hidden aria-label="ตั้งค่า"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div></div>
+    <div class="head"><div class="brand"><img class="mark" src="mark.png" alt="">Guide Focus Tigger</div><div class="headr"><button class="btn sm" id="menubtn" hidden>☰ เมนู</button><div class="sync" id="sync"><span class="dot"></span>กำลังเชื่อมต่อ…</div><button class="gear" id="biobtn" hidden aria-label="สแกนนิ้วเข้าแอป" title="สแกนนิ้วเข้าแอป"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M5 6.5A9 9 0 0 1 19 6.5M3.5 11a8.5 8.5 0 0 1 17 0c0 2-.2 3.5-.6 5M7 19c-1-2-1.5-4.500-1.500-7a6.500 6.500 0 0 1 13 0c0 3-.4 5.5-1.2 7.500M9.5 21c-1.2-2.600-1.500-5.500-1.500-9a4 4 0 0 1 8 0c0 4-.5 7-1.5 9.500M12 12c0 4-.2 6.800-1 9.500"/></svg></button><button class="btn sm" id="logout" hidden>ออก</button><button class="gear" id="gear" hidden aria-label="ตั้งค่า"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div></div>
     <div id="banner"></div>
     <section id="view"><div class="loading">กำลังโหลด…</div></section>
   </main>
@@ -667,7 +667,7 @@ async function bioDisable(){
 function bioLock(){
   bioLocked=true;["app","stickyroot","poproot","lockroot"].forEach(i=>{const el=document.getElementById(i);if(el)el.inert=true});
   const r=document.getElementById("biolockroot");
-  r.innerHTML='<div class="lock"><div class="lockin"><span class="mark" style="width:52px;height:52px;font-size:22px;border-radius:14px">฿</span><h2>สแกนนิ้วเพื่อเข้าใช้งาน</h2><div class="lockmsg" id="biomsg"></div><button class="btn primary block sendbtn" id="biogo">สแกนนิ้ว / Face ID</button><button class="btn sm" id="biopw">เข้าด้วยรหัสผ่านหรือ PIN แทน</button></div></div>';
+  r.innerHTML='<div class="lock"><div class="lockin"><img class="mark" src="mark.png" alt="" style="width:72px;height:72px"><h2>สแกนนิ้วเพื่อเข้าใช้งาน</h2><div class="lockmsg" id="biomsg"></div><button class="btn primary block sendbtn" id="biogo">สแกนนิ้ว / Face ID</button><button class="btn sm" id="biopw">เข้าด้วยรหัสผ่านหรือ PIN แทน</button></div></div>';
   r.querySelector("#biogo").addEventListener("click",async()=>{const m=r.querySelector("#biomsg");m.textContent="";
     try{const d=await passkeySignIn();if(d.user.id!==S.me){location.reload();return}bioUnlock()}catch(e){m.textContent=pkMsg(e)}});
   r.querySelector("#biopw").addEventListener("click",()=>logout())}
@@ -697,7 +697,7 @@ function drawLock(msg){
   const r=document.getElementById("lockroot");
   if(!S.lock.locked){r.innerHTML="";return}
   const n=S.lock.entry.length;
-  r.innerHTML='<div class="lock"><div class="lockin"><span class="mark" style="width:52px;height:52px;font-size:22px;border-radius:14px">฿</span><h2>ใส่รหัส PIN</h2><div style="color:var(--muted);font-size:14px;margin-top:-10px">'+(S.role==="owner"?"PIN ของเจ้าของร้าน":"PIN ของพนักงาน")+'</div><div class="pins" id="pins">'+[0,1,2,3].map(i=>'<i class="'+(i<n?"on":"")+'"></i>').join("")+'</div><div class="lockmsg" id="lockmsg">'+esc(msg||"")+'</div><div class="pad">'+[1,2,3,4,5,6,7,8,9].map(k=>'<button data-k="'+k+'">'+k+'</button>').join("")+'<button class="txt" data-k="clr">ล้าง</button><button data-k="0">0</button><button class="txt" data-k="del">ลบ</button></div>'+(S.role==="owner"?'<div style="font-size:12px;color:var(--muted)">ลืมรหัส: กด “ออกจากระบบ” แล้วเข้าสู่ระบบใหม่ จะเข้าได้ทันที</div><button class="btn sm" id="lklogout" style="justify-self:center">ออกจากระบบ</button>':'<div style="font-size:12px;color:var(--muted)">ลืมรหัส: ถามเจ้าของร้าน</div>')+'</div></div>';
+  r.innerHTML='<div class="lock"><div class="lockin"><img class="mark" src="mark.png" alt="" style="width:72px;height:72px"><h2>ใส่รหัส PIN</h2><div style="color:var(--muted);font-size:14px;margin-top:-10px">'+(S.role==="owner"?"PIN ของเจ้าของร้าน":"PIN ของพนักงาน")+'</div><div class="pins" id="pins">'+[0,1,2,3].map(i=>'<i class="'+(i<n?"on":"")+'"></i>').join("")+'</div><div class="lockmsg" id="lockmsg">'+esc(msg||"")+'</div><div class="pad">'+[1,2,3,4,5,6,7,8,9].map(k=>'<button data-k="'+k+'">'+k+'</button>').join("")+'<button class="txt" data-k="clr">ล้าง</button><button data-k="0">0</button><button class="txt" data-k="del">ลบ</button></div>'+(S.role==="owner"?'<div style="font-size:12px;color:var(--muted)">ลืมรหัส: กด “ออกจากระบบ” แล้วเข้าสู่ระบบใหม่ จะเข้าได้ทันที</div><button class="btn sm" id="lklogout" style="justify-self:center">ออกจากระบบ</button>':'<div style="font-size:12px;color:var(--muted)">ลืมรหัส: ถามเจ้าของร้าน</div>')+'</div></div>';
   r.querySelectorAll("[data-k]").forEach(b=>b.addEventListener("click",()=>pinKey(b.dataset.k)));
   const lk=document.getElementById("lklogout");lk&&lk.addEventListener("click",logout);
 }
@@ -1055,7 +1055,10 @@ function subQueue(){S.qKey=qDay();const key=S.qKey;un.qu&&un.qu();un.qu=db.doc("
   if(!s.exists&&S.qMade!==key){S.qMade=key;const ref=db.doc("queue/"+key);ref.get().then(g=>{if(!g.exists)return ref.set({day:key,items:{}})}).catch(()=>{})}   // สร้างเอกสารคิวของวันไว้ก่อน กันลงคิวพร้อมกันแล้วทับกัน
   render()},err)}
 setInterval(()=>{if(S.role==="owner"&&S.qKey&&S.qKey!==qDay())subQueue();document.querySelectorAll("[data-since]").forEach(el=>el.textContent=waitTxt(+el.dataset.since))},15000);
-const LOGO=(w,cls)=>'<img class="logo'+(cls?" "+cls:"")+'" src="logo.jpg" alt="ไกด์ โฟกัส ทิกเกอร์ Restaurant" width="'+w+'" height="'+w+'">';
+const LOGO=w=>'<span class="logo-slot" data-w="'+w+'" style="width:'+w+'px;height:'+w+'px"></span>';   // ใส่ช่องว่างไว้ก่อน แล้วเอารูปเดิมมาวาง: หน้าวาดใหม่บ่อยแต่รูปไม่กระพริบ
+const LOGOS={};
+function fillLogos(){document.querySelectorAll(".logo-slot").forEach(s=>{const w=s.dataset.w;let im=LOGOS[w];if(!im){im=new Image(+w,+w);im.className="logo";im.alt="ไกด์ โฟกัส ทิกเกอร์ Restaurant";im.decoding="sync";im.src="logo.png";LOGOS[w]=im}s.replaceWith(im)})}
+new MutationObserver(fillLogos).observe(document.documentElement,{childList:true,subtree:true});
 const appBar=t=>'<div class="appbar"><button type="button" class="btn sm" data-act="gomenu">‹ เมนูหลัก</button><b>'+t+'</b></div>';
 function vMenu(){const rv=(S.resv||[]).filter(r=>r.date===today()),qw=qList().filter(x=>x.st==="wait").length;
   const sub={resv:(rv.length?'วันนี้จอง '+rv.length+' โต๊ะ':'วันนี้ยังไม่มีจอง')+(qw?' · รอคิว '+qw:'')};
@@ -1366,7 +1369,7 @@ function pySlipLines(x){const r=x.r,L=[];
   L.push(["ค่าทักษะ",r.skill,"+"],["1. เบิกเงิน/เบิกเสื้อ",r.adv,"−"],["2. ประกันสังคม",r.sso,"−"]);
   return L.filter(l=>l[1]||!l[2])}
 function pySlip(x){const r=x.r,L=pySlipLines(x);
-  return '<div class="slip"><div class="sl-h"><span class="sl-lg"><img src="logo.jpg" alt=""><b>สลิปเงินเดือน</b></span><span>'+esc(thM(S.month))+'</span></div>'+
+  return '<div class="slip"><div class="sl-h"><span class="sl-lg"><img src="logo.png" alt=""><b>สลิปเงินเดือน</b></span><span>'+esc(thM(S.month))+'</span></div>'+
     '<div class="sl-n">'+(x.man?'':esc(x.no)+'. ')+esc(x.a.name)+'</div><div class="sl-s">'+(x.man?'พาสไทม์ (กรอกเอง)':x.pt?'พาสไทม์':'พนักงานประจำ')+' · '+(pyPayOf(x.man?x.k:x.no).pay==="cash"?'จ่ายเงินสด':'โอนพร้อมเพย์')+' · มาทำงาน '+(x.pt?r.present:r.worked)+' วัน</div>'+
     '<table class="sl-t">'+L.map(l=>'<tr><td>'+(l[2]?l[2]+' ':'')+esc(l[0])+'</td><td>'+(l[2]==="−"?'−':'')+money(l[1])+'</td></tr>').join("")+'</table>'+
     '<div class="sl-net"><span>รับสุทธิ</span><b>฿'+money(r.net)+'</b></div>'+
