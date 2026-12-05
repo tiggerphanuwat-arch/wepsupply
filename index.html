@@ -1102,7 +1102,7 @@ const pyBox=(n,t,body,bad)=>'<div class="pybox'+(bad?' bad':'')+'"><div class="p
 /* วันที่ขาดงาน: เจ้าของติ๊กได้ทีละวันว่า "ได้เงิน" หรือ "หักเงิน" (ค่าเริ่มต้น = หักตามกฎ) */
 const pyAbs=(no,r,ro)=>r.absDays.length?'<div class="pyabs"><div class="popsub" style="margin:0">วันที่ขาดงาน แตะเพื่อเลือกว่าได้เงินหรือหักเงิน</div>'+r.absDays.map(x=>'<div class="pyabsr"><span>วันที่ '+x.d+' '+esc(pyWd(S.month,x.d))+'</span>'+pySeg("pyab",no,x.paid?"1":"0",[["0","หักเงินตามกฎ"],["1","ขาดงาน ได้เงิน"]],ro,"sm").replace(/data-act="pyab"/g,'data-act="pyab" data-d="'+x.d+'"')+'</div>').join("")+'</div>':'';
 function pyTail(no,r,ro){
-  return '<div class="pyxr"><label for="px-'+esc(no)+'-skill">+ ค่าทักษะ (ได้ทุกเดือน)</label><input class="inp num pys" id="px-'+esc(no)+'-skill" data-no="'+esc(no)+'" data-f="skill" inputmode="decimal" placeholder="0" value="'+(r.skill||"")+'"'+ro+'></div>'+
+  return (r.skill?pyLine("+ ค่าทักษะ",r.skill):'')+
     '<div class="pyxr"><label for="px-'+esc(no)+'-adv">− 1. เบิกเงิน/เบิกเสื้อ</label><input class="inp num pyxi" id="px-'+esc(no)+'-adv" data-no="'+esc(no)+'" data-f="adv" inputmode="decimal" placeholder="0" value="'+(r.adv||"")+'"'+ro+'></div>'+
     '<div class="pyxr"><label for="px-'+esc(no)+'-sso">− 2. ประกันสังคม</label><input class="inp num pyxi" id="px-'+esc(no)+'-sso" data-no="'+esc(no)+'" data-f="sso" inputmode="decimal" placeholder="0" value="'+(r.sso||"")+'"'+ro+'></div>'+
     '<div class="pynet"><span>รับสุทธิ</span><b class="num">฿'+money0(r.net)+'</b></div>'+
