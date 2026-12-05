@@ -279,6 +279,7 @@ main{padding-left:max(14px,env(safe-area-inset-left,0px));padding-right:max(14px
 .pyabs{display:grid;gap:6px;padding:8px 10px;border-radius:10px;background:var(--bg);margin:4px 0}.pyabsr{display:grid;grid-template-columns:90px 1fr;gap:6px;align-items:center;font-size:13px;font-weight:600}
 .pygrid{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;align-items:start}@media (min-width:920px){.pygrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .pysearch{display:flex;gap:8px;margin-bottom:4px;position:sticky;top:calc(env(safe-area-inset-top,0px) + 60px);z-index:20;background:var(--bg);padding:4px 0}.pysearch .inp{flex:1}
+.pyask.done{border-color:var(--line);background:var(--bg);color:var(--ink)}
 .pyd summary{cursor:pointer;font-weight:600;padding:6px 0;color:var(--accent)}.pyt{width:100%;border-collapse:collapse;font-size:12px}.pyt th,.pyt td{padding:4px 3px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}.pyt td.num{text-align:right;white-space:nowrap}.pyt tr.bad td{color:var(--bad);background:var(--bad-soft)}.pyt tr.hol td{color:var(--good);background:var(--good-soft)}
 .fxrow{display:grid;gap:4px;padding:6px 0;border-bottom:1px solid var(--line)}.fxrow:last-of-type{border-bottom:0}
 .fxl{display:grid;grid-template-columns:minmax(0,1fr) 100px 42px;gap:6px;align-items:center}.fxl2{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:center}
@@ -1058,7 +1059,9 @@ function pyCalc(set,att,hol,ex){ex=ex||{};const card=ex.card||{},pab=ex.pab||{};
   const lc=S.month>=PY_LATECUT_FROM;   // กฎสายแล้วลดสวัสดิการ เริ่มใช้ ธ.ค. 2569
   if(!lc);else if(r.lateMin>10)r.wCut.push("สายรวม "+r.lateMin+" นาที เกิน 10 นาที ไม่ได้สวัสดิการ");else if(r.lateMin>5)r.wCut.push("สายรวม "+r.lateMin+" นาที (6-10 นาที) ลด 1 วัน");
   if(r.cardMin)r.wCut.push("ไปต่อบัตร ลด 1 วัน");
-  r.welfare=lc&&r.lateMin>10?0:Math.max(0,r.wBase-(lc&&r.lateMin>5?1:0)-(r.cardMin?1:0));r.bonus=r.welfare*daily;
+  /* หยุดงานเอง (ขาดงานที่หักเงิน) → ไม่ได้สวัสดิการวันหยุด เว้นแต่เจ้าของกดยืนยันว่าให้ได้ (ex.wOk) */
+  r.wAsk=r.absent>0&&r.wBase>0;r.wOk=ex.wOk;if(r.wAsk&&ex.wOk!==true)r.wCut.push("หยุดงานเอง "+r.absent+" วัน ไม่ได้สวัสดิการ");
+  r.welfare=(lc&&r.lateMin>10)||(r.wAsk&&ex.wOk!==true)?0:Math.max(0,r.wBase-(lc&&r.lateMin>5?1:0)-(r.cardMin?1:0));r.bonus=r.welfare*daily;
   r.adv=Number(ex.adv)||0;r.sso=Number(ex.sso)||0;r.note=ex.note||"";   // เบิกเงิน/เบิกเสื้อ และประกันสังคม: เจ้าของกรอกเอง หักจากเงินเดือนตรงๆ
   r.skill=Number(set.skill)||0;   // ค่าทักษะ: ได้ทุกเดือน ตั้งไว้ที่ตัวพนักงาน
   r.ded=r.absDed+r.holSelfDed+r.holExtraDed+r.noInDed+r.lateDed+r.cardDed+r.earlyDed+r.noOutDed;r.net=Math.floor(base-r.ded+r.bonus+r.skill-r.adv-r.sso);
@@ -1139,7 +1142,8 @@ function pyCardFT(no,e,a,hol,ex,ro){
     pyLine("− ขาดงาน "+r.absent+" วัน",r.absDed,1)+(r.holSelf?pyLine("− วันหยุดร้าน "+r.holSelf+" วัน (หยุดงานเองด้วย จึงหัก)",r.holSelfDed,1):"")+(r.absPaid?'<div class="popsub" style="margin:0;color:var(--good)">ขาดงานแต่ได้เงิน '+r.absPaid+' วัน (ไม่หัก)</div>':'')+pyAbs(no,r,ro)+(r.holExtra?pyLine("− วันหยุดบริษัทเกิน "+PY_WELFARE+" วัน "+r.holExtra+" วัน",r.holExtraDed,1):"")+
     pyLine("− มาสาย "+r.lateMin+" นาที × "+PY_LATE+" บาท",r.lateDed,1)+(r.cardMin?pyLine("− สายเพราะไปต่อบัตร "+r.cardMin+" นาที (คิดแบบออกก่อนเวลา)",r.cardDed,1):"")+
     pyLine("− ออกก่อนเวลา "+r.earlyMin+" นาที",r.earlyDed,1)+pyLine("− ไม่มีเวลาสแกนเข้า "+r.noIn+" ช่อง × "+PY_NOOUT,r.noInDed,1)+pyLine("− ไม่มีเวลาสแกนออก "+r.noOut+" ช่อง × "+PY_NOOUT,r.noOutDed,1)+
-    pyLine("+ สวัสดิการวันหยุดเหลือ "+r.welfare+" วัน",r.bonus)+(r.wCut.length?'<div class="popsub" style="margin:0;color:var(--bad)">จากเดิม '+r.wBase+' วัน · '+esc(r.wCut.join(" · "))+'</div>':'')+
+    pyLine("+ สวัสดิการวันหยุดเหลือ "+r.welfare+" วัน",r.bonus)+
+    (r.wAsk?'<div class="pyask'+(r.wOk===undefined?'':' done')+'"><b>หยุดงานเอง '+r.absent+' วัน · ได้สวัสดิการวันหยุดไหม?</b>'+pySeg("pywok",no,r.wOk===true?"1":r.wOk===false?"0":"",[["0","ไม่ได้สวัสดิการ"],["1","ให้ได้สวัสดิการ"]],ro,"sm")+(r.wOk===undefined?'<div class="popsub" style="margin:0">ถ้ายังไม่ตอบ ระบบไม่ให้สวัสดิการไว้ก่อน</div>':'')+'</div>':'')+(r.wCut.length?'<div class="popsub" style="margin:0;color:var(--bad)">จากเดิม '+r.wBase+' วัน · '+esc(r.wCut.join(" · "))+'</div>':'')+
     (r.asks.length?'<div class="pyask"><b>ถามก่อน: มาสายตั้งแต่ 3 ชั่วโมง ไปต่อบัตรหรือเปล่า?</b>'+r.asks.map(x=>'<div class="pyaskr"><span>วันที่ '+x.d+' '+esc(pyWd(m,x.d))+' · เข้า '+esc(x.i)+' · สาย '+Math.floor(x.lateMin/60)+' ชม. '+(x.lateMin%60)+' นาที</span><div><button type="button" class="btn sm" data-act="pycard" data-v="1" data-no="'+esc(no)+'" data-d="'+x.d+'"'+ro+'>ไปต่อบัตร</button><button type="button" class="btn sm" data-act="pycard" data-v="0" data-no="'+esc(no)+'" data-d="'+x.d+'"'+ro+'>ไม่ใช่ หักสายปกติ</button></div></div>').join("")+'<div class="popsub" style="margin:0">ถ้ายังไม่ตอบ ระบบหักสายปกติไว้ก่อน</div></div>':'')+
     pyTail(no,r,ro));
   h+='<details class="pyd"'+(S.pyOpen&&S.pyOpen[no]?' open':'')+'><summary data-act="pyopen" data-no="'+esc(no)+'">ดูรายวัน</summary><div class="popsub" style="margin:0 0 6px">วันที่สายตั้งแต่ 3 ชั่วโมง ถ้าไปต่อบัตร ระบบหักแบบออกก่อนเวลาแทนนาทีละ '+PY_LATE+' บาท</div><table class="pyt"><tr><th>วัน</th><th>เข้า</th><th>ออก</th><th>หมายเหตุ</th><th>หัก</th></tr>'+
@@ -2029,6 +2033,7 @@ function onClick(e){
   else if(a==="pywkall"){if(S.limited)return;const wk={};PT_WD.forEach(([w])=>wk[w]=el.dataset.v);pyPatch("payroll/m-"+S.month,{emp:{[el.dataset.no]:{wk}}}).catch(fail)}
   else if(a==="pyab"){if(S.limited)return;pyPatch("payroll/m-"+S.month,{emp:{[el.dataset.no]:{pab:{[el.dataset.d]:el.dataset.v==="1"}}}}).catch(fail)}
   else if(a==="pyprint")pyPrint();
+  else if(a==="pywok"){if(S.limited)return;pyPatch("payroll/m-"+S.month,{emp:{[el.dataset.no]:{wOk:el.dataset.v==="1"}}}).catch(fail)}
   else if(a==="pyadd")pyPatch("payroll/settings",{emps:{[el.dataset.no]:{off:false}}}).catch(fail);
   else if(a==="pyqx"){S.pyQ="";render()}
   else if(a==="pyoff")pyPatch("payroll/settings",{emps:{[el.dataset.no]:{off:true}}}).catch(fail);
