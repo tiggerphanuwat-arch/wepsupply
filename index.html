@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Guide Focus Tigger</title>
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#FACC15">
+<meta name="theme-color" content="#1C1716">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -19,8 +19,8 @@
 <style>
 /* Layout: staff get one "send an amount" screen; the owner gets an inbox to pay by PromptPay QR, the paper-style daily sheet, contacts, a monthly summary and a printable PDF */
 :root{
-  --bg:#FFFBEA; --surface:#FFFFFF; --surface-2:#FFF5CC; --line:#F0E3AE;
-  --ink:#2A2410; --muted:#6F6647; --accent:#806000; --brand:#FACC15; --accent-ink:#2A2410; --accent-soft:#FFF1B3;
+  --bg:#FBF7F5; --surface:#FFFFFF; --surface-2:#F6ECE9; --line:#EADBD6;
+  --ink:#1C1716; --muted:#6E625F; --accent:#C62828; --brand:#1C1716; --accent-ink:#FFFFFF; --accent-soft:#FDE8E6;
   --sup:#806000; --market:#B4570B; --supply:#5B4FC4; --personal:#B83280; --office:#2B6CB0; --repair:#7A4A2A; --welfare:#0E7490;
   --good:#167A3E; --good-soft:#DCF3E4; --bad:#B42318; --bad-soft:#FBE1DE; --warn:#B45309; --warn-soft:#FDEBD3; --blue:#1D4ED8;
   --font:"IBM Plex Sans Thai",-apple-system,"Sukhumvit Set","Thonburi",system-ui,sans-serif;
@@ -62,7 +62,7 @@ main{padding-left:max(14px,env(safe-area-inset-left,0px));padding-right:max(14px
 .lnkrow{display:flex;justify-content:space-between;gap:8px}
 .gear{width:38px;height:38px;border-radius:10px;border:1px solid var(--line);background:var(--surface);display:grid;place-items:center}
 .gear svg{width:19px;height:19px}
-.banner{border-radius:12px;padding:10px 14px;font-size:13px;margin-bottom:10px;background:var(--accent-soft);color:var(--accent);display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.banner{border-radius:12px;padding:10px 14px;font-size:13px;margin-bottom:10px;background:var(--surface-2);color:var(--ink);display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
 .banner.warn{background:var(--warn-soft);color:var(--warn)}
 
 .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--surface);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(6,1fr);padding:0 env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
@@ -291,7 +291,7 @@ main{padding-left:max(14px,env(safe-area-inset-left,0px));padding-right:max(14px
 .pyqrrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.pycash{display:flex;justify-content:space-between;align-items:center;font-weight:600}.pycash b{font-size:18px}
 .mark{object-fit:cover}
 .appbar{display:flex;align-items:center;gap:10px;margin-bottom:12px}.appbar b{font-size:18px}
-.menuh{display:flex;align-items:center;gap:14px;margin:8px 0 18px}.menuh img{border-radius:16px}.menuh h1{margin:0;font-size:24px}
+.menuh{display:grid;justify-items:center;gap:4px;margin:4px 0 16px;text-align:center}.logo{display:block;border-radius:24px;background:#fff;object-fit:contain}.loginlogo,.stafflogo{display:flex;justify-content:center;margin:0 0 12px}.stafflogo .logo{border-radius:16px}
 .menug{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}@media (min-width:700px){.menug{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .menut{position:relative;display:grid;gap:4px;text-align:left;padding:20px 18px;border-radius:18px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;cursor:pointer;box-shadow:0 1px 0 var(--line)}.menut:active{transform:scale(.99)}
 .menut .mi{font-size:34px;line-height:1}.menut b{font-size:20px}.menut small{color:var(--muted);font-size:13px}.menut .badge{position:absolute;top:12px;right:12px;display:inline-grid;place-items:center;min-width:24px;height:24px;padding:0 6px;border-radius:12px;background:var(--bad);color:#fff;font-weight:700;font-size:13px}
@@ -315,7 +315,7 @@ main{padding-left:max(14px,env(safe-area-inset-left,0px));padding-right:max(14px
 .kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:14px}
 .kpi{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px;min-width:0}
 .kpi .k{font-size:12px;color:var(--muted)} .kpi .v{font-size:20px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.kpi.t{background:var(--brand);border-color:var(--brand);color:var(--accent-ink)} .kpi.t .k{color:inherit;opacity:.85}
+.kpi.t{background:var(--accent);border-color:var(--accent);color:#fff} .kpi.t .k{color:inherit;opacity:.85}
 .chart{padding:12px 14px;overflow-x:auto}
 .bars{display:flex;align-items:flex-end;gap:3px;height:130px;min-width:420px;border-bottom:1px solid var(--line)}
 .bcol{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;cursor:pointer}
@@ -837,7 +837,7 @@ function ownerHome(c,w,h){
     (w||h?'<button type="button" class="btn block" data-act="recheck">↩ ส่งกลับไปตรวจใหม่ทั้งหมด</button>':'')+
     '<button type="button" class="lnk" data-act="toggleall">'+(S.showAll?"ซ่อนรายการทั้งหมด":"ดูรายการทั้งหมด")+'</button></div>'+heldHome()}
 function vStaff(){
-  const st=S.staff;let h='<div class="staff">'+(S.isOwner?'<div class="banner"><span>คุณกำลังดูหน้าของพนักงาน</span><button class="btn sm" data-act="toowner">กลับหน้าเจ้าของ</button></div>':'')+
+  const st=S.staff;let h='<div class="staff"><div class="stafflogo">'+LOGO(96)+'</div>'+(S.isOwner?'<div class="banner"><span>คุณกำลังดูหน้าของพนักงาน</span><button class="btn sm" data-act="toowner">กลับหน้าเจ้าของ</button></div>':'')+
     '<div><div class="hello">ส่งยอดให้เจ้าของ</div><div style="color:var(--muted)">'+esc(thD(S.date))+'</div></div>'+staffHome()+
 '';
   const g=st.group;const isSup=g==="sup";
@@ -1054,10 +1054,11 @@ function subQueue(){S.qKey=qDay();const key=S.qKey;un.qu&&un.qu();un.qu=db.doc("
   if(!s.exists&&S.qMade!==key){S.qMade=key;const ref=db.doc("queue/"+key);ref.get().then(g=>{if(!g.exists)return ref.set({day:key,items:{}})}).catch(()=>{})}   // สร้างเอกสารคิวของวันไว้ก่อน กันลงคิวพร้อมกันแล้วทับกัน
   render()},err)}
 setInterval(()=>{if(S.role==="owner"&&S.qKey&&S.qKey!==qDay())subQueue();document.querySelectorAll("[data-since]").forEach(el=>el.textContent=waitTxt(+el.dataset.since))},15000);
+const LOGO=(w,cls)=>'<img class="logo'+(cls?" "+cls:"")+'" src="logo.jpg" alt="ไกด์ โฟกัส ทิกเกอร์ Restaurant" width="'+w+'" height="'+w+'">';
 const appBar=t=>'<div class="appbar"><button type="button" class="btn sm" data-act="gomenu">‹ เมนูหลัก</button><b>'+t+'</b></div>';
 function vMenu(){const rv=(S.resv||[]).filter(r=>r.date===today()),qw=qList().filter(x=>x.st==="wait").length;
   const sub={resv:(rv.length?'วันนี้จอง '+rv.length+' โต๊ะ':'วันนี้ยังไม่มีจอง')+(qw?' · รอคิว '+qw:'')};
-  return '<div class="menuh"><img src="icon-192.png" alt="" width="64" height="64"><div><h1>Guide Focus Tigger</h1><div class="sub">เลือกระบบที่จะใช้งาน</div></div></div><div class="menug">'+
+  return '<div class="menuh">'+LOGO(200)+'<div class="sub">เลือกระบบที่จะใช้งาน</div></div><div class="menug">'+
     APPS.map(([k,ic,t,d])=>'<button type="button" class="menut" data-act="goapp" data-app="'+k+'"><span class="mi">'+ic+'</span><b>'+t+'</b><small>'+esc(sub[k]||d)+'</small>'+(k==="resv"&&qw?'<span class="badge">'+qw+'</span>':'')+'</button>').join("")+'</div>'}
 /* ---- โต๊ะจอง ---- */
 const DEP=[[0,"ไม่มีมัดจำ"],[500,"มัดจำ 500"],[1000,"มัดจำ 1,000"]];
@@ -1364,7 +1365,7 @@ function pySlipLines(x){const r=x.r,L=[];
   L.push(["ค่าทักษะ",r.skill,"+"],["1. เบิกเงิน/เบิกเสื้อ",r.adv,"−"],["2. ประกันสังคม",r.sso,"−"]);
   return L.filter(l=>l[1]||!l[2])}
 function pySlip(x){const r=x.r,L=pySlipLines(x);
-  return '<div class="slip"><div class="sl-h"><b>สลิปเงินเดือน</b><span>'+esc(thM(S.month))+'</span></div>'+
+  return '<div class="slip"><div class="sl-h"><span class="sl-lg"><img src="logo.jpg" alt=""><b>สลิปเงินเดือน</b></span><span>'+esc(thM(S.month))+'</span></div>'+
     '<div class="sl-n">'+(x.man?'':esc(x.no)+'. ')+esc(x.a.name)+'</div><div class="sl-s">'+(x.man?'พาสไทม์ (กรอกเอง)':x.pt?'พาสไทม์':'พนักงานประจำ')+' · '+(pyPayOf(x.man?x.k:x.no).pay==="cash"?'จ่ายเงินสด':'โอนพร้อมเพย์')+' · มาทำงาน '+(x.pt?r.present:r.worked)+' วัน</div>'+
     '<table class="sl-t">'+L.map(l=>'<tr><td>'+(l[2]?l[2]+' ':'')+esc(l[0])+'</td><td>'+(l[2]==="−"?'−':'')+money(l[1])+'</td></tr>').join("")+'</table>'+
     '<div class="sl-net"><span>รับสุทธิ</span><b>฿'+money(r.net)+'</b></div>'+
@@ -1374,7 +1375,7 @@ function pySlipsHtml(list){let h='';for(let i=0;i<list.length;i+=4){const g=list
 const PY_PRINT_CSS='#pyprint{display:none}@media print{@page{size:A4;margin:6mm}body.pyprinting>*:not(#pyprint){display:none!important}body.pyprinting{background:#fff!important}body.pyprinting #pyprint{display:block}}'+
   '#pyprint .pg{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;width:198mm;height:284mm;page-break-after:always;break-after:page;color:#000;font-family:var(--font)}#pyprint .pg:last-child{page-break-after:auto;break-after:auto}'+
   '#pyprint .slip{border:1px dashed #999;padding:5mm 6mm;display:flex;flex-direction:column;gap:2mm;overflow:hidden;font-size:11.5pt;line-height:1.35}'+
-  '#pyprint .sl-h{display:flex;justify-content:space-between;align-items:baseline;border-bottom:1.5px solid #000;padding-bottom:1.5mm}#pyprint .sl-h b{font-size:14pt}#pyprint .sl-n{font-size:15pt;font-weight:700}#pyprint .sl-s{font-size:10pt;color:#333}'+
+  '#pyprint .sl-h{display:flex;justify-content:space-between;align-items:baseline;border-bottom:1.5px solid #000;padding-bottom:1.5mm}#pyprint .sl-h b{font-size:14pt}#pyprint .sl-lg{display:flex;align-items:center;gap:2mm}#pyprint .sl-lg img{width:16mm;height:16mm;object-fit:contain}#pyprint .sl-n{font-size:15pt;font-weight:700}#pyprint .sl-s{font-size:10pt;color:#333}'+
   '#pyprint .sl-t{width:100%;border-collapse:collapse}#pyprint .sl-t td{padding:.8mm 0;border-bottom:1px dotted #bbb;font-size:10.5pt}#pyprint .sl-t td:last-child{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;padding-left:3mm}'+
   '#pyprint .sl-net{display:flex;justify-content:space-between;align-items:center;border:2.5px solid #000;border-radius:3mm;padding:2mm 4mm;margin-top:1mm}#pyprint .sl-net span{font-weight:700;font-size:13pt}#pyprint .sl-net b{font-size:20pt;font-weight:800}'+
   '#pyprint .sl-note{font-size:10pt;border:1px solid #999;border-radius:2mm;padding:1.5mm 3mm}#pyprint .sl-sig{margin-top:auto;display:flex;justify-content:space-between;font-size:9.5pt;padding-top:4mm}';
@@ -2424,7 +2425,7 @@ function showLogin(){
   if(!SB){document.getElementById("view").innerHTML='<div class="staff"><div class="step"><h2>เปิดหน้านี้ไม่ได้</h2><div>โหลดระบบล็อกอินไม่สำเร็จ ลองรีเฟรชหน้า หรือตรวจสอบอินเทอร์เน็ต</div></div></div>';return}
   const st=LG.tab==="staff",v=document.getElementById("view");
   const f=(id,l,t,val,ex)=>'<div class="fld"><label for="'+id+'">'+l+'</label><input class="inp" id="'+id+'" type="'+t+'" value="'+esc(val)+'" '+(ex||"")+'></div>';
-  v.innerHTML='<div class="staff"><div class="step" style="gap:12px"><h2 style="margin:0">เข้าสู่ระบบ</h2>'+
+  v.innerHTML='<div class="staff"><div class="loginlogo">'+LOGO(220)+'</div><div class="step" style="gap:12px"><h2 style="margin:0">เข้าสู่ระบบ</h2>'+
     '<div class="seg" style="grid-template-columns:1fr 1fr"><button type="button" data-lt="staff" aria-pressed="'+st+'">พนักงาน</button><button type="button" data-lt="owner" aria-pressed="'+!st+'">เจ้าของร้าน</button></div>'+
     (st?f("lg-name","ชื่อของคุณ","text",LG.name,'autocomplete="username" autocapitalize="off"')+f("lg-pin","PIN 4 หลัก","password",LG.pin,'inputmode="numeric" maxlength="4" autocomplete="current-password" placeholder="••••"'):
       (LG.old?f("lg-email","อีเมล","email",LG.email,'autocomplete="username" inputmode="email" autocapitalize="off"')+f("lg-pw","รหัสผ่าน","password",LG.pw,'autocomplete="current-password"'):f("lg-name","ชื่อของคุณ (ให้ระบบรู้ว่าใครกรอก)","text",LG.name,'autocomplete="username" autocapitalize="off"')+f("lg-pin",LG.reg?"ตั้งรหัส 6 หลัก":"รหัส 6 หลัก","password",LG.pin,'inputmode="numeric" maxlength="6" autocomplete="current-password" placeholder="••••••"')+(LG.reg?'<div class="seg" style="grid-template-columns:1fr 1fr"><button type="button" data-lv="full" aria-pressed="'+(LG.level==="full")+'">รหัสเห็นทั้งหมด</button><button type="button" data-lv="limited" aria-pressed="'+(LG.level==="limited")+'">รหัสไม่เห็นสรุปเดือน</button></div>':'')))+
