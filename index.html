@@ -2,13 +2,13 @@
 <html lang="th">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>สมุดจ่ายรายวัน</title>
+<title>Guide Focus Tigger</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#FACC15">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="สมุดจ่าย">
+<meta name="apple-mobile-web-app-title" content="Guide Focus Tigger">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icon-192.png">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -289,6 +289,21 @@ main{padding-left:max(14px,env(safe-area-inset-left,0px));padding-right:max(14px
 .pyc{border-left:4px solid var(--good)}.pyc.todo{border-left-color:var(--bad)}.pyc.open .pyhead{border-bottom:1px solid var(--line)}
 .pysetd{border:1px dashed var(--line);border-radius:12px;padding:0 10px;margin-bottom:8px}.pysetd summary{cursor:pointer;font-weight:700;font-size:14px;padding:10px 0}.pysetb{display:grid;gap:8px;padding-bottom:10px}
 .pyqrrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.pycash{display:flex;justify-content:space-between;align-items:center;font-weight:600}.pycash b{font-size:18px}
+.mark{object-fit:cover}
+.appbar{display:flex;align-items:center;gap:10px;margin-bottom:12px}.appbar b{font-size:18px}
+.menuh{display:flex;align-items:center;gap:14px;margin:8px 0 18px}.menuh img{border-radius:16px}.menuh h1{margin:0;font-size:24px}
+.menug{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}@media (min-width:700px){.menug{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.menut{position:relative;display:grid;gap:4px;text-align:left;padding:20px 18px;border-radius:18px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;cursor:pointer;box-shadow:0 1px 0 var(--line)}.menut:active{transform:scale(.99)}
+.menut .mi{font-size:34px;line-height:1}.menut b{font-size:20px}.menut small{color:var(--muted);font-size:13px}.menut .badge{position:absolute;top:12px;right:12px;display:inline-grid;place-items:center;min-width:24px;height:24px;padding:0 6px;border-radius:12px;background:var(--bad);color:#fff;font-weight:700;font-size:13px}
+.rtab{margin-bottom:12px}.rtab button{height:44px;font-size:15px}
+.rvf{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}.rvf label{display:grid;gap:3px;font-size:13px;font-weight:600}
+.rvlist{display:grid}.rvc{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 14px;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;font:inherit;color:inherit;cursor:pointer}.rvc:last-child{border-bottom:0}
+.rvt{font-size:18px;font-weight:700}.rvm{display:grid;min-width:0}.rvm small{color:var(--muted);font-size:12px}.rvr{display:grid;gap:4px;justify-items:end}.rvtel{font-size:13px;font-weight:600;color:var(--accent)}
+.qform{display:grid;grid-template-columns:90px 1fr 1fr auto;gap:8px;margin-bottom:10px}@media (max-width:600px){.qform{grid-template-columns:90px 1fr}.qform .btn{grid-column:1/-1}}
+.qstat{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;color:var(--muted);margin-bottom:10px}.qstat b{color:var(--ink);font-size:17px}
+.qlist{display:grid;gap:8px}.qc{display:grid;grid-template-columns:56px minmax(0,1fr);gap:6px 10px;align-items:center;padding:10px 12px;border-radius:14px;background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--bad)}.qc.seated{border-left-color:var(--good);opacity:.85}
+.qn{font-size:30px;font-weight:800;text-align:center;align-self:start}.qm{display:grid;min-width:0}.qm b{font-size:16px}.qm small{color:var(--muted);font-size:13px}.qw{font-size:13px;font-weight:700;color:var(--bad)}
+.qa{grid-column:1/-1;display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}.qa .btn{height:40px}.qok{background:var(--good)!important;border-color:var(--good)!important;color:#fff!important}
 .pyd summary{cursor:pointer;font-weight:600;padding:6px 0;color:var(--accent)}.pyt{width:100%;border-collapse:collapse;font-size:12px}.pyt th,.pyt td{padding:4px 3px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}.pyt td.num{text-align:right;white-space:nowrap}.pyt tr.bad td{color:var(--bad);background:var(--bad-soft)}.pyt tr.hol td{color:var(--good);background:var(--good-soft)}
 .fxrow{display:grid;gap:4px;padding:6px 0;border-bottom:1px solid var(--line)}.fxrow:last-of-type{border-bottom:0}
 .fxl{display:grid;grid-template-columns:minmax(0,1fr) 100px 42px;gap:6px;align-items:center}.fxl2{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:center}
@@ -348,9 +363,9 @@ th{font-size:12px;color:var(--muted);font-weight:600;border-top:0}
 </style>
 
 <div class="app" id="app">
-  <nav class="rail" aria-label="เมนู"><div class="brand"><span class="mark">฿</span>สมุดจ่ายรายวัน</div><div id="railbtns"></div></nav>
+  <nav class="rail" aria-label="เมนู"><div class="brand"><img class="mark" src="icon-192.png" alt="">Guide Focus Tigger</div><button type="button" class="rbtn" id="railmenu">☰ <span>เมนูหลัก</span></button><div id="railbtns"></div></nav>
   <main>
-    <div class="head"><div class="brand"><span class="mark">฿</span>สมุดจ่ายรายวัน</div><div class="headr"><div class="sync" id="sync"><span class="dot"></span>กำลังเชื่อมต่อ…</div><button class="gear" id="biobtn" hidden aria-label="สแกนนิ้วเข้าแอป" title="สแกนนิ้วเข้าแอป"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M5 6.5A9 9 0 0 1 19 6.5M3.5 11a8.5 8.5 0 0 1 17 0c0 2-.2 3.5-.6 5M7 19c-1-2-1.5-4.500-1.500-7a6.500 6.500 0 0 1 13 0c0 3-.4 5.5-1.2 7.500M9.5 21c-1.2-2.600-1.500-5.500-1.500-9a4 4 0 0 1 8 0c0 4-.5 7-1.5 9.500M12 12c0 4-.2 6.800-1 9.500"/></svg></button><button class="btn sm" id="logout" hidden>ออก</button><button class="gear" id="gear" hidden aria-label="ตั้งค่า"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div></div>
+    <div class="head"><div class="brand"><img class="mark" src="icon-192.png" alt="">Guide Focus Tigger</div><div class="headr"><button class="btn sm" id="menubtn" hidden>☰ เมนู</button><div class="sync" id="sync"><span class="dot"></span>กำลังเชื่อมต่อ…</div><button class="gear" id="biobtn" hidden aria-label="สแกนนิ้วเข้าแอป" title="สแกนนิ้วเข้าแอป"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M5 6.5A9 9 0 0 1 19 6.5M3.5 11a8.5 8.5 0 0 1 17 0c0 2-.2 3.5-.6 5M7 19c-1-2-1.5-4.500-1.500-7a6.500 6.500 0 0 1 13 0c0 3-.4 5.5-1.2 7.500M9.5 21c-1.2-2.600-1.500-5.500-1.500-9a4 4 0 0 1 8 0c0 4-.5 7-1.5 9.500M12 12c0 4-.2 6.800-1 9.500"/></svg></button><button class="btn sm" id="logout" hidden>ออก</button><button class="gear" id="gear" hidden aria-label="ตั้งค่า"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div></div>
     <div id="banner"></div>
     <section id="view"><div class="loading">กำลังโหลด…</div></section>
   </main>
@@ -409,7 +424,7 @@ const IC={
  pdf:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6z"/><path d="M12 10v7M9 14l3 3 3-3"/></svg>'
 };
 const DIRTAB=["dir","รายชื่อ"];
-const TABS=[["inbox","หน้าแรก"],["day","รายวัน"],["oth","ค่าใช้จ่าย อื่นๆ"],["rev","ยอดขาย"],["mon","ประจำเดือน"],["pay","เงินเดือน"],["sum","สรุปเดือน"]];
+const TABS=[["inbox","หน้าแรก"],["day","รายวัน"],["oth","ค่าใช้จ่าย อื่นๆ"],["rev","ยอดขาย"],["mon","ประจำเดือน"],["sum","สรุปเดือน"]];
 
 /* helpers */
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -473,6 +488,7 @@ function qrSvg(text){try{if(typeof qrcode!=="function")return null;const q=qrcod
 const S={edits:[],editsToday:[],role:null,isOwner:false,tab:"inbox",date:today(),month:today().slice(0,7),dir:[],names:[],day:null,mdays:[],reqs:{},mode:"loading",q:"",openNotes:{},dirLoaded:false,me:null,people:{},
   lock:{enabled:false,staffHash:null,salt:null,ownerHash:null,locked:false,entry:"",fails:0,until:0,loaded:false},
   staff:{group:"sup",pay:"transfer",mkt:false,till:false,split:false,amt2:"",stT:"done",sel:null,q:"",sort:"order",amt:"",note:"",newName:"",mine:[]}};
+S.app="menu";try{const a=localStorage.getItem("gft_app");if(["menu","acct","pay","resv"].includes(a))S.app=a}catch(e){}
 try{const t=localStorage.getItem("sj3_tab");if(TABS.concat([DIRTAB]).some(x=>x[0]===t))S.tab=t;const so=localStorage.getItem("sj3_sort");if(so==="az"||so==="order")S.staff.sort=so}catch(e){}
 
 /* store */
@@ -563,6 +579,7 @@ function setBanner(h){document.getElementById("banner").innerHTML=h}
 /* subscriptions */
 let staffSubs={};
 function subOwner(){
+  subResv();
   un.dir=db.collection("dir").onSnapshot(q=>{S.dir=q.docs.map(d=>Object.assign({id:d.id},d.data()));if(!q.metadata.fromCache){S.dirLoaded=true;ok()}render();ensureNames()},err);
   un.staff=db.collection("requests").onSnapshot(q=>{q.docs.forEach(d=>subStaff(d.id));if(!q.metadata.fromCache)ok()},err);
   un.edt=db.collection("edits").where("madeOn","==",today()).onSnapshot(q=>{S.editsToday=q.docs.map(d=>d.data());render()},err);
@@ -719,6 +736,7 @@ function buildNav(){
   document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>setTab(b.dataset.tab)));
 }
 document.getElementById("gear").addEventListener("click",()=>settingsPop());
+document.getElementById("menubtn").addEventListener("click",()=>setApp("menu"));document.getElementById("railmenu").addEventListener("click",()=>setApp("menu"));
 document.getElementById("logout").addEventListener("click",()=>pop('<h3>ออกจากระบบ?</h3><div>ครั้งต่อไปต้องใส่รหัสผ่านหรือ PIN ใหม่ · ข้อมูลในร้านไม่หาย</div><div class="acts"><button class="btn" id="x">ยกเลิก</button><button class="btn primary" id="outok">ออกจากระบบ</button></div>',p=>{
   p.querySelector("#x").addEventListener("click",close);
   p.querySelector("#outok").addEventListener("click",e=>{e.currentTarget.disabled=true;e.currentTarget.textContent="กำลังออก…";logout()})}));
@@ -752,17 +770,21 @@ function totals(day,date){
 function render(){
   if(S.mode!=="live"||!S.role)return;
   if(S.limited&&S.tab==="sum")S.tab="inbox";
+  {const solo=S.role==="staff"||S.app!=="acct";document.getElementById("app").classList.toggle("staffmode",solo);document.getElementById("tabbar").hidden=solo;const mb=document.getElementById("menubtn");if(mb)mb.hidden=S.role!=="owner"||S.app==="menu"}
   const pend=readyAll().length+heldAll().filter(dueNow).length+(S.role==="owner"?askedAll().length+checkAll().length:0);
   document.querySelectorAll("[data-tab]").forEach(b=>{b.setAttribute("aria-current",b.dataset.tab===S.tab?"page":"false");const bd=b.querySelector("[data-badge]");if(bd){bd.hidden=!(b.dataset.tab==="inbox"&&pend);bd.textContent=pend}});
   const v=document.getElementById("view");
   const ae=document.activeElement;const keep=ae&&ae.id&&v.contains(ae)?{id:ae.id,v:ae.value,s:ae.selectionStart,e:ae.selectionEnd}:null;
   if(S.role==="staff")v.innerHTML=vStaff();
-  else v.innerHTML=editBanner()+holdBanner()+(S.tab==="inbox"?vInbox():S.tab==="day"?vDay():S.tab==="rev"?vRev():S.tab==="mon"?vMon():S.tab==="pay"?vPay():S.tab==="oth"?vOth():S.tab==="dir"?vDir():vSum());
+  else if(S.app==="menu")v.innerHTML=vMenu();
+  else if(S.app==="pay")v.innerHTML=appBar("เงินเดือนลูกน้อง")+vPay();
+  else if(S.app==="resv")v.innerHTML=vResv();
+  else v.innerHTML=editBanner()+holdBanner()+(S.tab==="inbox"?vInbox():S.tab==="day"?vDay():S.tab==="rev"?vRev():S.tab==="mon"?vMon():S.tab==="oth"?vOth():S.tab==="dir"?vDir():vSum());
   v.querySelectorAll("[data-edits]").forEach(b=>b.addEventListener("click",()=>editsPop(b.dataset.edits)));
   v.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>setTab(b.dataset.tab)));
   if(keep){const el=document.getElementById(keep.id);if(el){if(el.tagName==="INPUT"&&el.type!=="date")el.value=keep.v;el.focus();try{el.setSelectionRange(keep.s,keep.e)}catch(e){}}}
   const st=document.getElementById("stickyroot");
-  if(S.role==="owner"&&S.tab==="day"){const t=totals(S.day,S.date);st.innerHTML='<div class="sticky"><div class="pair"><div><div class="k">รวมทุกอย่าง</div><div class="v num">฿'+money(t.all)+'</div></div><div><div class="k">ค่าใช้จ่ายร้าน</div><div class="v num">฿'+money(t.core)+'</div></div></div><button class="btn primary sm" data-act="pdf">'+IC.pdf+'PDF</button></div>'}else st.innerHTML="";
+  if(S.role==="owner"&&S.app==="acct"&&S.tab==="day"){const t=totals(S.day,S.date);st.innerHTML='<div class="sticky"><div class="pair"><div><div class="k">รวมทุกอย่าง</div><div class="v num">฿'+money(t.all)+'</div></div><div><div class="k">ค่าใช้จ่ายร้าน</div><div class="v num">฿'+money(t.core)+'</div></div></div><button class="btn primary sm" data-act="pdf">'+IC.pdf+'PDF</button></div>'}else st.innerHTML="";
 }
 function statusPill(r){if(needsCheck(r))return '<span class="pill warn">รอเจ้าของตรวจ</span>';
   if(r.till&&payR(r)==="cash"&&!asked(r))return '<span class="pill info">เงินในเก๊ะ</span>';
@@ -1019,6 +1041,64 @@ const WELFARE_FROM="2026-12-02",WELFARE_DEF=2000;
 function othVal(day,date,k){const o=day&&day.oth&&day.oth[k];const v=o?o.a:undefined;if(v===undefined)return k==="welfare"&&date>=WELFARE_FROM?WELFARE_DEF:0;return Number(v)||0}
 const othFilled=(day,date,k)=>{const o=day&&day.oth&&day.oth[k];return !!(o&&o.a!==undefined)||(k==="welfare"&&date>=WELFARE_FROM)||(k in OTH_LEG&&grpHas(day,date,k))};
 const othMissing=(day,date)=>date>today()?[]:Object.keys(OTH_L).concat(Object.keys(OTH_LEG)).filter(k=>!othFilled(day,date,k));
+/* ==== เมนูหลักของร้าน (เฉพาะเจ้าของ): รายรับรายจ่าย · เงินเดือนลูกน้อง · โต๊ะจอง/รอคิว ==== */
+const APPS=[["acct","📒","รายรับรายจ่าย","บันทึกค่าใช้จ่าย ยอดขาย สรุปเดือน"],["pay","💰","เงินเดือนลูกน้อง","คิดเงินเดือนจากไฟล์สแกนนิ้ว"],["resv","📅","โต๊ะจอง / รอคิว","จองโต๊ะล่วงหน้า และลงคิวหน้าร้าน"]];
+const qDay=()=>ymd(new Date(Date.now()-6*3600e3));          // วันของคิว: ขึ้นวันใหม่ตอน 6 โมงเช้า (ร้านปิดหลังเที่ยงคืน)
+const waitMin=t=>Math.max(0,Math.floor((Date.now()-t)/60000));
+const waitTxt=t=>{const m=waitMin(t);return m<60?m+" นาที":Math.floor(m/60)+" ชม. "+(m%60)+" นาที"};
+function setApp(a){S.app=a;try{localStorage.setItem("gft_app",a)}catch(e){}if(a==="acct"&&S.tab==="pay")S.tab="inbox";render();window.scrollTo(0,0)}
+function subResv(){
+  un.rv&&un.rv();un.rv=db.collection("resv").where("date",">=",addD(today(),-7)).onSnapshot(q=>{S.resv=q.docs.map(d=>Object.assign({id:d.id},d.data()));render()},err);
+  subQueue()}
+function subQueue(){S.qKey=qDay();const key=S.qKey;un.qu&&un.qu();un.qu=db.doc("queue/"+key).onSnapshot(s=>{S.queue=s.exists?s.data():{};
+  if(!s.exists&&S.qMade!==key){S.qMade=key;const ref=db.doc("queue/"+key);ref.get().then(g=>{if(!g.exists)return ref.set({day:key,items:{}})}).catch(()=>{})}   // สร้างเอกสารคิวของวันไว้ก่อน กันลงคิวพร้อมกันแล้วทับกัน
+  render()},err)}
+setInterval(()=>{if(S.role==="owner"&&S.qKey&&S.qKey!==qDay())subQueue();document.querySelectorAll("[data-since]").forEach(el=>el.textContent=waitTxt(+el.dataset.since))},15000);
+const appBar=t=>'<div class="appbar"><button type="button" class="btn sm" data-act="gomenu">‹ เมนูหลัก</button><b>'+t+'</b></div>';
+function vMenu(){const rv=(S.resv||[]).filter(r=>r.date===today()),qw=qList().filter(x=>x.st==="wait").length;
+  const sub={resv:(rv.length?'วันนี้จอง '+rv.length+' โต๊ะ':'วันนี้ยังไม่มีจอง')+(qw?' · รอคิว '+qw:'')};
+  return '<div class="menuh"><img src="icon-192.png" alt="" width="64" height="64"><div><h1>Guide Focus Tigger</h1><div class="sub">เลือกระบบที่จะใช้งาน</div></div></div><div class="menug">'+
+    APPS.map(([k,ic,t,d])=>'<button type="button" class="menut" data-act="goapp" data-app="'+k+'"><span class="mi">'+ic+'</span><b>'+t+'</b><small>'+esc(sub[k]||d)+'</small>'+(k==="resv"&&qw?'<span class="badge">'+qw+'</span>':'')+'</button>').join("")+'</div>'}
+/* ---- โต๊ะจอง ---- */
+const DEP=[[0,"ไม่มีมัดจำ"],[500,"มัดจำ 500"],[1000,"มัดจำ 1,000"]];
+function resvPop(id){const r=id?(S.resv||[]).find(x=>x.id===id):null,d=r||{date:today(),time:"18:00",people:"",name:"",line:"",phone:"",dep:0};let dep=+d.dep||0;
+  pop('<h3>'+(r?'แก้ไขการจอง':'จองโต๊ะ')+'</h3><div class="rvf"><label>วันที่มา<input class="inp" type="date" id="rv-date" value="'+esc(d.date)+'"></label><label>เวลา<input class="inp" type="time" id="rv-time" value="'+esc(d.time)+'"></label></div>'+
+    '<div class="rvf"><label>จำนวนคน<input class="inp" id="rv-people" inputmode="numeric" placeholder="เช่น 6" value="'+esc(d.people)+'"></label><label>ชื่อลูกค้า<input class="inp" id="rv-name" placeholder="ชื่อ" value="'+esc(d.name)+'"></label></div>'+
+    '<div class="rvf"><label>LINE ที่คุยกับลูกค้า<input class="inp" id="rv-line" placeholder="ชื่อ LINE" value="'+esc(d.line)+'"></label><label>เบอร์โทร<input class="inp" id="rv-phone" type="tel" inputmode="tel" placeholder="08x-xxx-xxxx" value="'+esc(d.phone)+'"></label></div>'+
+    '<div class="lbl" style="margin:8px 0 4px">มัดจำ (เลือกเมื่อลูกค้าโอนมาแล้ว)</div><div class="pyseg" id="rv-dep">'+DEP.map(([v,l])=>'<button type="button" data-v="'+v+'" aria-pressed="'+(dep===v)+'">'+l+'</button>').join("")+'</div>'+
+    '<div class="acts">'+(r?'<button class="btn danger" id="rv-del">ลบการจอง</button>':'<button class="btn" id="x">ยกเลิก</button>')+'<button class="btn primary" id="rv-save">บันทึก</button></div>',p=>{
+    const x=p.querySelector("#x");x&&x.addEventListener("click",close);
+    p.querySelectorAll("#rv-dep button").forEach(b=>b.addEventListener("click",()=>{dep=+b.dataset.v;p.querySelectorAll("#rv-dep button").forEach(y=>y.setAttribute("aria-pressed",String(y===b)))}));
+    const dl=p.querySelector("#rv-del");dl&&dl.addEventListener("click",()=>{if(!confirm("ลบการจองของ "+(r.name||"ลูกค้า")+"?"))return;close();Q("resv/"+id,()=>db.doc("resv/"+id).delete()).then(()=>toast("ลบการจองแล้ว")).catch(fail)});
+    p.querySelector("#rv-save").addEventListener("click",()=>{const v=k=>p.querySelector("#rv-"+k).value.trim(),body={date:v("date"),time:v("time"),people:parseInt(thaiDigits(v("people")),10)||0,name:v("name"),line:v("line"),phone:thaiDigits(v("phone")),dep};
+      if(!body.date)return toast("เลือกวันที่ก่อน");if(!body.name&&!body.phone&&!body.line)return toast("ใส่ชื่อ LINE หรือเบอร์ลูกค้าอย่างน้อย 1 ช่อง");
+      const nm=S.myName&&S.myName!=="เจ้าของ"?S.myName:"",nid=id||uid();Object.assign(body,r?{at:r.at||Date.now(),by:r.by||"",updAt:Date.now(),updBy:nm}:{at:Date.now(),by:nm});
+      close();Q("resv/"+nid,()=>db.doc("resv/"+nid).set(body)).then(()=>toast(r?"แก้ไขแล้ว":"จองแล้ว")).catch(fail)})})}
+function vResvList(){const all=(S.resv||[]).slice().sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time)),td=today(),up=all.filter(r=>r.date>=td),past=all.filter(r=>r.date<td).reverse();
+  const card=r=>'<button type="button" class="rvc" data-act="rvedit" data-id="'+esc(r.id)+'"><span class="rvt num">'+esc(r.time||"–")+'</span><span class="rvm"><b>'+esc(r.name||"(ไม่มีชื่อ)")+'</b><small>'+(r.people?r.people+' คน':'')+(r.line?' · LINE '+esc(r.line):'')+(r.by?' · ลงโดย '+esc(r.by):'')+'</small></span><span class="rvr">'+(r.dep?'<span class="pill good">มัดจำ '+money0(r.dep)+'</span>':'<span class="pill">ไม่มีมัดจำ</span>')+(r.phone?'<a class="rvtel" href="tel:'+esc(r.phone)+'" data-stop>📞 '+esc(r.phone)+'</a>':'')+'</span></button>';
+  const byDay=list=>{const g={};list.forEach(r=>(g[r.date]=g[r.date]||[]).push(r));return Object.keys(g).map(d=>{const L=g[d],pp=L.reduce((s,r)=>s+(r.people||0),0),dp=L.reduce((s,r)=>s+(r.dep||0),0);
+    return '<div class="sec" style="margin-bottom:12px"><div class="sec-h"><div><h2>'+(d===td?'วันนี้ · ':d===addD(td,1)?'พรุ่งนี้ · ':'')+esc(thD(d))+'</h2><div class="sub">'+L.length+' โต๊ะ · '+pp+' คน'+(dp?' · มัดจำรวม '+money0(dp):'')+'</div></div></div><div class="rvlist">'+L.map(card).join("")+'</div></div>'}).join("")};
+  let h='<button type="button" class="btn primary" data-act="rvnew" style="width:100%;margin-bottom:12px">+ จองโต๊ะ</button>';
+  h+=up.length?byDay(up):'<div class="empty">ยังไม่มีการจองที่จะมาถึง</div>';
+  if(past.length)h+='<details class="pyd" style="margin-top:6px"><summary>การจองที่ผ่านมา (7 วัน)</summary>'+byDay(past)+'</details>';
+  return h}
+/* ---- รอคิว: เลขคิวเรียงตามเวลาที่ลง เริ่ม 1 ใหม่ทุกวัน (ตัดวันตอน 6 โมงเช้า) ---- */
+function qList(){const it=(S.queue&&S.queue.items)||{};return Object.keys(it).map(id=>Object.assign({id},it[id])).filter(x=>x.at).sort((a,b)=>a.at-b.at||a.id.localeCompare(b.id)).map((x,i)=>Object.assign(x,{no:i+1}))}
+function vQueue(){const L=qList(),w=L.filter(x=>x.st==="wait"),s=L.filter(x=>x.st==="seated");
+  let h='<div class="qform"><input class="inp" id="q-people" inputmode="numeric" placeholder="จำนวนคน"><input class="inp" id="q-name" placeholder="ชื่อลูกค้า"><input class="inp" id="q-phone" type="tel" inputmode="tel" placeholder="เบอร์ (ถ้ามี)"><button type="button" class="btn primary" data-act="qadd">+ ลงคิว</button></div>';
+  h+='<div class="qstat"><span>รออยู่ <b>'+w.length+'</b> คิว</span><span>ได้โต๊ะแล้ว <b>'+s.length+'</b></span><span>ทั้งหมดวันนี้ <b>'+L.length+'</b></span></div>';
+  h+=w.length?'<div class="qlist">'+w.map(x=>'<div class="qc wait"><div class="qn num">'+x.no+'</div><div class="qm"><b>'+esc(x.name||"ลูกค้า")+'</b><small>'+(x.people?x.people+' คน':'')+(x.phone?' · <a href="tel:'+esc(x.phone)+'">📞 '+esc(x.phone)+'</a>':'')+'</small><span class="qw">⏱ รอมา <span data-since="'+x.at+'">'+waitTxt(x.at)+'</span></span></div><div class="qa"><span class="pill bad">รอเรียก</span><button type="button" class="btn sm qok" data-act="qseat" data-id="'+esc(x.id)+'">✓ ได้โต๊ะแล้ว</button><button type="button" class="iconbtn" data-act="qgone" data-id="'+esc(x.id)+'" aria-label="ลบคิวนี้">✕</button></div></div>').join("")+'</div>':'<div class="empty">ตอนนี้ไม่มีคิวรอ</div>';
+  if(s.length)h+='<details class="pyd" style="margin-top:10px"'+(S.qOpen?' open':'')+'><summary data-act="qopen">ได้โต๊ะแล้ว '+s.length+' คิว</summary><div class="qlist">'+s.slice().reverse().map(x=>'<div class="qc seated"><div class="qn num">'+x.no+'</div><div class="qm"><b>'+esc(x.name||"ลูกค้า")+'</b><small>'+(x.people?x.people+' คน · ':'')+'รอ '+Math.max(0,Math.round(((x.doneAt||x.at)-x.at)/60000))+' นาที</small></div><div class="qa"><span class="pill good">ได้โต๊ะแล้ว</span><button type="button" class="btn sm" data-act="qback" data-id="'+esc(x.id)+'">ย้อนกลับ</button></div></div>').join("")+'</div></details>';
+  return h}
+function qAdd(){const g=k=>document.getElementById("q-"+k),people=parseInt(thaiDigits(g("people").value),10)||0,name=g("name").value.trim(),phone=thaiDigits(g("phone").value.trim());
+  if(!people&&!name)return toast("ใส่จำนวนคนหรือชื่อลูกค้าก่อน");
+  const id=uid(),at=Date.now(),nm=S.myName&&S.myName!=="เจ้าของ"?S.myName:"";["people","name","phone"].forEach(k=>g(k).value="");
+  const it={name,people,phone,at,st:"wait",by:nm};S.queue=S.queue||{};S.queue.items=Object.assign({},S.queue.items,{[id]:it});
+  const no=qList().find(x=>x.id===id).no;render();toast("ลงคิวแล้ว · คิวที่ "+no);
+  pyPatch("queue/"+S.qKey,{items:{[id]:it}}).catch(fail)}
+const qSet=(id,patch)=>pyPatch("queue/"+S.qKey,{items:{[id]:patch}}).catch(fail);
+function vResv(){const t=S.rtab||"resv";
+  return appBar("โต๊ะจอง / รอคิว")+'<div class="pyseg rtab">'+[["resv","📅 โต๊ะจอง"],["queue","🔢 รอคิว"+(qList().filter(x=>x.st==="wait").length?" ("+qList().filter(x=>x.st==="wait").length+")":"")]].map(([k,l])=>'<button type="button" data-act="rtab" data-v="'+k+'" aria-pressed="'+(t===k)+'">'+l+'</button>').join("")+'</div>'+(t==="queue"?vQueue():vResvList())}
 /* ---- เงินเดือนพนักงาน: อ่านไฟล์เครื่องสแกนนิ้ว (.xls) แล้วคิดเงินเดือน ----
    กติกา: ค่าแรงต่อวัน = ฐาน ÷ 30 · ขาดงานหักวันละ 1 วัน (ยกเว้นวันหยุดบริษัท) · สายหักนาทีละ 1 บาท
    ออกก่อนเวลาหัก (ค่าแรงต่อวัน ÷ 11 ชม. ÷ 60) ต่อนาที · ไม่มีเวลาออกหักช่องละ 100 (ยกเว้นวันสุดท้ายของเดือน)
@@ -1965,7 +2045,7 @@ function settingsPop(){
         const r=await SB.cl.rpc("set_code",{p_key:key,p_value:v});if(r.error){toast("เปลี่ยนรหัสไม่สำเร็จ");return}codes[key==="invite_code"?"invite":"owner"]=v;drawCodes();toast("สร้าง"+label+"ใหม่แล้ว")})};
       mk("#newinv","invite_code","รหัสเชิญร้าน");mk("#newown","owner_code","รหัสเจ้าของร้าน")};
     if(SB&&S.isOwner)SB.cl.rpc("get_codes").then(r=>{codes=r.data||null;drawCodes()}).catch(drawCodes);else drawCodes();
-    p.querySelector("#cpl").addEventListener("click",()=>copy("สมุดจ่ายรายวัน\nเปิดลิงก์: "+APP_URL+"\nกดแท็บ “พนักงาน” ครั้งแรกให้ลงทะเบียน ใส่ชื่อของคุณ + PIN ตัวเลข 4 หลัก + รหัสเชิญร้าน "+((codes&&codes.invite)||"(ขอจากเจ้าของร้าน)")+"\nครั้งต่อไปใส่แค่ชื่อกับ PIN","คัดลอกข้อความเชิญแล้ว"));
+    p.querySelector("#cpl").addEventListener("click",()=>copy("Guide Focus Tigger (บันทึกค่าใช้จ่ายร้าน)\nเปิดลิงก์: "+APP_URL+"\nกดแท็บ “พนักงาน” ครั้งแรกให้ลงทะเบียน ใส่ชื่อของคุณ + PIN ตัวเลข 4 หลัก + รหัสเชิญร้าน "+((codes&&codes.invite)||"(ขอจากเจ้าของร้าน)")+"\nครั้งต่อไปใส่แค่ชื่อกับ PIN","คัดลอกข้อความเชิญแล้ว"));
     p.querySelector("#setown").addEventListener("click",()=>setPinPop("owner"));
     p.querySelector("#setstf").addEventListener("click",()=>setPinPop("staff"));
     p.querySelector("#pinsw").addEventListener("click",async()=>{
@@ -2064,7 +2144,7 @@ async function makePdf(){
   x.font=F(400,15);x.fillText("โอน "+money(t.coreT)+"  ·  เงินสด "+money(t.coreC),rx+14,y+rrh*4.65);
   x.strokeStyle="rgba(255,255,255,.5)";x.beginPath();x.moveTo(rx+14,y+rrh*5.3);x.lineTo(rx+colW-14,y+rrh*5.3);x.stroke();
   line("วัสดุอื่น+ส่วนตัว+สำนักงาน+ซ่อม+สวัสดิการ",r2(t.all-t.core),y+rrh*6.3,false);
-  x.fillStyle="#6F6647";x.font=F(400,14);x.fillText("สมุดจ่ายรายวัน",M,H-M/2);
+  x.fillStyle="#6F6647";x.font=F(400,14);x.fillText("Guide Focus Tigger",M,H-M/2);
   const blob=jpegPdf(c);
   const fname="ค่าใช้จ่าย-"+S.date+".pdf";
   if(DL){try{await DL.save({filename:fname,data:blob});toast("บันทึก PDF แล้ว");return}catch(e){if(e&&e.code==="declined")return}}
@@ -2147,6 +2227,16 @@ function onClick(e){
   else if(a==="pypay"){if(S.limited)return;pyPayPatch(el.dataset.no,{pay:el.dataset.v}).catch(fail)}
   else if(a==="pyqrdel"){if(S.limited)return;if(confirm("ลบรูป QR ของคนนี้?"))pyPayPatch(el.dataset.k,{qr:""}).catch(fail)}
   else if(a==="pyqrsave"){const p=pyPayOf(el.dataset.k),q=payQr({qr:p.qr,promptpay:p.pp,name:el.dataset.n},+el.dataset.a);if(q.payload)saveQr(q.payload,{amount:+el.dataset.a,name:el.dataset.n})}
+  else if(a==="gomenu")setApp("menu");
+  else if(a==="goapp")setApp(el.dataset.app);
+  else if(a==="rtab"){S.rtab=el.dataset.v;render()}
+  else if(a==="rvnew")resvPop();
+  else if(a==="rvedit"){if(e.target.closest("[data-stop]"))return;resvPop(el.dataset.id)}
+  else if(a==="qadd")qAdd();
+  else if(a==="qseat")qSet(el.dataset.id,{st:"seated",doneAt:Date.now()});
+  else if(a==="qback")qSet(el.dataset.id,{st:"wait",doneAt:null});
+  else if(a==="qgone"){if(confirm("ลบคิวนี้? (ลูกค้ากลับไปแล้ว หรือใส่ผิด)"))qSet(el.dataset.id,{st:"gone",doneAt:Date.now()})}
+  else if(a==="qopen")S.qOpen=!el.parentElement.open;
   else if(a==="pyadd"){if(S.limited)return;pyPatch("payroll/settings",{emps:{[el.dataset.no]:{off:false}}}).catch(fail)}
   else if(a==="pyqx"){S.pyQ="";render()}
   else if(a==="pyoff"){if(S.limited)return;pyPatch("payroll/settings",{emps:{[el.dataset.no]:{off:true}}}).catch(fail)}
@@ -2239,6 +2329,7 @@ document.getElementById("view").addEventListener("input",e=>{const id=e.target.i
   else if(id==="s-amt")S.staff.amt=e.target.value;else if(id==="s-amt2")S.staff.amt2=e.target.value;else if(id==="s-note")S.staff.note=e.target.value;else if(id==="s-free")S.staff.newName=e.target.value;});
 document.getElementById("view").addEventListener("keydown",e=>{
   if(e.key!=="Enter")return;const t=e.target;
+  if(t.id&&t.id.startsWith("q-")){e.preventDefault();if(t.id==="q-phone")qAdd();else{const n={"q-people":"q-name","q-name":"q-phone"}[t.id];n&&document.getElementById(n).focus()}return}
   if(t.id==="s-amt"){e.preventDefault();(document.getElementById("s-amt2")||document.getElementById("s-note")).focus();return}
   if(t.id==="s-amt2"){e.preventDefault();document.getElementById("s-note").focus();return}
   if(t.id==="sq"){e.preventDefault();const first=document.querySelector('#view [data-act="spick"]');if(first)first.click();return}
