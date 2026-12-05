@@ -90,6 +90,7 @@ begin
   if e.status = 'closed' then
     delete from auth.sessions where user_id = e.user_id;
   end if;
+  update auth.users set banned_until = case when e.status = 'closed' then 'infinity'::timestamptz else null end where id = e.user_id;
 end $$;
 
 -- เจ้าของตั้ง PIN ใหม่ให้ (ลืม PIN)
