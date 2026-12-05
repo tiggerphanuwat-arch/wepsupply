@@ -291,7 +291,16 @@ main{padding-left:max(14px,env(safe-area-inset-left,0px));padding-right:max(14px
 .pyqrrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.pycash{display:flex;justify-content:space-between;align-items:center;font-weight:600}.pycash b{font-size:18px}
 img.mark{object-fit:contain;background:none;border-radius:0}
 .appbar{display:flex;align-items:center;gap:10px;margin-bottom:12px}.appbar b{font-size:18px}
-.menuh{display:grid;justify-items:center;gap:4px;margin:4px 0 16px;text-align:center}.logo{display:block;object-fit:contain}.logo-slot{display:block}.barbtn{text-decoration:none;justify-content:center;font-weight:600;border:2px solid var(--accent);color:var(--accent)}.loginlogo,.stafflogo{display:flex;justify-content:center;margin:0 0 12px}
+.menuh{display:grid;justify-items:center;gap:4px;margin:4px 0 16px;text-align:center}.logo{display:block;object-fit:contain}.logo-slot{display:block}.emplist{display:grid;gap:8px;margin-bottom:14px}.emprow{display:flex;gap:12px;align-items:center;text-align:left;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;cursor:pointer;width:100%}
+.emprow .eid{font-weight:700;font-size:18px;min-width:52px;color:var(--accent)}.emprow .em{display:grid;gap:2px;flex:1;min-width:0}.emprow small{color:var(--muted);font-size:13px}.emprow .go{color:var(--muted);font-size:22px}
+.emph{font-size:16px;margin:16px 0 8px;display:flex;gap:8px;align-items:center}.emph .badge{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:var(--bad);color:#fff;font-size:13px}
+.empintro{font-size:14px;color:var(--muted);background:var(--surface-2);border-radius:12px;padding:10px 12px}.emptyx{color:var(--muted);font-size:14px;padding:6px 0 12px}
+.empre{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.permg{display:grid;gap:2px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px}
+.permc{display:flex;gap:10px;align-items:center;font-size:15px;padding:5px 0;cursor:pointer}.permc input{width:22px;height:22px;flex:none;accent-color:var(--accent)}
+.permmine{font-size:13px;color:var(--muted);margin:2px 0 8px}.empmore{display:grid;gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}.empin{display:grid;grid-template-columns:1fr auto;gap:8px}
+.empid{display:grid;gap:2px;justify-items:center;background:var(--surface-2);border-radius:14px;padding:12px}.empid b{font-size:40px;letter-spacing:4px;color:var(--accent)}.empid small{color:var(--muted);font-size:13px}
+.menut.soon{opacity:.55;cursor:default}.lgnote{font-size:13px;color:var(--muted)}.lglegacy{color:var(--muted)}
+.barbtn{text-decoration:none;justify-content:center;font-weight:600;border:2px solid var(--accent);color:var(--accent)}.loginlogo,.stafflogo{display:flex;justify-content:center;margin:0 0 12px}
 .menug{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}@media (min-width:700px){.menug{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .menut{position:relative;display:grid;gap:4px;text-align:left;padding:20px 18px;border-radius:18px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;cursor:pointer;box-shadow:0 1px 0 var(--line)}.menut:active{transform:scale(.99)}
 .menut .mi{font-size:34px;line-height:1}.menut b{font-size:20px}.menut small{color:var(--muted);font-size:13px}.menut .badge{position:absolute;top:12px;right:12px;display:inline-grid;place-items:center;min-width:24px;height:24px;padding:0 6px;border-radius:12px;background:var(--bad);color:#fff;font-weight:700;font-size:13px}
@@ -488,7 +497,7 @@ function qrSvg(text){try{if(typeof qrcode!=="function")return null;const q=qrcod
 const S={edits:[],editsToday:[],role:null,isOwner:false,tab:"inbox",date:today(),month:today().slice(0,7),dir:[],names:[],day:null,mdays:[],reqs:{},mode:"loading",q:"",openNotes:{},dirLoaded:false,me:null,people:{},
   lock:{enabled:false,staffHash:null,salt:null,ownerHash:null,locked:false,entry:"",fails:0,until:0,loaded:false},
   staff:{group:"sup",pay:"transfer",mkt:false,till:false,split:false,amt2:"",stT:"done",sel:null,q:"",sort:"order",amt:"",note:"",newName:"",mine:[]}};
-S.app="menu";try{const a=localStorage.getItem("gft_app");if(["menu","acct","pay","resv"].includes(a))S.app=a}catch(e){}
+S.app="menu";try{const a=localStorage.getItem("gft_app");if(["menu","acct","pay","resv","home"].includes(a))S.app=a}catch(e){}
 try{const t=localStorage.getItem("sj3_tab");if(TABS.concat([DIRTAB]).some(x=>x[0]===t))S.tab=t;const so=localStorage.getItem("sj3_sort");if(so==="az"||so==="order")S.staff.sort=so}catch(e){}
 
 /* store */
@@ -579,7 +588,7 @@ function setBanner(h){document.getElementById("banner").innerHTML=h}
 /* subscriptions */
 let staffSubs={};
 function subOwner(){
-  subResv();
+  subResv();empLoad();
   un.dir=db.collection("dir").onSnapshot(q=>{S.dir=q.docs.map(d=>Object.assign({id:d.id},d.data()));if(!q.metadata.fromCache){S.dirLoaded=true;ok()}render();ensureNames()},err);
   un.staff=db.collection("requests").onSnapshot(q=>{q.docs.forEach(d=>subStaff(d.id));if(!q.metadata.fromCache)ok()},err);
   un.edt=db.collection("edits").where("madeOn","==",today()).onSnapshot(q=>{S.editsToday=q.docs.map(d=>d.data());render()},err);
@@ -616,6 +625,13 @@ async function boot(){
   if(!SB){showLogin();return}
   const ses=await SB.session();
   if(!ses){showLogin();return}
+  let me=null;try{const r=await SB.cl.rpc("gft_me");if(!r.error)me=r.data}catch(e){}
+  if(me&&me.id){   /* พนักงานระบบใหม่ (รหัสพนักงาน + PIN) */
+    if(me.status==="closed"){try{await SB.cl.auth.signOut({scope:"local"})}catch(e){}LG.msg="บัญชีนี้ถูกปิดแล้ว ติดต่อเจ้าของร้าน";showLogin();return}
+    if(me.status!=="active"){showEmpWait(me);return}
+    S.emp=me;db=SB.db;USER=SB.user;DL=SB.dl;S.mode="live";S.me=ses.user.id;S.isOwner=false;S.limited=false;S.myName=me.nick||me.name;
+    if(!empOk(S.app))S.app="home";try{localStorage.removeItem("gft_home")}catch(e){}
+    bioInit();startLive();return}
   const prof=await SB.profile(ses.user.id);
   if(prof&&prof._err){showOffline();return}
   if(!prof){try{await SB.cl.auth.signOut()}catch(e){}LG.msg="บัญชีนี้ยังไม่ได้ลงทะเบียนกับร้าน";showLogin();return}
@@ -638,7 +654,7 @@ function applyRole(){
   const want=(S.isOwner&&location.hash!=="#staff")?"owner":"staff";
   if(want===S.role)return;S.role=want;close();buildNav();
   unsubAll();S.lock.locked=false;S.lock.loaded=false;S.lock.ownerHash=null;
-  if(S.role==="owner")subOwner();else if(S.me)subStaffView();else{setBanner('<div class="banner warn">กรุณาเข้าสู่ระบบก่อนส่งยอด</div>');clearTimeout(lt)}
+  if(S.role==="owner")subOwner();else if(S.emp){if(empCan("acct","submit"))subStaffView();else ok();if(empOk("resv"))subResv()}else if(S.me)subStaffView();else{setBanner('<div class="banner warn">กรุณาเข้าสู่ระบบก่อนส่งยอด</div>');clearTimeout(lt)}
   if(S.me||S.role==="owner")subLock();
   render();window.scrollTo(0,0);
 }
@@ -776,8 +792,11 @@ function render(){
   document.querySelectorAll("[data-tab]").forEach(b=>{b.setAttribute("aria-current",b.dataset.tab===S.tab?"page":"false");const bd=b.querySelector("[data-badge]");if(bd){bd.hidden=!(b.dataset.tab==="inbox"&&pend);bd.textContent=pend}});
   const v=document.getElementById("view");
   const ae=document.activeElement;const keep=ae&&ae.id&&v.contains(ae)?{id:ae.id,v:ae.value,s:ae.selectionStart,e:ae.selectionEnd}:null;
-  if(S.role==="staff")v.innerHTML=vStaff();
-  else if(S.app==="menu")v.innerHTML=vMenu();
+  if(S.emp&&S.app==="resv")v.innerHTML=vResv();
+  else if(S.emp&&S.app!=="acct")v.innerHTML=vEmpHome();
+  else if(S.role==="staff")v.innerHTML=(S.emp?appBar("ส่งค่าใช้จ่าย"):"")+vStaff();
+  else if(S.app==="menu"||S.app==="home"||(S.app==="staff"&&S.limited))v.innerHTML=vMenu();
+  else if(S.app==="staff")v.innerHTML=vEmpAdm();
   else if(S.app==="pay")v.innerHTML=appBar("เงินเดือนลูกน้อง")+vPay();
   else if(S.app==="resv")v.innerHTML=vResv();
   else v.innerHTML=editBanner()+holdBanner()+(S.tab==="inbox"?vInbox():S.tab==="day"?vDay():S.tab==="rev"?vRev():S.tab==="mon"?vMon():S.tab==="oth"?vOth():S.tab==="dir"?vDir():vSum());
@@ -1043,7 +1062,7 @@ function othVal(day,date,k){const o=day&&day.oth&&day.oth[k];const v=o?o.a:undef
 const othFilled=(day,date,k)=>{const o=day&&day.oth&&day.oth[k];return !!(o&&o.a!==undefined)||(k==="welfare"&&date>=WELFARE_FROM)||(k in OTH_LEG&&grpHas(day,date,k))};
 const othMissing=(day,date)=>date>today()?[]:Object.keys(OTH_L).concat(Object.keys(OTH_LEG)).filter(k=>!othFilled(day,date,k));
 /* ==== เมนูหลักของร้าน (เฉพาะเจ้าของ): รายรับรายจ่าย · เงินเดือนลูกน้อง · โต๊ะจอง/รอคิว ==== */
-const APPS=[["acct","📒","รายรับรายจ่าย","บันทึกค่าใช้จ่าย ยอดขาย สรุปเดือน"],["pay","💰","เงินเดือนลูกน้อง","คิดเงินเดือนจากไฟล์สแกนนิ้ว"],["resv","📅","โต๊ะจอง / รอคิว","จองโต๊ะล่วงหน้า และลงคิวหน้าร้าน"],["bar","🍹","สต็อกบาร์น้ำ","นับสต็อกเครื่องดื่มประจำวัน"]];
+const APPS=[["acct","📒","รายรับรายจ่าย","บันทึกค่าใช้จ่าย ยอดขาย สรุปเดือน"],["pay","💰","เงินเดือนลูกน้อง","คิดเงินเดือนจากไฟล์สแกนนิ้ว"],["resv","📅","โต๊ะจอง / รอคิว","จองโต๊ะล่วงหน้า และลงคิวหน้าร้าน"],["bar","🍹","สต็อกบาร์น้ำ","นับสต็อกเครื่องดื่มประจำวัน"],["staff","👥","พนักงานและสิทธิ์","อนุมัติคำขอ ติ๊กสิทธิ์ เลิกจ้าง"]];
 const qDay=()=>ymd(new Date(Date.now()-6*3600e3));          // วันของคิว: ขึ้นวันใหม่ตอน 6 โมงเช้า (ร้านปิดหลังเที่ยงคืน)
 const waitMin=t=>Math.max(0,Math.floor((Date.now()-t)/60000));
 const waitTxt=t=>{const m=waitMin(t);return m<60?m+" นาที":Math.floor(m/60)+" ชม. "+(m%60)+" นาที"};
@@ -1054,16 +1073,17 @@ function subResv(){
 function subQueue(){S.qKey=qDay();const key=S.qKey;un.qu&&un.qu();un.qu=db.doc("queue/"+key).onSnapshot(s=>{S.queue=s.exists?s.data():{};
   if(!s.exists&&S.qMade!==key){S.qMade=key;const ref=db.doc("queue/"+key);ref.get().then(g=>{if(!g.exists)return ref.set({day:key,items:{}})}).catch(()=>{})}   // สร้างเอกสารคิวของวันไว้ก่อน กันลงคิวพร้อมกันแล้วทับกัน
   render()},err)}
-setInterval(()=>{if(S.role==="owner"&&S.qKey&&S.qKey!==qDay())subQueue();document.querySelectorAll("[data-since]").forEach(el=>el.textContent=waitTxt(+el.dataset.since))},15000);
+setInterval(()=>{if((S.role==="owner"||S.emp)&&S.qKey&&S.qKey!==qDay())subQueue();document.querySelectorAll("[data-since]").forEach(el=>el.textContent=waitTxt(+el.dataset.since))},15000);
 const LOGO=w=>'<span class="logo-slot" data-w="'+w+'" style="width:'+w+'px;height:'+w+'px"></span>';   // ใส่ช่องว่างไว้ก่อน แล้วเอารูปเดิมมาวาง: หน้าวาดใหม่บ่อยแต่รูปไม่กระพริบ
 const LOGOS={};
 function fillLogos(){document.querySelectorAll(".logo-slot").forEach(s=>{const w=s.dataset.w;let im=LOGOS[w];if(!im){im=new Image(+w,+w);im.className="logo";im.alt="ไกด์ โฟกัส ทิกเกอร์ Restaurant";im.decoding="sync";im.src="logo.png";LOGOS[w]=im}s.replaceWith(im)})}
 new MutationObserver(fillLogos).observe(document.documentElement,{childList:true,subtree:true});
 const appBar=t=>'<div class="appbar"><button type="button" class="btn sm" data-act="gomenu">‹ เมนูหลัก</button><b>'+t+'</b></div>';
 function vMenu(){const rv=(S.resv||[]).filter(r=>r.date===today()),qw=qList().filter(x=>x.st==="wait").length;
-  const sub={resv:(rv.length?'วันนี้จอง '+rv.length+' โต๊ะ':'วันนี้ยังไม่มีจอง')+(qw?' · รอคิว '+qw:'')};
+  const ep=(S.emps||[]).filter(e=>e.status==="pending").length,bd={resv:qw,staff:ep};
+  const sub={resv:(rv.length?'วันนี้จอง '+rv.length+' โต๊ะ':'วันนี้ยังไม่มีจอง')+(qw?' · รอคิว '+qw:''),staff:ep?'คำขอใหม่ '+ep+' คน รออนุมัติ':''};
   return '<div class="menuh">'+LOGO(200)+'<div class="sub">เลือกระบบที่จะใช้งาน</div></div><div class="menug">'+
-    APPS.map(([k,ic,t,d])=>'<button type="button" class="menut" data-act="goapp" data-app="'+k+'"><span class="mi">'+ic+'</span><b>'+t+'</b><small>'+esc(sub[k]||d)+'</small>'+(k==="resv"&&qw?'<span class="badge">'+qw+'</span>':'')+'</button>').join("")+'</div>'}
+    APPS.filter(([k])=>k!=="staff"||!S.limited).map(([k,ic,t,d])=>'<button type="button" class="menut" data-act="goapp" data-app="'+k+'"><span class="mi">'+ic+'</span><b>'+t+'</b><small>'+esc(sub[k]||d)+'</small>'+(bd[k]?'<span class="badge">'+bd[k]+'</span>':'')+'</button>').join("")+'</div>'}
 /* ---- โต๊ะจอง ---- */
 const DEP=[[0,"ไม่มีมัดจำ"],[500,"มัดจำ 500"],[1000,"มัดจำ 1,000"]];
 function resvPop(id){const r=id?(S.resv||[]).find(x=>x.id===id):null,d=r||{date:today(),time:"18:00",people:"",name:"",line:"",phone:"",dep:0};let dep=+d.dep||0;
@@ -1102,8 +1122,9 @@ function qAdd(){const g=k=>document.getElementById("q-"+k),people=parseInt(thaiD
   const no=qList().find(x=>x.id===id).no;render();toast("ลงคิวแล้ว · คิวที่ "+no);
   pyPatch("queue/"+S.qKey,{items:{[id]:it}}).catch(fail)}
 const qSet=(id,patch)=>pyPatch("queue/"+S.qKey,{items:{[id]:patch}}).catch(fail);
-function vResv(){const t=S.rtab||"resv";
-  return appBar("โต๊ะจอง / รอคิว")+'<div class="pyseg rtab">'+[["resv","📅 โต๊ะจอง"],["queue","🔢 รอคิว"+(qList().filter(x=>x.st==="wait").length?" ("+qList().filter(x=>x.st==="wait").length+")":"")]].map(([k,l])=>'<button type="button" data-act="rtab" data-v="'+k+'" aria-pressed="'+(t===k)+'">'+l+'</button>').join("")+'</div>'+(t==="queue"?vQueue():vResvList())}
+function vResv(){const ks=[["resv","📅 โต๊ะจอง"],["queue","🔢 รอคิว"+(qList().filter(x=>x.st==="wait").length?" ("+qList().filter(x=>x.st==="wait").length+")":"")]].filter(([k])=>!S.emp||empCan("resv",k==="resv"?"book":"queue"));
+  let t=S.rtab||ks[0][0];if(!ks.some(([k])=>k===t))t=ks[0][0];
+  return appBar(ks.length>1?"โต๊ะจอง / รอคิว":ks[0][0]==="queue"?"รอคิว":"โต๊ะจอง")+(ks.length<2?'':'<div class="pyseg rtab">'+ks.map(([k,l])=>'<button type="button" data-act="rtab" data-v="'+k+'" aria-pressed="'+(t===k)+'">'+l+'</button>').join("")+'</div>')+(t==="queue"?vQueue():vResvList())}
 /* ---- เงินเดือนพนักงาน: อ่านไฟล์เครื่องสแกนนิ้ว (.xls) แล้วคิดเงินเดือน ----
    กติกา: ค่าแรงต่อวัน = ฐาน ÷ 30 · ขาดงานหักวันละ 1 วัน (ยกเว้นวันหยุดบริษัท) · สายหักนาทีละ 1 บาท
    ออกก่อนเวลาหัก (ค่าแรงต่อวัน ÷ 11 ชม. ÷ 60) ต่อนาที · ไม่มีเวลาออกหักช่องละ 100 (ยกเว้นวันสุดท้ายของเดือน)
@@ -2232,8 +2253,9 @@ function onClick(e){
   else if(a==="pypay"){if(S.limited)return;pyPayPatch(el.dataset.no,{pay:el.dataset.v}).catch(fail)}
   else if(a==="pyqrdel"){if(S.limited)return;if(confirm("ลบรูป QR ของคนนี้?"))pyPayPatch(el.dataset.k,{qr:""}).catch(fail)}
   else if(a==="pyqrsave"){const p=pyPayOf(el.dataset.k),q=payQr({qr:p.qr,promptpay:p.pp,name:el.dataset.n},+el.dataset.a);if(q.payload)saveQr(q.payload,{amount:+el.dataset.a,name:el.dataset.n})}
-  else if(a==="gomenu")setApp("menu");
-  else if(a==="goapp"){if(el.dataset.app==="bar"){location.href="bar/";return}setApp(el.dataset.app)}
+  else if(a==="gomenu")setApp(S.emp?"home":"menu");
+  else if(a==="empopen")empPop(el.dataset.id);
+  else if(a==="goapp"){if(el.dataset.app==="bar"){location.href="bar/";return}if(el.dataset.app==="staff")empLoad();setApp(el.dataset.app)}
   else if(a==="rtab"){S.rtab=el.dataset.v;render()}
   else if(a==="rvnew")resvPop();
   else if(a==="rvedit"){if(e.target.closest("[data-stop]"))return;resvPop(el.dataset.id)}
@@ -2413,7 +2435,7 @@ async function logout(){try{if(SB)await Promise.race([SB.cl.auth.signOut({scope:
 /* ---- หน้าล็อกอิน ---- */
 const OWNER_EMAIL="shared@owner.example.com",LIMITED_EMAIL="limited@owner.example.com";
 const lsName=()=>{try{return localStorage.getItem("sj_owner_name")||""}catch(e){return""}};
-const LG={tab:location.hash==="#owner"?"owner":"staff",reg:false,old:false,level:"full",busy:false,msg:"",name:lsName(),pin:"",code:"",email:"",pw:""};
+const LG={tab:location.hash==="#owner"?"owner":"staff",reg:false,old:false,req:false,legacy:false,eid:"",rname:"",nick:"",phone:"",pin2:"",level:"full",busy:false,msg:"",name:lsName(),pin:"",code:"",email:"",pw:""};
 const normName=s=>(s||"").normalize("NFC").trim().replace(/\s+/g," ").toLowerCase();
 async function staffEmail(n){return "s"+(await sha(n)).slice(0,24)+"@staff.example.com"}
 function authMsg(e){const m=(e&&e.message)||"";
@@ -2423,35 +2445,61 @@ function authMsg(e){const m=(e&&e.message)||"";
   if(/rate|too many|over_request/i.test(m))return "ลองหลายครั้งเกินไป รอสักครู่แล้วลองใหม่";
   if(/fetch|network|load failed/i.test(m))return "เชื่อมต่อไม่ได้ ตรวจสอบอินเทอร์เน็ตแล้วลองใหม่";
   return "เข้าสู่ระบบไม่สำเร็จ: "+m}
+const empEmail=id=>"emp"+id+"@gft.example.com",empPw=p=>"emp:"+p+":gft";   // บัญชีพนักงานระบบใหม่: รหัสพนักงาน 4 หลัก + PIN 4 หลัก
 function showLogin(){
   S.mode="login";document.getElementById("app").classList.add("staffmode");document.getElementById("gear").hidden=true;document.getElementById("logout").hidden=true;
   sync("warn","ยังไม่ได้เข้าสู่ระบบ");setBanner("");
   if(!SB){document.getElementById("view").innerHTML='<div class="staff"><div class="step"><h2>เปิดหน้านี้ไม่ได้</h2><div>โหลดระบบล็อกอินไม่สำเร็จ ลองรีเฟรชหน้า หรือตรวจสอบอินเทอร์เน็ต</div></div></div>';return}
-  const st=LG.tab==="staff",v=document.getElementById("view");
+  const st=LG.tab==="staff",emp=st&&!LG.legacy,v=document.getElementById("view");
   const f=(id,l,t,val,ex)=>'<div class="fld"><label for="'+id+'">'+l+'</label><input class="inp" id="'+id+'" type="'+t+'" value="'+esc(val)+'" '+(ex||"")+'></div>';
-  v.innerHTML='<div class="staff"><div class="loginlogo">'+LOGO(220)+'</div><div class="step" style="gap:12px"><h2 style="margin:0">เข้าสู่ระบบ</h2>'+
-    '<a class="btn block barbtn" href="bar/">🍹 พนักงานบาร์น้ำ · เข้าสต็อกบาร์</a>'+'<div class="seg" style="grid-template-columns:1fr 1fr"><button type="button" data-lt="staff" aria-pressed="'+st+'">พนักงาน</button><button type="button" data-lt="owner" aria-pressed="'+!st+'">เจ้าของร้าน</button></div>'+
-    (st?f("lg-name","ชื่อของคุณ","text",LG.name,'autocomplete="username" autocapitalize="off"')+f("lg-pin","PIN 4 หลัก","password",LG.pin,'inputmode="numeric" maxlength="4" autocomplete="current-password" placeholder="••••"'):
-      (LG.old?f("lg-email","อีเมล","email",LG.email,'autocomplete="username" inputmode="email" autocapitalize="off"')+f("lg-pw","รหัสผ่าน","password",LG.pw,'autocomplete="current-password"'):f("lg-name","ชื่อของคุณ (ให้ระบบรู้ว่าใครกรอก)","text",LG.name,'autocomplete="username" autocapitalize="off"')+f("lg-pin",LG.reg?"ตั้งรหัส 6 หลัก":"รหัส 6 หลัก","password",LG.pin,'inputmode="numeric" maxlength="6" autocomplete="current-password" placeholder="••••••"')+(LG.reg?'<div class="seg" style="grid-template-columns:1fr 1fr"><button type="button" data-lv="full" aria-pressed="'+(LG.level==="full")+'">รหัสเห็นทั้งหมด</button><button type="button" data-lv="limited" aria-pressed="'+(LG.level==="limited")+'">รหัสไม่เห็นสรุปเดือน</button></div>':'')))+
-    (LG.reg?f("lg-code",st?"รหัสเชิญร้าน (ขอจากเจ้าของ)":"รหัสเจ้าของร้าน","text",LG.code,'autocomplete="off" autocapitalize="characters"')+(st?'<div style="font-size:12px;color:var(--muted)">ครั้งแรกตั้งชื่อกับ PIN 4 หลักที่จำง่าย ครั้งต่อไปใช้ชื่อกับ PIN เดิมได้เลย ไม่ต้องใส่รหัสเชิญ</div>':''):'')+
+  const pin4=(l,ac)=>f("lg-pin",l,"password",LG.pin,'inputmode="numeric" maxlength="4" autocomplete="'+ac+'" placeholder="••••"');
+  let body;
+  if(emp&&LG.req)body=f("lg-rname","ชื่อจริง","text",LG.rname,'autocomplete="name"')+f("lg-nick","ชื่อเล่น","text",LG.nick,'autocomplete="nickname"')+f("lg-phone","เบอร์โทร","tel",LG.phone,'inputmode="tel" autocomplete="tel"')+
+    pin4("ตั้ง PIN 4 หลัก (จำไว้ใช้เข้าแอป)","new-password")+f("lg-pin2","ใส่ PIN อีกครั้ง","password",LG.pin2,'inputmode="numeric" maxlength="4" autocomplete="new-password" placeholder="••••"')+
+    '<div class="lgnote">ส่งแล้วจะได้รหัสพนักงาน 4 หลัก รอเจ้าของร้านอนุมัติก่อนจึงใช้งานได้</div>';
+  else if(emp)body=f("lg-eid","รหัสพนักงาน 4 หลัก","text",LG.eid,'inputmode="numeric" maxlength="4" autocomplete="username" placeholder="เช่น 0007"')+pin4("PIN 4 หลัก","current-password");
+  else if(st)body=f("lg-name","ชื่อของคุณ","text",LG.name,'autocomplete="username" autocapitalize="off"')+f("lg-pin","PIN 4 หลัก","password",LG.pin,'inputmode="numeric" maxlength="4" autocomplete="current-password" placeholder="••••"');
+  else body=LG.old?f("lg-email","อีเมล","email",LG.email,'autocomplete="username" inputmode="email" autocapitalize="off"')+f("lg-pw","รหัสผ่าน","password",LG.pw,'autocomplete="current-password"'):f("lg-name","ชื่อของคุณ (ให้ระบบรู้ว่าใครกรอก)","text",LG.name,'autocomplete="username" autocapitalize="off"')+f("lg-pin",LG.reg?"ตั้งรหัส 6 หลัก":"รหัส 6 หลัก","password",LG.pin,'inputmode="numeric" maxlength="6" autocomplete="current-password" placeholder="••••••"')+(LG.reg?'<div class="seg" style="grid-template-columns:1fr 1fr"><button type="button" data-lv="full" aria-pressed="'+(LG.level==="full")+'">รหัสเห็นทั้งหมด</button><button type="button" data-lv="limited" aria-pressed="'+(LG.level==="limited")+'">รหัสไม่เห็นสรุปเดือน</button></div>':'');
+  const regT=emp?(LG.req?"กลับไปเข้าสู่ระบบ":"ลูกน้องใหม่? ขอเข้าใช้งาน"):LG.reg?"กลับไปเข้าสู่ระบบ":(st?"ครั้งแรก? ลงทะเบียนด้วยรหัสเชิญร้าน":(LG.old?"ลงทะเบียนเจ้าของร้าน (ครั้งแรก)":"ตั้งรหัสกลางครั้งแรก (ต้องมีรหัสเจ้าของร้าน)"));
+  v.innerHTML='<div class="staff"><div class="loginlogo">'+LOGO(220)+'</div><div class="step" style="gap:12px"><h2 style="margin:0">'+(emp&&LG.req?"ขอเข้าใช้งาน (ลูกน้องใหม่)":"เข้าสู่ระบบ")+'</h2>'+
+    '<div class="seg" style="grid-template-columns:1fr 1fr"><button type="button" data-lt="staff" aria-pressed="'+st+'">พนักงาน</button><button type="button" data-lt="owner" aria-pressed="'+!st+'">เจ้าของร้าน</button></div>'+body+
+    (LG.reg&&!emp?f("lg-code",st?"รหัสเชิญร้าน (ขอจากเจ้าของ)":"รหัสเจ้าของร้าน","text",LG.code,'autocomplete="off" autocapitalize="characters"')+(st?'<div style="font-size:12px;color:var(--muted)">ครั้งแรกตั้งชื่อกับ PIN 4 หลักที่จำง่าย ครั้งต่อไปใช้ชื่อกับ PIN เดิมได้เลย ไม่ต้องใส่รหัสเชิญ</div>':''):'')+
     (LG.msg?'<div class="banner warn" style="margin:0">'+esc(LG.msg)+'</div>':'')+
-    (!LG.reg&&window.PublicKeyCredential&&SB?'<button type="button" class="btn block sendbtn" id="lg-pk"'+(LG.busy?' disabled':'')+'>สแกนนิ้ว / Face ID เข้าสู่ระบบ</button>':'')+
-    '<button class="btn primary block sendbtn" id="lg-go"'+(LG.busy?' disabled':'')+'>'+(LG.busy?"กำลังเข้า…":(LG.reg?"ลงทะเบียนและเข้าใช้งาน":"เข้าใช้งาน"))+'</button>'+
-    '<button class="btn sm" id="lg-reg" style="justify-self:center">'+(LG.reg?"กลับไปเข้าสู่ระบบ":(st?"ครั้งแรก? ลงทะเบียนด้วยรหัสเชิญร้าน":(LG.old?"ลงทะเบียนเจ้าของร้าน (ครั้งแรก)":"ตั้งรหัสกลางครั้งแรก (ต้องมีรหัสเจ้าของร้าน)")))+'</button>'+(st?'':'<button class="btn sm" id="lg-old" style="justify-self:center">'+(LG.old?"กลับไปใช้ชื่อ + รหัสกลาง":"เข้าด้วยอีเมลแบบเดิม")+'</button>')+'</div></div>';
+    (!LG.reg&&!(emp&&LG.req)&&window.PublicKeyCredential&&SB?'<button type="button" class="btn block sendbtn" id="lg-pk"'+(LG.busy?' disabled':'')+'>สแกนนิ้ว / Face ID เข้าสู่ระบบ</button>':'')+
+    '<button class="btn primary block sendbtn" id="lg-go"'+(LG.busy?' disabled':'')+'>'+(LG.busy?"กำลังส่ง…":(emp&&LG.req?"ส่งคำขอ":LG.reg?"ลงทะเบียนและเข้าใช้งาน":"เข้าใช้งาน"))+'</button>'+
+    '<button class="btn sm" id="lg-reg" style="justify-self:center">'+regT+'</button>'+
+    (st?'<button class="btn sm lglegacy" id="lg-legacy" style="justify-self:center">'+(LG.legacy?"กลับไปเข้าด้วยรหัสพนักงาน":"ยังไม่มีรหัสพนักงาน? เข้าแบบเดิม (ชื่อ + PIN)")+'</button>'+(LG.legacy?'<a class="btn sm barbtn" href="bar/" style="justify-self:center">🍹 พนักงานบาร์ (แบบเดิม) · เข้าสต็อกบาร์</a>':''):
+      '<button class="btn sm" id="lg-old" style="justify-self:center">'+(LG.old?"กลับไปใช้ชื่อ + รหัสกลาง":"เข้าด้วยอีเมลแบบเดิม")+'</button>')+'</div></div>';
   const bind=(id,k)=>{const e=document.getElementById(id);e&&e.addEventListener("input",()=>{LG[k]=e.value})};
   bind("lg-name","name");bind("lg-pin","pin");bind("lg-code","code");bind("lg-email","email");bind("lg-pw","pw");
-  v.querySelectorAll("[data-lt]").forEach(b=>b.addEventListener("click",()=>{LG.tab=b.dataset.lt;LG.reg=false;LG.msg="";showLogin()}));
-  document.getElementById("lg-reg").addEventListener("click",()=>{LG.reg=!LG.reg;LG.msg="";showLogin()});
+  bind("lg-eid","eid");bind("lg-rname","rname");bind("lg-nick","nick");bind("lg-phone","phone");bind("lg-pin2","pin2");
+  v.querySelectorAll("[data-lt]").forEach(b=>b.addEventListener("click",()=>{LG.tab=b.dataset.lt;LG.reg=false;LG.req=false;LG.msg="";showLogin()}));
+  document.getElementById("lg-reg").addEventListener("click",()=>{if(emp)LG.req=!LG.req;else LG.reg=!LG.reg;LG.msg="";showLogin()});
   v.querySelectorAll("[data-lv]").forEach(b=>b.addEventListener("click",()=>{LG.level=b.dataset.lv;showLogin()}));
   const lo=document.getElementById("lg-old");lo&&lo.addEventListener("click",()=>{LG.old=!LG.old;LG.reg=false;LG.msg="";showLogin()});
+  const ll=document.getElementById("lg-legacy");ll&&ll.addEventListener("click",()=>{LG.legacy=!LG.legacy;LG.reg=false;LG.req=false;LG.msg="";LG.pin="";showLogin()});
   document.getElementById("lg-go").addEventListener("click",loginGo);
   const pk=document.getElementById("lg-pk");pk&&pk.addEventListener("click",loginPasskey);
   v.querySelectorAll(".inp").forEach(i=>i.addEventListener("keydown",e=>{if(e.key==="Enter")loginGo()}));
 }
-async function loginGo(){
-  if(LG.busy)return;const st=LG.tab==="staff";let email,pw,meta=null;
+async function empRequest(){
   const bad=m=>{LG.msg=m;showLogin()};
-  if(st){const nm=normName(LG.name);if(!nm)return bad("ใส่ชื่อก่อน");if(!/^\d{4}$/.test(LG.pin))return bad("PIN ต้องเป็นตัวเลข 4 หลัก");
+  const name=LG.rname.trim().replace(/\s+/g," "),nick=LG.nick.trim().replace(/\s+/g," "),phone=thaiDigits(LG.phone.trim()),pin=thaiDigits(LG.pin);
+  if(name.length<2)return bad("ใส่ชื่อจริงก่อน");if(!nick)return bad("ใส่ชื่อเล่นก่อน");
+  if(!/^\d{4}$/.test(pin))return bad("PIN ต้องเป็นตัวเลข 4 หลัก");if(pin!==thaiDigits(LG.pin2))return bad("PIN สองช่องไม่ตรงกัน ใส่ใหม่อีกครั้ง");
+  LG.busy=true;LG.msg="";showLogin();
+  try{const r=await SB.cl.rpc("gft_new_id");if(r.error)throw r.error;const id=r.data;
+    const s=await SB.cl.auth.signUp({email:empEmail(id),password:empPw(pin),options:{data:{kind:"emp",id,name,nick,phone}}});
+    if(s.error)throw s.error;if(!s.data.session)throw new Error("ส่งคำขอแล้ว ลองเข้าด้วยรหัสพนักงาน "+id);
+    LG.busy=false;LG.pin="";LG.pin2="";LG.req=false;LG.eid=id;unlockedOnce=true;boot()}
+  catch(e){LG.busy=false;LG.msg=authMsg(e);showLogin()}
+}
+async function loginGo(){
+  if(LG.busy)return;const st=LG.tab==="staff",emp=st&&!LG.legacy;let email,pw,meta=null;
+  const bad=m=>{LG.msg=m;showLogin()};
+  if(emp&&LG.req)return empRequest();
+  if(emp){const id=thaiDigits(LG.eid.trim()),pin=thaiDigits(LG.pin);if(!/^\d{4}$/.test(id))return bad("รหัสพนักงานเป็นตัวเลข 4 หลัก เช่น 0007");if(!/^\d{4}$/.test(pin))return bad("PIN ต้องเป็นตัวเลข 4 หลัก");email=empEmail(id);pw=empPw(pin)}
+  else if(st){const nm=normName(LG.name);if(!nm)return bad("ใส่ชื่อก่อน");if(!/^\d{4}$/.test(LG.pin))return bad("PIN ต้องเป็นตัวเลข 4 หลัก");
     email=await staffEmail(nm);pw="pin:"+LG.pin+":sahai";
     if(LG.reg){if(!LG.code.trim())return bad("ใส่รหัสเชิญร้านก่อน");meta={kind:"staff",code:LG.code.trim(),name:LG.name.trim().replace(/\s+/g," ")}}}
   else if(!LG.old){const nm=LG.name.trim().replace(/\s+/g," ");if(!nm)return bad("ใส่ชื่อก่อน");if(!/^\d{6}$/.test(LG.pin))return bad("รหัสกลางต้องเป็นตัวเลข 6 หลัก");email=LG.reg&&LG.level==="limited"?LIMITED_EMAIL:OWNER_EMAIL;pw="own:"+LG.pin+":sahai";
@@ -2459,14 +2507,80 @@ async function loginGo(){
   else{email=LG.email.trim().toLowerCase();pw=LG.pw;if(!/^\S+@\S+\.\S+$/.test(email))return bad("ใส่อีเมลให้ถูกต้อง");if(pw.length<6)return bad("รหัสผ่านอย่างน้อย 6 ตัว");
     if(LG.reg){if(!LG.code.trim())return bad("ใส่รหัสเจ้าของร้านก่อน");meta={kind:"owner",code:LG.code.trim(),name:"เจ้าของ"}}}
   LG.busy=true;LG.msg="";showLogin();
-  try{let r=LG.reg?await SB.cl.auth.signUp({email,password:pw,options:{data:meta}}):await SB.cl.auth.signInWithPassword({email,password:pw});
+  try{let r=LG.reg&&!emp?await SB.cl.auth.signUp({email,password:pw,options:{data:meta}}):await SB.cl.auth.signInWithPassword({email,password:pw});
     if(!LG.reg&&!st&&!LG.old&&r.error&&/invalid login/i.test(r.error.message||"")){const r2=await SB.cl.auth.signInWithPassword({email:LIMITED_EMAIL,password:pw});if(!r2.error)r=r2}
     if(r.error)throw r.error;if(!r.data.session)throw new Error("ลงทะเบียนแล้วแต่ยังเข้าไม่ได้ ลองกด “กลับไปเข้าสู่ระบบ”");
     if(!st&&!LG.old)try{localStorage.setItem("sj_owner_name",LG.name.trim().replace(/\s+/g," "))}catch(e){}
     LG.busy=false;LG.pin="";LG.pw="";LG.code="";unlockedOnce=true;boot()}
-  catch(e){LG.busy=false;LG.msg=authMsg(e);showLogin()}
+  catch(e){LG.busy=false;const m=(e&&e.message)||"";LG.msg=/banned/i.test(m)?"บัญชีนี้ถูกปิดแล้ว ติดต่อเจ้าของร้าน":emp&&/invalid login/i.test(m)?"รหัสพนักงานหรือ PIN ไม่ถูกต้อง":authMsg(e);showLogin()}
 }
 
+/* ---- พนักงานระบบใหม่: รออนุมัติ / หน้าแรกของพนักงาน ---- */
+function showEmpWait(me){
+  S.mode="login";document.getElementById("app").classList.add("staffmode");document.getElementById("gear").hidden=true;document.getElementById("logout").hidden=true;
+  sync("warn","รอเจ้าของอนุมัติ");setBanner("");
+  document.getElementById("view").innerHTML='<div class="staff"><div class="loginlogo">'+LOGO(150)+'</div><div class="step" style="gap:12px;text-align:center"><h2 style="margin:0">ส่งคำขอแล้ว</h2><div>สวัสดี '+esc(me.nick||me.name)+'</div>'+
+    '<div class="empid"><small>รหัสพนักงานของคุณ</small><b class="num">'+esc(me.id)+'</b><small>จดไว้ ใช้คู่กับ PIN ตอนเข้าแอป</small></div>'+
+    '<div class="banner warn" style="margin:0">รอเจ้าของร้านอนุมัติ อนุมัติแล้วหน้านี้จะเปลี่ยนเอง หรือกด “ตรวจอีกครั้ง”</div>'+
+    '<button class="btn primary block sendbtn" id="ew-re">ตรวจอีกครั้ง</button><button class="btn sm" id="ew-out" style="justify-self:center">ออกจากระบบ</button></div></div>';
+  document.getElementById("ew-re").addEventListener("click",()=>location.reload());
+  document.getElementById("ew-out").addEventListener("click",()=>logout());
+  setTimeout(()=>{if(!document.hidden)location.reload()},60000);
+}
+const empCan=(a,k)=>!!(S.emp&&S.emp.perms&&(S.emp.perms[a]||[]).includes(k));
+const empOk=a=>a==="home"||(a==="acct"&&empCan("acct","submit"))||(a==="resv"&&(empCan("resv","queue")||empCan("resv","book")));
+const empBar=()=>["count","sum","month","items"].some(k=>empCan("bar",k));
+function vEmpHome(){const e=S.emp,t=[];
+  if(empBar())t.push(["bar","🍹","สต็อกบาร์น้ำ","นับสต็อกเครื่องดื่ม"]);
+  if(empCan("acct","submit"))t.push(["acct","📒","ส่งค่าใช้จ่าย","ส่งยอดซื้อของให้เจ้าของโอน"]);
+  if(empOk("resv"))t.push(["resv","📅",empCan("resv","book")&&empCan("resv","queue")?"โต๊ะจอง / รอคิว":empCan("resv","book")?"โต๊ะจอง":"รอคิว","ลูกค้าหน้าร้าน"]);
+  return '<div class="menuh">'+LOGO(150)+'<div class="sub">สวัสดี <b>'+esc(e.nick||e.name)+'</b> · รหัสพนักงาน <b class="num">'+esc(e.id)+'</b></div></div>'+
+    (t.length?'<div class="menug">'+t.map(([k,ic,ti,d])=>'<button type="button" class="menut" data-act="goapp" data-app="'+k+'"><span class="mi">'+ic+'</span><b>'+ti+'</b><small>'+d+'</small></button>').join("")+'</div>':'<div class="banner warn">ยังไม่ได้รับสิทธิ์ใช้งาน ติดต่อเจ้าของร้าน</div>')+
+    '<div class="menug" style="margin-top:12px"><div class="menut soon"><span class="mi">🧾</span><b>เงินเดือนของฉัน</b><small>เร็วๆ นี้</small></div></div>'}
+setInterval(async()=>{if(!S.emp||document.hidden||!SB)return;try{const r=await SB.cl.rpc("gft_me");if(r.error||!r.data)return;
+  if(r.data.status!=="active"||JSON.stringify(r.data.perms)!==JSON.stringify(S.emp.perms))location.reload()}catch(e){}},60000);   // เจ้าของเปลี่ยนสิทธิ์ / เลิกจ้าง: มีผลภายใน 1 นาที
+
+/* ---- เจ้าของ: พนักงานและสิทธิ์ ---- */
+const EMP_P=[["bar","🍹 สต็อกบาร์น้ำ",[["count","นับสต็อก (วันนี้ / เมื่อวาน)"],["sum","ดูสรุป & POS"],["month","ดูรายเดือน / ตาราง PDF"],["items","แก้รายการสินค้า"]]],
+  ["acct","📒 รายรับรายจ่าย",[["submit","ส่งค่าใช้จ่าย"]]],["resv","📅 โต๊ะจอง / รอคิว",[["queue","ลงคิว / เรียกคิว"],["book","จองโต๊ะ"]]]];
+const EMP_PRE=[["พนักงานบาร์",{bar:["count"]}],["หัวหน้าบาร์",{bar:["count","sum","month","items"]}],["พนักงานหน้าร้าน",{resv:["queue","book"]}],["ส่งค่าใช้จ่าย",{acct:["submit"]}]];
+const permTxt=p=>EMP_P.flatMap(([a,,l])=>l.filter(([k])=>(p&&p[a]||[]).includes(k)).map(([,lb])=>lb)).join(" · ")||"ยังไม่มีสิทธิ์";
+const dtShort=s=>{const d=new Date(s);return d.getDate()+" "+["ม.ค.","ก.พ.","มี.ค.","เม.ย.","พ.ค.","มิ.ย.","ก.ค.","ส.ค.","ก.ย.","ต.ค.","พ.ย.","ธ.ค."][d.getMonth()]+" "+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")};
+function empLoad(){if(!SB||S.role!=="owner"||S.limited)return;SB.cl.from("gft_emp").select("*").order("id").then(r=>{if(r.error)return;S.emps=r.data||[];if(S.app==="menu"||S.app==="staff")render()})}
+setInterval(()=>{if(S.role==="owner"&&!S.limited&&!document.hidden&&(S.app==="menu"||S.app==="staff"))empLoad()},30000);
+function vEmpAdm(){const L=S.emps;if(!L)return appBar("พนักงานและสิทธิ์")+'<div class="emptyx">กำลังโหลด…</div>';
+  const row=e=>'<button type="button" class="emprow" data-act="empopen" data-id="'+e.id+'"><span class="eid num">'+e.id+'</span><span class="em"><b>'+esc(e.nick||e.name)+'</b><small>'+esc(e.name)+(e.phone?' · '+esc(e.phone):'')+'</small><small>'+esc(e.status==="pending"?"ส่งคำขอ "+dtShort(e.created_at):permTxt(e.perms))+'</small></span><span class="go">›</span></button>';
+  const P=L.filter(e=>e.status==="pending"),A=L.filter(e=>e.status==="active"),C=L.filter(e=>e.status==="closed");
+  return appBar("พนักงานและสิทธิ์")+'<div class="empintro">ลูกน้องโหลดแอป แล้วกด “ลูกน้องใหม่? ขอเข้าใช้งาน” ชื่อจะเด้งมาที่นี่ กดชื่อ ติ๊กสิทธิ์ แล้วกดอนุมัติ</div>'+
+    (P.length?'<h3 class="emph">คำขอใหม่ <span class="badge">'+P.length+'</span></h3><div class="emplist">'+P.map(row).join("")+'</div>':'')+
+    '<h3 class="emph">พนักงานที่ใช้งาน ('+A.length+')</h3>'+(A.length?'<div class="emplist">'+A.map(row).join("")+'</div>':'<div class="emptyx">ยังไม่มี</div>')+
+    (C.length?'<details class="pyd"><summary>เลิกจ้างแล้ว ('+C.length+')</summary><div class="emplist">'+C.map(row).join("")+'</div></details>':'')}
+function empPop(id){const e=(S.emps||[]).find(x=>x.id===id);if(!e)return;let perms=JSON.parse(JSON.stringify(e.perms||{})),sure=0;const st=e.status;
+  const has=(a,k)=>(perms[a]||[]).includes(k);
+  const ticks=()=>EMP_P.map(([a,t,l])=>'<div class="permg"><b>'+t+'</b>'+l.map(([k,lb])=>'<label class="permc"><input type="checkbox" data-a="'+a+'" data-k="'+k+'"'+(has(a,k)?' checked':'')+'><span>'+lb+'</span></label>').join("")+'</div>').join("");
+  pop('<h3>'+esc(e.nick||e.name)+' · รหัส <span class="num">'+e.id+'</span></h3><div class="popsub">'+(st==="pending"?"คำขอใหม่ รออนุมัติ · ส่งเมื่อ "+dtShort(e.created_at):st==="closed"?"เลิกจ้างแล้ว":"ใช้งานอยู่")+'</div>'+
+    '<div class="rvf"><label>ชื่อจริง<input class="inp" id="em-name" value="'+esc(e.name)+'"></label><label>ชื่อเล่น<input class="inp" id="em-nick" value="'+esc(e.nick||"")+'"></label></div>'+
+    '<div class="rvf"><label>เบอร์โทร<input class="inp" id="em-phone" type="tel" value="'+esc(e.phone||"")+'"></label></div>'+
+    '<div class="lbl" style="margin:10px 0 4px">ชุดสำเร็จ (กดแล้วติ๊กให้ ปรับต่อทีละช่องได้)</div><div class="empre">'+EMP_PRE.map(([n],i)=>'<button type="button" class="btn sm" data-pre="'+i+'">'+n+'</button>').join("")+'<button type="button" class="btn sm" data-pre="x">ล้างทั้งหมด</button></div>'+
+    '<div id="em-ticks">'+ticks()+'</div><div class="permmine">ทุกคนได้: เงินเดือนของฉัน · เวลาทำงานของฉัน (เร็วๆ นี้)</div>'+
+    '<div class="acts">'+(st==="pending"?'<button class="btn danger" id="em-rej">ลบคำขอ</button><button class="btn primary" id="em-ok">อนุมัติ</button>':st==="closed"?'<button class="btn" id="x">ปิด</button><button class="btn primary" id="em-ok">เปิดบัญชีคืน</button>':'<button class="btn" id="x">ยกเลิก</button><button class="btn primary" id="em-ok">บันทึกสิทธิ์</button>')+'</div>'+
+    (st!=="pending"?'<div class="empmore"><div class="lbl">ลืม PIN: ตั้ง PIN ใหม่ให้</div><div class="empin"><input class="inp" id="em-pin" inputmode="numeric" maxlength="4" placeholder="PIN ใหม่ 4 หลัก"><button type="button" class="btn" id="em-pinb">ตั้ง PIN</button></div>'+
+      (st==="active"?'<button type="button" class="btn danger block" id="em-fire">เลิกจ้าง</button><div class="popsub" style="margin:0">เด้งออกจากแอปทุกเครื่องทันที เข้าไม่ได้อีก ประวัติยังเก็บไว้ เปิดคืนได้</div>':'')+'</div>':''),p=>{
+    const x=p.querySelector("#x");x&&x.addEventListener("click",close);
+    const readTicks=()=>{const o={};p.querySelectorAll("#em-ticks input").forEach(c=>{if(c.checked)(o[c.dataset.a]=o[c.dataset.a]||[]).push(c.dataset.k)});perms=o};
+    p.querySelectorAll("[data-pre]").forEach(b=>b.addEventListener("click",()=>{readTicks();if(b.dataset.pre==="x")perms={};else{const add=EMP_PRE[+b.dataset.pre][1];for(const a in add)perms[a]=Array.from(new Set([...(perms[a]||[]),...add[a]]))}p.querySelector("#em-ticks").innerHTML=ticks()}));
+    const twice=(b,txt,back)=>{if(sure===b)return true;sure=b;b.textContent=txt;setTimeout(()=>{if(sure===b){sure=0;b.textContent=back}},5000);return false};
+    const save=async(status,btn)=>{readTicks();btn.disabled=true;
+      const r=await SB.cl.rpc("gft_emp_save",{p_id:e.id,p_name:p.querySelector("#em-name").value,p_nick:p.querySelector("#em-nick").value,p_phone:p.querySelector("#em-phone").value,p_perms:perms,p_status:status});
+      if(r.error){btn.disabled=false;toast("บันทึกไม่สำเร็จ ลองใหม่");return}
+      close();toast(status==="closed"?"เลิกจ้างแล้ว · "+(e.nick||e.name)+" เข้าแอปไม่ได้แล้ว":st==="pending"?"อนุมัติแล้ว · บอกรหัส "+e.id+" ให้ลูกน้อง":st==="closed"?"เปิดบัญชีคืนแล้ว":"บันทึกสิทธิ์แล้ว");empLoad()};
+    p.querySelector("#em-ok").addEventListener("click",ev=>{const b=ev.currentTarget;readTicks();if(st==="pending"&&!Object.keys(perms).length&&!twice(b,"ยังไม่ได้ติ๊กสิทธิ์ · กดอีกครั้งเพื่ออนุมัติ","อนุมัติ"))return;save("active",b)});
+    const fire=p.querySelector("#em-fire");fire&&fire.addEventListener("click",()=>{if(!twice(fire,"กดอีกครั้งเพื่อยืนยันเลิกจ้าง "+(e.nick||e.name),"เลิกจ้าง"))return;save("closed",fire)});
+    const rej=p.querySelector("#em-rej");rej&&rej.addEventListener("click",async()=>{if(!twice(rej,"กดอีกครั้งเพื่อลบคำขอ","ลบคำขอ"))return;rej.disabled=true;
+      const r=await SB.cl.rpc("gft_emp_reject",{p_id:e.id});if(r.error){rej.disabled=false;toast("ลบไม่สำเร็จ ลองใหม่");return}close();toast("ลบคำขอแล้ว");empLoad()});
+    const pb=p.querySelector("#em-pinb");pb&&pb.addEventListener("click",async()=>{const v=thaiDigits(p.querySelector("#em-pin").value.trim());if(!/^\d{4}$/.test(v))return toast("PIN ต้องเป็นตัวเลข 4 หลัก");
+      pb.disabled=true;const r=await SB.cl.rpc("gft_emp_pin",{p_id:e.id,p_pin:v});pb.disabled=false;if(r.error)return toast("ตั้ง PIN ไม่สำเร็จ ลองใหม่");p.querySelector("#em-pin").value="";toast("ตั้ง PIN ใหม่แล้ว บอก PIN นี้ให้ลูกน้อง")});
+  })}
 async function loginPasskey(){
   if(LG.busy)return;LG.busy=true;LG.msg="";
   const b=document.getElementById("lg-pk");if(b)b.disabled=true;        // ไม่วาดหน้าใหม่ก่อนเรียกสแกน (Safari ต้องต่อเนื่องจากการแตะ)
