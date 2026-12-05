@@ -1018,7 +1018,7 @@ const PY_LATECUT_FROM="2026-12",PY_WELFARE=2,PY_LATE=1,PY_NOOUT=100,PY_HRS=11,PY
 const PY_DEF={"1":{base:17000,in:"12:30",out:"23:15"},"2":{base:15000,in:"12:30",out:"23:15"},"15":{skill:1000},"38":{type:"pt",down45:true},"54":{type:"pt",down45:true}};   // ค่าตั้งต้น ลำดับ 1 KAN, 2 SURIN (แก้ได้ในหน้า)
 /* วันที่เจ้าของสั่งให้นับเป็นขาดงาน (ไม่คิดเงิน) แม้มีสแกน: ค่าตั้งต้น + กดเพิ่มในหน้าได้ */
 const PY_FAB_DEF={"2026-11":{"51":{"4":true}}};
-const PY_WNO_DEF={"2026-11":{"31":true}};   // เจ้าของสั่งไม่ให้สวัสดิการวันหยุดเดือนนั้น
+const PY_WNO_DEF={};   // เจ้าของสั่งไม่ให้สวัสดิการวันหยุดเดือนนั้น
 function pyEx(no){const ex=Object.assign({},((S.pyCfg&&S.pyCfg.emp)||{})[no]),d=(PY_FAB_DEF[S.month]||{})[no];if(d)ex.fab=Object.assign({},d,ex.fab);if(ex.wNo===undefined&&(PY_WNO_DEF[S.month]||{})[no])ex.wNo=true;return ex}
 const pyFabBtn=(no,x)=>x.fab?'<button type="button" class="pycard" data-act="pyfab" data-v="0" data-no="'+esc(no)+'" data-d="'+x.d+'"'+(S.limited?' disabled':'')+'>ยกเลิก กลับมาคิดเงิน</button>':x.worked?'<button type="button" class="pycard" data-act="pyfab" data-v="1" data-no="'+esc(no)+'" data-d="'+x.d+'"'+(S.limited?' disabled':'')+'>ทำเป็นขาดงาน</button>':'';
 const PY_HOL_DEF={"2026-11":{"2":true}};                         // วันหยุดบริษัท พ.ย. 2569 = วันที่ 2
@@ -1068,7 +1068,8 @@ function pyCalc(set,att,hol,ex){ex=ex||{};const card=ex.card||{},pab=ex.pab||{},
   /* หยุดงานเอง (ขาดงานที่หักเงิน) → ไม่ได้สวัสดิการวันหยุด เว้นแต่เจ้าของกดยืนยันว่าให้ได้ (ex.wOk) */
   r.wAsk=r.absent>0&&r.wBase>0;r.wOk=ex.wOk;if(r.wAsk&&ex.wOk!==true)r.wCut.push("หยุดงานเอง "+r.absent+" วัน ไม่ได้สวัสดิการ");
   r.wNo=!!ex.wNo;if(r.wNo&&r.wBase)r.wCut.push("เจ้าของตั้งว่าไม่ให้สวัสดิการเดือนนี้");
-  r.welfare=r.wNo||(lc&&r.lateMin>10)||(r.wAsk&&ex.wOk!==true)?0:Math.max(0,r.wBase-(lc&&r.lateMin>5?1:0)-(r.cardMin?1:0));r.bonus=r.welfare*daily;
+  if(r.earlyMin&&r.wBase)r.wCut.push("ออกงานก่อนเวลา "+r.earlyMin+" นาที ไม่ได้สวัสดิการ");   // ออกก่อนเวลาแม้นาทีเดียว ไม่ได้สวัสดิการวันหยุด
+  r.welfare=r.wNo||r.earlyMin>0||(lc&&r.lateMin>10)||(r.wAsk&&ex.wOk!==true)?0:Math.max(0,r.wBase-(lc&&r.lateMin>5?1:0)-(r.cardMin?1:0));r.bonus=r.welfare*daily;
   r.adv=Number(ex.adv)||0;r.sso=Number(ex.sso)||0;r.note=ex.note||"";   // เบิกเงิน/เบิกเสื้อ และประกันสังคม: เจ้าของกรอกเอง หักจากเงินเดือนตรงๆ
   r.skill=Number(set.skill)||0;   // ค่าทักษะ: ได้ทุกเดือน ตั้งไว้ที่ตัวพนักงาน
   r.ded=r.absDed+r.holSelfDed+r.holExtraDed+r.noInDed+r.lateDed+r.cardDed+r.earlyDed+r.noOutDed;r.net=Math.floor(base-r.ded+r.bonus+r.skill-r.adv-r.sso);
