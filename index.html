@@ -1014,7 +1014,7 @@ const othMissing=(day,date)=>date>today()?[]:Object.keys(OTH_L).concat(Object.ke
    ออกก่อนเวลาหัก (ค่าแรงต่อวัน ÷ 11 ชม. ÷ 60) ต่อนาที · ไม่มีเวลาออกหักช่องละ 100 (ยกเว้นวันสุดท้ายของเดือน)
    สวัสดิการวันหยุดเดือนละ 2 วัน: วันหยุดบริษัทใช้ไป เหลือเท่าไรบวกเงินให้วันละค่าแรงต่อวัน · ทศนิยมปัดลงเสมอ */
 const PY_LATECUT_FROM="2026-12",PY_WELFARE=2,PY_LATE=1,PY_NOOUT=100,PY_HRS=11,PY_ASK=180;   // สายตั้งแต่ 3 ชม. ต้องถามก่อนว่าไปต่อบัตรไหม
-const PY_DEF={"1":{base:17000,in:"12:30",out:"23:15"},"2":{base:15000,in:"12:30",out:"23:15"},"38":{type:"pt",down45:true},"54":{type:"pt",down45:true}};   // ค่าตั้งต้น ลำดับ 1 KAN, 2 SURIN (แก้ได้ในหน้า)
+const PY_DEF={"1":{base:17000,in:"12:30",out:"23:15"},"2":{base:15000,in:"12:30",out:"23:15"},"15":{skill:1000},"38":{type:"pt",down45:true},"54":{type:"pt",down45:true}};   // ค่าตั้งต้น ลำดับ 1 KAN, 2 SURIN (แก้ได้ในหน้า)
 const PY_HOL_DEF={"2026-11":{"2":true}};                         // วันหยุดบริษัท พ.ย. 2569 = วันที่ 2
 const pyMin=t=>{const m=/(\d{1,2}):(\d{2})\s*(\+)?/.exec(t||"");return m?(+m[1])*60+(+m[2])+(m[3]?1440:0):null};
 const pyDim=m=>{const[a,b]=m.split("-").map(Number);return new Date(a,b,0).getDate()};
@@ -1060,7 +1060,8 @@ function pyCalc(set,att,hol,ex){ex=ex||{};const card=ex.card||{},pab=ex.pab||{};
   if(r.cardMin)r.wCut.push("ไปต่อบัตร ลด 1 วัน");
   r.welfare=lc&&r.lateMin>10?0:Math.max(0,r.wBase-(lc&&r.lateMin>5?1:0)-(r.cardMin?1:0));r.bonus=r.welfare*daily;
   r.adv=Number(ex.adv)||0;r.sso=Number(ex.sso)||0;r.note=ex.note||"";   // เบิกเงิน/เบิกเสื้อ และประกันสังคม: เจ้าของกรอกเอง หักจากเงินเดือนตรงๆ
-  r.ded=r.absDed+r.holSelfDed+r.holExtraDed+r.noInDed+r.lateDed+r.cardDed+r.earlyDed+r.noOutDed;r.net=Math.floor(base-r.ded+r.bonus-r.adv-r.sso);
+  r.skill=Number(set.skill)||0;   // ค่าทักษะ: ได้ทุกเดือน ตั้งไว้ที่ตัวพนักงาน
+  r.ded=r.absDed+r.holSelfDed+r.holExtraDed+r.noInDed+r.lateDed+r.cardDed+r.earlyDed+r.noOutDed;r.net=Math.floor(base-r.ded+r.bonus+r.skill-r.adv-r.sso);
   return r}
 const pyLine=(l,v,neg)=>'<div class="line"><span>'+l+'</span><span class="num">'+(neg&&v?'−':'')+money0(v)+'</span></div>';
 /* พนักงานพาสไทม์: ได้เงินรายวันตามเรตชั่วโมงและเวลาเข้างานที่ตั้งไว้ในตารางสัปดาห์ · สายหักนาทีละ 1 บาท
@@ -1095,13 +1096,14 @@ function pyCalcPT(set,att,ex,hol){ex=ex||{};hol=hol||[];const pab=ex.pab||{};
   r.lateDed=r.lateMin*PY_LATE;r.noInDed=r.noIn*PY_NOOUT;r.noOutDed=r.noOut*PY_NOOUT;r.adv=Number(ex.adv)||0;r.sso=Number(ex.sso)||0;r.note=ex.note||"";
   r.bonusWhy=r.absent?"ขาดงาน "+r.absent+" วัน":r.lateMin?"มาสายรวม "+r.lateMin+" นาที":(r.noIn||r.noOut)?"สแกนไม่ครบ "+(r.noIn+r.noOut)+" ช่อง":r.offWork?"":"";
   r.bonus=r.worked&&!r.bonusWhy?PT_BONUS:0;
-  r.net=Math.floor(r.pay+r.bonus-r.lateDed-r.noInDed-r.noOutDed-r.adv-r.sso);return r}
+  r.skill=Number(set.skill)||0;r.net=Math.floor(r.pay+r.bonus+r.skill-r.lateDed-r.noInDed-r.noOutDed-r.adv-r.sso);return r}
 const pySeg=(act,no,cur,opts,ro,cls)=>'<div class="pyseg'+(cls?' '+cls:'')+'">'+opts.map(([v,l])=>'<button type="button" data-act="'+act+'" data-no="'+esc(no)+'" data-v="'+esc(v)+'" aria-pressed="'+(String(cur)===String(v))+'"'+ro+'>'+l+'</button>').join("")+'</div>';
 const pyBox=(n,t,body,bad)=>'<div class="pybox'+(bad?' bad':'')+'"><div class="pybt"><span class="pyn">'+n+'</span>'+t+'</div>'+body+'</div>';
 /* วันที่ขาดงาน: เจ้าของติ๊กได้ทีละวันว่า "ได้เงิน" หรือ "หักเงิน" (ค่าเริ่มต้น = หักตามกฎ) */
 const pyAbs=(no,r,ro)=>r.absDays.length?'<div class="pyabs"><div class="popsub" style="margin:0">วันที่ขาดงาน แตะเพื่อเลือกว่าได้เงินหรือหักเงิน</div>'+r.absDays.map(x=>'<div class="pyabsr"><span>วันที่ '+x.d+' '+esc(pyWd(S.month,x.d))+'</span>'+pySeg("pyab",no,x.paid?"1":"0",[["0","หักเงินตามกฎ"],["1","ขาดงาน ได้เงิน"]],ro,"sm").replace(/data-act="pyab"/g,'data-act="pyab" data-d="'+x.d+'"')+'</div>').join("")+'</div>':'';
 function pyTail(no,r,ro){
-  return '<div class="pyxr"><label for="px-'+esc(no)+'-adv">− 1. เบิกเงิน/เบิกเสื้อ</label><input class="inp num pyxi" id="px-'+esc(no)+'-adv" data-no="'+esc(no)+'" data-f="adv" inputmode="decimal" placeholder="0" value="'+(r.adv||"")+'"'+ro+'></div>'+
+  return '<div class="pyxr"><label for="px-'+esc(no)+'-skill">+ ค่าทักษะ (ได้ทุกเดือน)</label><input class="inp num pys" id="px-'+esc(no)+'-skill" data-no="'+esc(no)+'" data-f="skill" inputmode="decimal" placeholder="0" value="'+(r.skill||"")+'"'+ro+'></div>'+
+    '<div class="pyxr"><label for="px-'+esc(no)+'-adv">− 1. เบิกเงิน/เบิกเสื้อ</label><input class="inp num pyxi" id="px-'+esc(no)+'-adv" data-no="'+esc(no)+'" data-f="adv" inputmode="decimal" placeholder="0" value="'+(r.adv||"")+'"'+ro+'></div>'+
     '<div class="pyxr"><label for="px-'+esc(no)+'-sso">− 2. ประกันสังคม</label><input class="inp num pyxi" id="px-'+esc(no)+'-sso" data-no="'+esc(no)+'" data-f="sso" inputmode="decimal" placeholder="0" value="'+(r.sso||"")+'"'+ro+'></div>'+
     '<div class="pynet"><span>รับสุทธิ</span><b class="num">฿'+money0(r.net)+'</b></div>'+
     '<label class="pynote">หมายเหตุพนักงาน<input class="inp pyxi" id="px-'+esc(no)+'-note" data-no="'+esc(no)+'" data-f="note" placeholder="เขียนหมายเหตุ เช่น เบิกเสื้อ 2 ตัว" value="'+esc(r.note)+'"'+ro+'></label>'+
@@ -1175,7 +1177,7 @@ function pySlipLines(x){const r=x.r,L=[];
     L.push(["ขาดงานแต่ได้เงิน "+r.absPaid+" วัน",r.absPaidPay,"+"],["มาสาย "+r.lateMin+" นาที",r.lateDed,"−"],["ไม่มีเวลาสแกนเข้า "+r.noIn+" ช่อง",r.noInDed,"−"],["ไม่มีเวลาสแกนออก "+r.noOut+" ช่อง",r.noOutDed,"−"],["เบี้ยขยัน",r.bonus,"+"])}
   else{L.push(["ฐานเงินเดือน (วันละ "+money0(r.daily)+")",r.base,""],["ขาดงาน "+r.absent+" วัน",r.absDed,"−"],["วันหยุดร้าน "+r.holSelf+" วัน (หยุดเองด้วย)",r.holSelfDed,"−"],["วันหยุดบริษัทเกิน "+PY_WELFARE+" วัน "+r.holExtra+" วัน",r.holExtraDed,"−"],["มาสาย "+r.lateMin+" นาที",r.lateDed,"−"],["สายเพราะไปต่อบัตร "+r.cardMin+" นาที",r.cardDed,"−"],
     ["ออกก่อนเวลา "+r.earlyMin+" นาที",r.earlyDed,"−"],["ไม่มีเวลาสแกนเข้า "+r.noIn+" ช่อง",r.noInDed,"−"],["ไม่มีเวลาสแกนออก "+r.noOut+" ช่อง",r.noOutDed,"−"],["สวัสดิการวันหยุด "+r.welfare+" วัน",r.bonus,"+"])}
-  L.push(["1. เบิกเงิน/เบิกเสื้อ",r.adv,"−"],["2. ประกันสังคม",r.sso,"−"]);
+  L.push(["ค่าทักษะ",r.skill,"+"],["1. เบิกเงิน/เบิกเสื้อ",r.adv,"−"],["2. ประกันสังคม",r.sso,"−"]);
   return L.filter(l=>l[1]||!l[2])}
 function pySlip(x){const r=x.r,L=pySlipLines(x);
   return '<div class="slip"><div class="sl-h"><b>สลิปเงินเดือน</b><span>'+esc(thM(S.month))+'</span></div>'+
@@ -2091,7 +2093,7 @@ document.getElementById("view").addEventListener("change",e=>{
   if(t.id==="dpick"&&t.value)return setDate(t.value);
   if(t.id==="pyfile"){const f=t.files&&t.files[0];t.value="";return pyUpload(f)}
   if(t.classList.contains("pyxi")){if(S.limited)return;const no=t.dataset.no,f=t.dataset.f,x=f==="note"?t.value.trim():(num(t.value)||0);pyPatch("payroll/m-"+S.month,{emp:{[no]:{[f]:x}}}).catch(fail);return}
-  if(t.classList.contains("pys")){const no=t.dataset.no,f=t.dataset.f,e=pyEmps()[no]||{},x=f==="base"?num(t.value):t.value;if(x===e[f]||(f!=="base"&&!x))return;pyPatch("payroll/settings",{emps:{[no]:{[f]:x}}}).catch(fail);return}
+  if(t.classList.contains("pys")){const no=t.dataset.no,f=t.dataset.f,e=pyEmps()[no]||{},isN=f==="base"||f==="skill",x=isN?(f==="skill"?(num(t.value)||0):num(t.value)):t.value;if(x===e[f]||(!isN&&!x))return;pyPatch("payroll/settings",{emps:{[no]:{[f]:x}}}).catch(fail);return}
   if(t.classList.contains("fx")){const id=t.dataset.id,f=t.dataset.f,g=t.dataset.g;let x=t.value;if(f==="a")x=num(x)||0;else x=x.trim();
     store.patchMonth(S.month,{fx:{[id]:{g,[f]:x}}}).catch(fail);return}
   if(t.classList.contains("ot")){const k=t.dataset.k,x=num(t.value)||0;if(othFilled(S.day,S.date,k)&&othVal(S.day,S.date,k)===x)return;store.patchDay(S.date,{oth:{[k]:{a:x}}}).catch(fail);return}
