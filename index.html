@@ -1017,7 +1017,7 @@ const othMissing=(day,date)=>date>today()?[]:Object.keys(OTH_L).concat(Object.ke
 const PY_LATECUT_FROM="2026-12",PY_WELFARE=2,PY_LATE=1,PY_NOOUT=100,PY_HRS=11,PY_ASK=180;   // สายตั้งแต่ 3 ชม. ต้องถามก่อนว่าไปต่อบัตรไหม
 const PY_DEF={"1":{base:17000,in:"12:30",out:"23:15"},"2":{base:15000,in:"12:30",out:"23:15"},"15":{skill:1000},"38":{type:"pt",down45:true},"54":{type:"pt",down45:true}};   // ค่าตั้งต้น ลำดับ 1 KAN, 2 SURIN (แก้ได้ในหน้า)
 /* วันที่เจ้าของสั่งให้นับเป็นขาดงาน (ไม่คิดเงิน) แม้มีสแกน: ค่าตั้งต้น + กดเพิ่มในหน้าได้ */
-const PY_FAB_DEF={"2026-11":{"51":{"4":true}}};
+const PY_FAB_DEF={"2026-11":{"51":{"4":true},"24":{"21":true}}};
 const PY_WNO_DEF={};
 const PY_NSO_DEF={"2026-11":{"7":true}};   // เดือนนั้น คนนั้น ช่องสแกนว่างไม่หัก 100   // เจ้าของสั่งไม่ให้สวัสดิการวันหยุดเดือนนั้น
 function pyEx(no){const ex=Object.assign({},((S.pyCfg&&S.pyCfg.emp)||{})[no]),d=(PY_FAB_DEF[S.month]||{})[no];if(d)ex.fab=Object.assign({},d,ex.fab);if(ex.wNo===undefined&&(PY_WNO_DEF[S.month]||{})[no])ex.wNo=true;if(ex.nsOk===undefined&&(PY_NSO_DEF[S.month]||{})[no])ex.nsOk=true;return ex}
