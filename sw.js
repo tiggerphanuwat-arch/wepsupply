@@ -1,5 +1,5 @@
 /* สมุดจ่ายรายวัน · service worker: เปิดหน้าแอปได้แม้ไม่มีอินเทอร์เน็ต (ข้อมูลต้องใช้เน็ตเหมือนเดิม) */
-const V = "gft-v10";
+const V = "gft-v11";
 const SHELL = ["./", "index.html", "bar/", "manifest.webmanifest", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "apple-touch-icon.png", "logo.jpg", "logo.png", "mark.png"];
 const EXT = [
   "https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js",

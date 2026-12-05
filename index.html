@@ -307,6 +307,10 @@ img.mark{object-fit:contain;background:none;border-radius:0}
 .rtab{margin-bottom:12px}.rtab button{height:44px;font-size:15px}
 .rvf{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}.rvf label{display:grid;gap:3px;font-size:13px;font-weight:600}
 .rvlist{display:grid}.rvc{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 14px;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;font:inherit;color:inherit;cursor:pointer}.rvc:last-child{border-bottom:0}
+.rvl{font-size:13px;font-weight:600;margin:8px 0 4px}.rvf.one{grid-template-columns:1fr}.rvchips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}.rvchips button{height:32px;padding:0 12px;border-radius:16px;border:1px solid var(--line);background:var(--surface);font:inherit;font-size:13px;font-weight:600;color:inherit}.rvchips button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--surface)}
+.rvimgs{display:flex;gap:8px;flex-wrap:wrap}.rvim{position:relative;width:84px;height:110px;border-radius:10px;overflow:hidden;border:1px solid var(--line);background:var(--surface)}.rvim img{width:100%;height:100%;object-fit:cover;object-position:top;cursor:zoom-in}.rvim button{position:absolute;top:3px;right:3px;width:24px;height:24px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:12px}.rvadd{width:84px;height:110px;border-radius:10px;border:1.5px dashed var(--line);background:none;font-size:24px;color:var(--muted);display:grid;place-content:center;gap:2px}.rvadd small{font-size:11px}
+.rvst{display:grid;gap:2px;padding:8px 12px;border-radius:10px;margin-bottom:10px;font-size:13px}.rvst.warn{background:var(--warn-soft);color:var(--warn)}.rvst.bad{background:var(--bad-soft);color:var(--bad)}.rvst.good{background:var(--good-soft);color:var(--good)}.rvby{font-size:12px;color:var(--muted);text-align:center;margin-top:8px}.rvnote{color:var(--ink)!important}.rvwait .sec-h{border-top-color:var(--warn)}.rvpend{background:var(--warn-soft)!important}
+.rvlb{position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.88);display:grid;place-items:center;padding:16px;overflow:auto}.rvlb img{max-width:100%;max-height:calc(100vh - 80px);border-radius:8px}.rvlb button{position:fixed;top:calc(12px + env(safe-area-inset-top));right:12px}
 .rvt{font-size:18px;font-weight:700}.rvm{display:grid;min-width:0}.rvm small{color:var(--muted);font-size:12px}.rvr{display:grid;gap:4px;justify-items:end}.rvtel{font-size:13px;font-weight:600;color:var(--accent)}
 .qform{display:grid;grid-template-columns:90px 1fr 1fr auto;gap:8px;margin-bottom:10px}@media (max-width:600px){.qform{grid-template-columns:90px 1fr}.qform .btn{grid-column:1/-1}}
 .qstat{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;color:var(--muted);margin-bottom:10px}.qstat b{color:var(--ink);font-size:17px}
@@ -1080,30 +1084,87 @@ function fillLogos(){document.querySelectorAll(".logo-slot").forEach(s=>{const w
 new MutationObserver(fillLogos).observe(document.documentElement,{childList:true,subtree:true});
 const appBar=t=>'<div class="appbar"><button type="button" class="btn sm" data-act="gomenu">‹ เมนูหลัก</button><b>'+t+'</b></div>';
 function vMenu(){const rv=(S.resv||[]).filter(r=>r.date===today()),qw=qList().filter(x=>x.st==="wait").length;
-  const ep=(S.emps||[]).filter(e=>e.status==="pending").length,bd={resv:qw,staff:ep};
-  const sub={resv:(rv.length?'วันนี้จอง '+rv.length+' โต๊ะ':'วันนี้ยังไม่มีจอง')+(qw?' · รอคิว '+qw:''),staff:ep?'คำขอใหม่ '+ep+' คน รออนุมัติ':''};
+  const ep=(S.emps||[]).filter(e=>e.status==="pending").length,rp=(S.resv||[]).filter(r=>rvSt(r)==="pend"&&r.date>=today()).length,bd={resv:qw+rp,staff:ep};
+  const sub={resv:(rv.length?'วันนี้จอง '+rv.length+' โต๊ะ':'วันนี้ยังไม่มีจอง')+(qw?' · รอคิว '+qw:'')+(rp?' · รอตรวจ '+rp:''),staff:ep?'คำขอใหม่ '+ep+' คน รออนุมัติ':''};
   return '<div class="menuh">'+LOGO(200)+'<div class="sub">เลือกระบบที่จะใช้งาน</div></div><div class="menug">'+
     APPS.filter(([k])=>k!=="staff"||!S.limited).map(([k,ic,t,d])=>'<button type="button" class="menut" data-act="goapp" data-app="'+k+'"><span class="mi">'+ic+'</span><b>'+t+'</b><small>'+esc(sub[k]||d)+'</small>'+(bd[k]?'<span class="badge">'+bd[k]+'</span>':'')+'</button>').join("")+'</div>'}
 /* ---- โต๊ะจอง ---- */
-const DEP=[[0,"ไม่มีมัดจำ"],[500,"มัดจำ 500"],[1000,"มัดจำ 1,000"]];
-function resvPop(id){const r=id?(S.resv||[]).find(x=>x.id===id):null,d=r||{date:today(),time:"18:00",people:"",name:"",line:"",phone:"",dep:0};let dep=+d.dep||0;
-  pop('<h3>'+(r?'แก้ไขการจอง':'จองโต๊ะ')+'</h3><div class="rvf"><label>วันที่มา<input class="inp" type="date" id="rv-date" value="'+esc(d.date)+'"></label><label>เวลา<input class="inp" type="time" id="rv-time" value="'+esc(d.time)+'"></label></div>'+
-    '<div class="rvf"><label>จำนวนคน<input class="inp" id="rv-people" inputmode="numeric" placeholder="เช่น 6" value="'+esc(d.people)+'"></label><label>ชื่อลูกค้า<input class="inp" id="rv-name" placeholder="ชื่อ" value="'+esc(d.name)+'"></label></div>'+
-    '<div class="rvf"><label>LINE ที่คุยกับลูกค้า<input class="inp" id="rv-line" placeholder="ชื่อ LINE" value="'+esc(d.line)+'"></label><label>เบอร์โทร<input class="inp" id="rv-phone" type="tel" inputmode="tel" placeholder="08x-xxx-xxxx" value="'+esc(d.phone)+'"></label></div>'+
-    '<div class="lbl" style="margin:8px 0 4px">มัดจำ (เลือกเมื่อลูกค้าโอนมาแล้ว)</div><div class="pyseg" id="rv-dep">'+DEP.map(([v,l])=>'<button type="button" data-v="'+v+'" aria-pressed="'+(dep===v)+'">'+l+'</button>').join("")+'</div>'+
-    '<div class="acts">'+(r?'<button class="btn danger" id="rv-del">ลบการจอง</button>':'<button class="btn" id="x">ยกเลิก</button>')+'<button class="btn primary" id="rv-save">บันทึก</button></div>',p=>{
-    const x=p.querySelector("#x");x&&x.addEventListener("click",close);
-    p.querySelectorAll("#rv-dep button").forEach(b=>b.addEventListener("click",()=>{dep=+b.dataset.v;p.querySelectorAll("#rv-dep button").forEach(y=>y.setAttribute("aria-pressed",String(y===b)))}));
-    const dl=p.querySelector("#rv-del");dl&&dl.addEventListener("click",()=>{if(!confirm("ลบการจองของ "+(r.name||"ลูกค้า")+"?"))return;close();Q("resv/"+id,()=>db.doc("resv/"+id).delete()).then(()=>toast("ลบการจองแล้ว")).catch(fail)});
-    p.querySelector("#rv-save").addEventListener("click",()=>{const v=k=>p.querySelector("#rv-"+k).value.trim(),body={date:v("date"),time:v("time"),people:parseInt(thaiDigits(v("people")),10)||0,name:v("name"),line:v("line"),phone:thaiDigits(v("phone")),dep};
-      if(!body.date)return toast("เลือกวันที่ก่อน");if(!body.name&&!body.phone&&!body.line)return toast("ใส่ชื่อ LINE หรือเบอร์ลูกค้าอย่างน้อย 1 ช่อง");
-      const nm=S.myName&&S.myName!=="เจ้าของ"?S.myName:"",nid=id||uid();Object.assign(body,r?{at:r.at||Date.now(),by:r.by||"",updAt:Date.now(),updBy:nm}:{at:Date.now(),by:nm});
-      close();Q("resv/"+nid,()=>db.doc("resv/"+nid).set(body)).then(()=>toast(r?"แก้ไขแล้ว":"จองแล้ว")).catch(fail)})})}
+const DEP=[[0,"ไม่มี"],[500,"500"],[1000,"1,000"]],RV_CH=["LINE","โทร","Facebook","หน้าร้าน"],RV_MAX=3;
+const rvSt=r=>r.st||"ok";   // ของเก่าที่ไม่มีสถานะ = อนุมัติแล้ว
+const rvMine=()=>S.myName&&S.myName!=="เจ้าของ"?S.myName:"";
+const rvStore=()=>SB&&S.mode==="live"?SB.cl.storage.from("resv"):null;
+// ย่อรูปแคปแชทก่อนอัปโหลด: กว้างไม่เกิน 1000 สูงไม่เกิน 2600 เป็น JPEG
+function rvShrink(file){return new Promise((ok,no)=>{const u=URL.createObjectURL(file),im=new Image();
+  im.onload=()=>{let w=im.naturalWidth,h=im.naturalHeight;const k=Math.min(1,1000/w,2600/h);w=Math.round(w*k);h=Math.round(h*k);
+    const c=document.createElement("canvas");c.width=w;c.height=h;const g=c.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,w,h);g.drawImage(im,0,0,w,h);URL.revokeObjectURL(u);
+    c.toBlob(b=>b?ok(b):no(new Error("img")),"image/jpeg",.8)};
+  im.onerror=()=>{URL.revokeObjectURL(u);no(new Error("img"))};im.src=u})}
+async function rvUrls(paths){const st=rvStore();if(!st||!paths.length)return{};const{data}=await st.createSignedUrls(paths,3600);const m={};(data||[]).forEach(x=>{if(x.signedUrl)m[x.path]=x.signedUrl});return m}
+function rvView(src){const r=document.createElement("div");r.className="rvlb";r.innerHTML='<img alt="รูปแคปแชท"><button type="button" class="btn sm">ปิด</button>';r.querySelector("img").src=src;r.addEventListener("click",()=>r.remove());document.body.appendChild(r)}
+function resvPop(id){const r=id?(S.resv||[]).find(x=>x.id===id):null,own=S.isOwner,
+  d=Object.assign({date:today(),time:"18:00",name:"",people:"",table:"",phone:"",ch:"LINE",line:"",taker:rvMine(),dep:0,note:"",imgs:[]},r||{});
+  if(r&&!r.ch&&r.line)d.ch="LINE";if(r&&!r.taker)d.taker=r.by||"";
+  let dep=+d.dep||0,custom=!DEP.some(([v])=>v===dep);const keep=(d.imgs||[]).slice(),add=[],st=r?rvSt(r):"new";
+  const inp=(k,lb,ph,x)=>'<label>'+lb+'<input class="inp" id="rv-'+k+'" placeholder="'+ph+'" value="'+esc(d[k]==null?"":d[k])+'"'+(x||"")+'></label>';
+  const head=st==="pend"?'<div class="rvst warn"><b>รอเจ้าของตรวจ</b>'+(own?'<span>เทียบรูปแชทกับชื่อ จำนวนคน และมัดจำ แล้วกดอนุมัติ</span>':'<span>เจ้าของยังไม่ได้อนุมัติ</span>')+'</div>'
+    :st==="back"?'<div class="rvst bad"><b>เจ้าของตีกลับ ให้แก้แล้วส่งใหม่</b>'+(r.backMsg?'<span>'+esc(r.backMsg)+'</span>':'')+'</div>'
+    :st==="ok"&&r&&r.okBy?'<div class="rvst good"><b>อนุมัติแล้ว</b><span>โดย '+esc(r.okBy)+'</span></div>':'';
+  pop('<h3>'+(r?'การจอง':'จองโต๊ะ')+'</h3>'+head+
+    '<div class="rvf"><label>วันที่มา<input class="inp" type="date" id="rv-date" value="'+esc(d.date)+'"></label><label>เวลา<input class="inp" type="time" id="rv-time" value="'+esc(d.time)+'"></label></div>'+
+    '<div class="rvf">'+inp("name","ชื่อลูกค้า","ชื่อ")+inp("people","จำนวนคน","เช่น 6",' inputmode="numeric"')+'</div>'+
+    '<div class="rvf">'+inp("table","เลขโต๊ะ","เช่น 20, 21")+inp("phone","เบอร์โทร","08x-xxx-xxxx",' type="tel" inputmode="tel"')+'</div>'+
+    '<div class="rvl">ช่องทางการจอง (กดเลือก หรือพิมพ์เอง)</div><div class="rvchips" id="rv-chs">'+RV_CH.map(c=>'<button type="button" data-v="'+esc(c)+'">'+esc(c)+'</button>').join("")+'</div>'+
+    '<div class="rvf">'+inp("ch","ช่องทาง","เช่น LINE")+inp("line","ชื่อ/ไอดีที่คุย","เช่น ชื่อ LINE")+'</div>'+
+    '<div class="rvf one">'+inp("taker","ผู้รับจอง","ชื่อคนรับจอง")+'</div>'+
+    '<div class="rvl">มัดจำ (เลือกเมื่อลูกค้าโอนมาแล้ว)</div><div class="pyseg" id="rv-dep">'+DEP.map(([v,l])=>'<button type="button" data-v="'+v+'">'+l+'</button>').join("")+'<button type="button" data-v="c">กรอกเอง</button></div>'+
+    '<input class="inp" id="rv-depc" inputmode="numeric" placeholder="ใส่ยอดมัดจำ เช่น 2000" style="margin-top:6px" value="'+(custom&&dep?dep:"")+'">'+
+    '<div class="rvl">รูปแคปแชท (ไม่บังคับ ใส่ได้ '+RV_MAX+' รูป)</div><div class="rvimgs" id="rv-imgs"></div><input type="file" accept="image/*" multiple id="rv-file" hidden>'+
+    '<div class="rvf one"><label>หมายเหตุ<textarea class="inp" id="rv-note" rows="2" placeholder="เช่น ขอเค้กวันเกิด">'+esc(d.note||"")+'</textarea></label></div>'+
+    (r&&own&&st==="pend"?'<div class="acts"><button class="btn danger" id="rv-back">ตีกลับ</button><button class="btn primary" id="rv-ok">✓ อนุมัติ</button></div>':'')+
+    '<div class="acts">'+(r?'<button class="btn danger" id="rv-del">ลบการจอง</button>':'<button class="btn" id="x">ยกเลิก</button>')+'<button class="btn '+(r&&own&&st==="pend"?'':'primary')+'" id="rv-save">'+(own?(r&&st==="pend"?'แก้แล้วอนุมัติ':'บันทึก'):'ส่งให้เจ้าของตรวจ')+'</button></div>'+
+    (r?'<div class="rvby">ลงโดย '+esc(r.by||"-")+(r.updBy?' · แก้ล่าสุด '+esc(r.updBy):'')+'</div>':''),p=>{
+    const $=s=>p.querySelector(s),v=k=>$("#rv-"+k).value.trim();let urls={};
+    const x=$("#x");x&&x.addEventListener("click",close);
+    const chMark=()=>p.querySelectorAll("#rv-chs button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===v("ch"))));
+    p.querySelectorAll("#rv-chs button").forEach(b=>b.addEventListener("click",()=>{$("#rv-ch").value=b.dataset.v;chMark()}));$("#rv-ch").addEventListener("input",chMark);chMark();
+    const depMark=()=>{p.querySelectorAll("#rv-dep button").forEach(b=>b.setAttribute("aria-pressed",String(custom?b.dataset.v==="c":+b.dataset.v===dep)));$("#rv-depc").hidden=!custom};
+    p.querySelectorAll("#rv-dep button").forEach(b=>b.addEventListener("click",()=>{custom=b.dataset.v==="c";if(!custom)dep=+b.dataset.v;else{$("#rv-depc").focus()}depMark()}));depMark();
+    const imgs=()=>{const box=$("#rv-imgs");box.innerHTML=keep.map((k,i)=>'<span class="rvim"><img data-k="'+esc(k)+'" alt="รูปแชท '+(i+1)+'">'+'<button type="button" data-rk="'+i+'" aria-label="ลบรูป">✕</button></span>').join("")+
+        add.map((a,i)=>'<span class="rvim"><img data-a="'+i+'" alt="รูปใหม่ '+(i+1)+'"><button type="button" data-ra="'+i+'" aria-label="ลบรูป">✕</button></span>').join("")+
+        (keep.length+add.length<RV_MAX?'<button type="button" class="rvadd" id="rv-add">＋<small>เพิ่มรูป</small></button>':'');
+      box.querySelectorAll("img[data-k]").forEach(im=>{const u=urls[im.dataset.k];if(u)im.src=u;im.addEventListener("click",()=>u&&rvView(u))});
+      box.querySelectorAll("img[data-a]").forEach(im=>{const a=add[+im.dataset.a];im.src=a.url;im.addEventListener("click",()=>rvView(a.url))});
+      box.querySelectorAll("[data-rk]").forEach(b=>b.addEventListener("click",()=>{keep.splice(+b.dataset.rk,1);imgs()}));
+      box.querySelectorAll("[data-ra]").forEach(b=>b.addEventListener("click",()=>{URL.revokeObjectURL(add[+b.dataset.ra].url);add.splice(+b.dataset.ra,1);imgs()}));
+      const ad=$("#rv-add");ad&&ad.addEventListener("click",()=>{if(!rvStore())return toast("ต้องออนไลน์ถึงจะใส่รูปได้");$("#rv-file").click()})};
+    $("#rv-file").addEventListener("change",async e=>{const fs=[...e.target.files].slice(0,RV_MAX-keep.length-add.length);e.target.value="";
+      for(const f of fs){try{const b=await rvShrink(f);add.push({blob:b,url:URL.createObjectURL(b)})}catch(er){toast("เปิดรูปนี้ไม่ได้")}}imgs()});
+    imgs();if(keep.length)rvUrls(keep).then(m=>{urls=m;imgs()}).catch(()=>{});
+    const body=()=>{const depv=custom?(parseInt(thaiDigits(v("depc")).replace(/[^\d]/g,""),10)||0):dep;
+      return{date:v("date"),time:v("time"),name:v("name"),people:parseInt(thaiDigits(v("people")),10)||0,table:v("table"),phone:thaiDigits(v("phone")),ch:v("ch"),line:v("line"),taker:v("taker"),dep:depv,note:v("note")}};
+    const save=async(b,okNow)=>{if(!b.date)return toast("เลือกวันที่ก่อน");if(!b.name&&!b.phone&&!b.line)return toast("ใส่ชื่อลูกค้า เบอร์ หรือชื่อที่คุย อย่างน้อย 1 ช่อง");
+      if(!b.taker)return toast("ใส่ชื่อผู้รับจองก่อน");
+      const nm=rvMine(),nid=id||uid(),store=rvStore();
+      if(add.length&&!store)return toast("ต้องออนไลน์ถึงจะใส่รูปได้");
+      const sv=$("#rv-save");sv.disabled=true;sv.textContent="กำลังบันทึก…";
+      try{const up=[];for(const a of add){const path=nid+"/"+Date.now()+"_"+Math.random().toString(36).slice(2,7)+".jpg";const{error}=await store.upload(path,a.blob,{contentType:"image/jpeg"});if(error)throw error;up.push(path)}
+        const gone=(d.imgs||[]).filter(k=>!keep.includes(k));if(gone.length&&store)store.remove(gone).catch(()=>{});
+        Object.assign(b,{imgs:keep.concat(up)},r?{at:r.at||Date.now(),by:r.by||"",updAt:Date.now(),updBy:nm}:{at:Date.now(),by:nm});
+        if(own&&(okNow||!r||st!=="pend"))Object.assign(b,{st:"ok",okBy:own&&st==="ok"&&r&&r.okBy?r.okBy:(nm||"เจ้าของ"),okAt:Date.now()});else b.st="pend";
+        add.forEach(a=>URL.revokeObjectURL(a.url));close();
+        Q("resv/"+nid,()=>db.doc("resv/"+nid).set(b)).then(()=>toast(b.st==="pend"?"ส่งให้เจ้าของตรวจแล้ว":r?"บันทึกแล้ว":"จองแล้ว")).catch(fail)}
+      catch(er){sv.disabled=false;sv.textContent="ลองอีกครั้ง";toast("อัปโหลดรูปไม่สำเร็จ ลองใหม่")}};
+    $("#rv-save").addEventListener("click",()=>save(body(),own&&st==="pend"));
+    const okb=$("#rv-ok");okb&&okb.addEventListener("click",()=>{close();Q("resv/"+id,()=>db.doc("resv/"+id).update({st:"ok",okBy:rvMine()||"เจ้าของ",okAt:Date.now(),backMsg:null})).then(()=>toast("อนุมัติแล้ว")).catch(fail)});
+    const bk=$("#rv-back");bk&&bk.addEventListener("click",()=>{const m=prompt("บอกพนักงานว่าต้องแก้อะไร","");if(m===null)return;close();Q("resv/"+id,()=>db.doc("resv/"+id).update({st:"back",backMsg:m.trim()})).then(()=>toast("ตีกลับแล้ว")).catch(fail)});
+    const dl=$("#rv-del");dl&&dl.addEventListener("click",()=>{if(!confirm("ลบการจองของ "+(r.name||"ลูกค้า")+"?"))return;close();const st2=rvStore();if(st2&&(r.imgs||[]).length)st2.remove(r.imgs).catch(()=>{});Q("resv/"+id,()=>db.doc("resv/"+id).delete()).then(()=>toast("ลบการจองแล้ว")).catch(fail)})})}
 function vResvList(){const all=(S.resv||[]).slice().sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time)),td=today(),up=all.filter(r=>r.date>=td),past=all.filter(r=>r.date<td).reverse();
-  const card=r=>'<button type="button" class="rvc" data-act="rvedit" data-id="'+esc(r.id)+'"><span class="rvt num">'+esc(r.time||"–")+'</span><span class="rvm"><b>'+esc(r.name||"(ไม่มีชื่อ)")+'</b><small>'+(r.people?r.people+' คน':'')+(r.line?' · LINE '+esc(r.line):'')+(r.by?' · ลงโดย '+esc(r.by):'')+'</small></span><span class="rvr">'+(r.dep?'<span class="pill good">มัดจำ '+money0(r.dep)+'</span>':'<span class="pill">ไม่มีมัดจำ</span>')+(r.phone?'<a class="rvtel" href="tel:'+esc(r.phone)+'" data-stop>📞 '+esc(r.phone)+'</a>':'')+'</span></button>';
+  const stp=r=>rvSt(r)==='pend'?'<span class="pill warn">รอตรวจ</span>':rvSt(r)==='back'?'<span class="pill bad">ตีกลับ</span>':'';
+  const card=r=>'<button type="button" class="rvc'+(rvSt(r)!=='ok'?' rvpend':'')+'" data-act="rvedit" data-id="'+esc(r.id)+'"><span class="rvt num">'+esc(r.time||"–")+'</span><span class="rvm"><b>'+esc(r.name||"(ไม่มีชื่อ)")+(r.table?' · โต๊ะ '+esc(r.table):'')+'</b><small>'+[r.people?r.people+' คน':'',(r.ch||(r.line?'LINE':''))+(r.line?' '+esc(r.line):''),(r.taker||r.by)?'รับจองโดย '+esc(r.taker||r.by):'',(r.imgs&&r.imgs.length)?'📷 '+r.imgs.length:''].filter(Boolean).map(t=>t.replace(/^ /,'')).join(' · ')+'</small>'+(r.note?'<small class="rvnote">📝 '+esc(r.note)+'</small>':'')+'</span><span class="rvr">'+stp(r)+(r.dep?'<span class="pill good">มัดจำ '+money0(r.dep)+'</span>':'<span class="pill">ไม่มีมัดจำ</span>')+(r.phone?'<a class="rvtel" href="tel:'+esc(r.phone)+'" data-stop>📞 '+esc(r.phone)+'</a>':'')+'</span></button>';
   const byDay=list=>{const g={};list.forEach(r=>(g[r.date]=g[r.date]||[]).push(r));return Object.keys(g).map(d=>{const L=g[d],pp=L.reduce((s,r)=>s+(r.people||0),0),dp=L.reduce((s,r)=>s+(r.dep||0),0);
     return '<div class="sec" style="margin-bottom:12px"><div class="sec-h"><div><h2>'+(d===td?'วันนี้ · ':d===addD(td,1)?'พรุ่งนี้ · ':'')+esc(thD(d))+'</h2><div class="sub">'+L.length+' โต๊ะ · '+pp+' คน'+(dp?' · มัดจำรวม '+money0(dp):'')+'</div></div></div><div class="rvlist">'+L.map(card).join("")+'</div></div>'}).join("")};
   let h='<button type="button" class="btn primary" data-act="rvnew" style="width:100%;margin-bottom:12px">+ จองโต๊ะ</button>';
+  const pd=all.filter(r=>rvSt(r)!=='ok'&&r.date>=td);if(pd.length)h+='<div class="sec rvwait" style="margin-bottom:12px"><div class="sec-h"><div><h2>'+(S.isOwner?'รอเจ้าของตรวจ':'รอเจ้าของตรวจ / ตีกลับ')+' · '+pd.length+'</h2><div class="sub">'+(S.isOwner?'กดเปิด ดูรูปแชท แล้วกดอนุมัติ':'แตะเพื่อดูหรือแก้')+'</div></div></div><div class="rvlist">'+pd.map(card).join('')+'</div></div>';
   h+=up.length?byDay(up):'<div class="empty">ยังไม่มีการจองที่จะมาถึง</div>';
   if(past.length)h+='<details class="pyd" style="margin-top:6px"><summary>การจองที่ผ่านมา (7 วัน)</summary>'+byDay(past)+'</details>';
   return h}
