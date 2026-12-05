@@ -291,8 +291,8 @@ main{padding-left:max(14px,env(safe-area-inset-left,0px));padding-right:max(14px
 .pyqrrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.pycash{display:flex;justify-content:space-between;align-items:center;font-weight:600}.pycash b{font-size:18px}
 .mark{object-fit:cover}
 .appbar{display:flex;align-items:center;gap:10px;margin-bottom:12px}.appbar b{font-size:18px}
-.menuh{display:grid;justify-items:center;gap:4px;margin:4px 0 16px;text-align:center}.logo{display:block;border-radius:24px;background:#fff;object-fit:contain}.loginlogo,.stafflogo{display:flex;justify-content:center;margin:0 0 12px}.stafflogo .logo{border-radius:16px}
-.menug{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}@media (min-width:700px){.menug{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.menuh{display:grid;justify-items:center;gap:4px;margin:4px 0 16px;text-align:center}.logo{display:block;border-radius:24px;background:#fff;object-fit:contain}.barbtn{text-decoration:none;justify-content:center;font-weight:600;border:2px solid var(--accent);color:var(--accent)}.loginlogo,.stafflogo{display:flex;justify-content:center;margin:0 0 12px}.stafflogo .logo{border-radius:16px}
+.menug{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}@media (min-width:700px){.menug{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .menut{position:relative;display:grid;gap:4px;text-align:left;padding:20px 18px;border-radius:18px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;cursor:pointer;box-shadow:0 1px 0 var(--line)}.menut:active{transform:scale(.99)}
 .menut .mi{font-size:34px;line-height:1}.menut b{font-size:20px}.menut small{color:var(--muted);font-size:13px}.menut .badge{position:absolute;top:12px;right:12px;display:inline-grid;place-items:center;min-width:24px;height:24px;padding:0 6px;border-radius:12px;background:var(--bad);color:#fff;font-weight:700;font-size:13px}
 .rtab{margin-bottom:12px}.rtab button{height:44px;font-size:15px}
@@ -612,6 +612,7 @@ async function boot(){
     let d=null;try{d=await window.claude.use("db")}catch(e){}
     if(d){db=d;S.mode="live";try{USER=await window.claude.use("user");if(USER){S.me=await USER.id();S.isOwner=await USER.isOwner()}}catch(e){}try{DL=await window.claude.use("downloads")}catch(e){}return startLive()}
   }
+  try{if(localStorage.getItem("gft_home")==="bar"){location.replace("bar/");return}}catch(e){}   /* เครื่องของพนักงานบาร์: เปิดแอปแล้วเข้าสต็อกบาร์เลย */
   if(!SB){showLogin();return}
   const ses=await SB.session();
   if(!ses){showLogin();return}
@@ -1042,7 +1043,7 @@ function othVal(day,date,k){const o=day&&day.oth&&day.oth[k];const v=o?o.a:undef
 const othFilled=(day,date,k)=>{const o=day&&day.oth&&day.oth[k];return !!(o&&o.a!==undefined)||(k==="welfare"&&date>=WELFARE_FROM)||(k in OTH_LEG&&grpHas(day,date,k))};
 const othMissing=(day,date)=>date>today()?[]:Object.keys(OTH_L).concat(Object.keys(OTH_LEG)).filter(k=>!othFilled(day,date,k));
 /* ==== เมนูหลักของร้าน (เฉพาะเจ้าของ): รายรับรายจ่าย · เงินเดือนลูกน้อง · โต๊ะจอง/รอคิว ==== */
-const APPS=[["acct","📒","รายรับรายจ่าย","บันทึกค่าใช้จ่าย ยอดขาย สรุปเดือน"],["pay","💰","เงินเดือนลูกน้อง","คิดเงินเดือนจากไฟล์สแกนนิ้ว"],["resv","📅","โต๊ะจอง / รอคิว","จองโต๊ะล่วงหน้า และลงคิวหน้าร้าน"]];
+const APPS=[["acct","📒","รายรับรายจ่าย","บันทึกค่าใช้จ่าย ยอดขาย สรุปเดือน"],["pay","💰","เงินเดือนลูกน้อง","คิดเงินเดือนจากไฟล์สแกนนิ้ว"],["resv","📅","โต๊ะจอง / รอคิว","จองโต๊ะล่วงหน้า และลงคิวหน้าร้าน"],["bar","🍹","สต็อกบาร์น้ำ","นับสต็อกเครื่องดื่มประจำวัน"]];
 const qDay=()=>ymd(new Date(Date.now()-6*3600e3));          // วันของคิว: ขึ้นวันใหม่ตอน 6 โมงเช้า (ร้านปิดหลังเที่ยงคืน)
 const waitMin=t=>Math.max(0,Math.floor((Date.now()-t)/60000));
 const waitTxt=t=>{const m=waitMin(t);return m<60?m+" นาที":Math.floor(m/60)+" ชม. "+(m%60)+" นาที"};
@@ -2229,7 +2230,7 @@ function onClick(e){
   else if(a==="pyqrdel"){if(S.limited)return;if(confirm("ลบรูป QR ของคนนี้?"))pyPayPatch(el.dataset.k,{qr:""}).catch(fail)}
   else if(a==="pyqrsave"){const p=pyPayOf(el.dataset.k),q=payQr({qr:p.qr,promptpay:p.pp,name:el.dataset.n},+el.dataset.a);if(q.payload)saveQr(q.payload,{amount:+el.dataset.a,name:el.dataset.n})}
   else if(a==="gomenu")setApp("menu");
-  else if(a==="goapp")setApp(el.dataset.app);
+  else if(a==="goapp"){if(el.dataset.app==="bar"){location.href="bar/";return}setApp(el.dataset.app)}
   else if(a==="rtab"){S.rtab=el.dataset.v;render()}
   else if(a==="rvnew")resvPop();
   else if(a==="rvedit"){if(e.target.closest("[data-stop]"))return;resvPop(el.dataset.id)}
@@ -2426,7 +2427,7 @@ function showLogin(){
   const st=LG.tab==="staff",v=document.getElementById("view");
   const f=(id,l,t,val,ex)=>'<div class="fld"><label for="'+id+'">'+l+'</label><input class="inp" id="'+id+'" type="'+t+'" value="'+esc(val)+'" '+(ex||"")+'></div>';
   v.innerHTML='<div class="staff"><div class="loginlogo">'+LOGO(220)+'</div><div class="step" style="gap:12px"><h2 style="margin:0">เข้าสู่ระบบ</h2>'+
-    '<div class="seg" style="grid-template-columns:1fr 1fr"><button type="button" data-lt="staff" aria-pressed="'+st+'">พนักงาน</button><button type="button" data-lt="owner" aria-pressed="'+!st+'">เจ้าของร้าน</button></div>'+
+    '<a class="btn block barbtn" href="bar/">🍹 พนักงานบาร์น้ำ · เข้าสต็อกบาร์</a>'+'<div class="seg" style="grid-template-columns:1fr 1fr"><button type="button" data-lt="staff" aria-pressed="'+st+'">พนักงาน</button><button type="button" data-lt="owner" aria-pressed="'+!st+'">เจ้าของร้าน</button></div>'+
     (st?f("lg-name","ชื่อของคุณ","text",LG.name,'autocomplete="username" autocapitalize="off"')+f("lg-pin","PIN 4 หลัก","password",LG.pin,'inputmode="numeric" maxlength="4" autocomplete="current-password" placeholder="••••"'):
       (LG.old?f("lg-email","อีเมล","email",LG.email,'autocomplete="username" inputmode="email" autocapitalize="off"')+f("lg-pw","รหัสผ่าน","password",LG.pw,'autocomplete="current-password"'):f("lg-name","ชื่อของคุณ (ให้ระบบรู้ว่าใครกรอก)","text",LG.name,'autocomplete="username" autocapitalize="off"')+f("lg-pin",LG.reg?"ตั้งรหัส 6 หลัก":"รหัส 6 หลัก","password",LG.pin,'inputmode="numeric" maxlength="6" autocomplete="current-password" placeholder="••••••"')+(LG.reg?'<div class="seg" style="grid-template-columns:1fr 1fr"><button type="button" data-lv="full" aria-pressed="'+(LG.level==="full")+'">รหัสเห็นทั้งหมด</button><button type="button" data-lv="limited" aria-pressed="'+(LG.level==="limited")+'">รหัสไม่เห็นสรุปเดือน</button></div>':'')))+
     (LG.reg?f("lg-code",st?"รหัสเชิญร้าน (ขอจากเจ้าของ)":"รหัสเจ้าของร้าน","text",LG.code,'autocomplete="off" autocapitalize="characters"')+(st?'<div style="font-size:12px;color:var(--muted)">ครั้งแรกตั้งชื่อกับ PIN 4 หลักที่จำง่าย ครั้งต่อไปใช้ชื่อกับ PIN เดิมได้เลย ไม่ต้องใส่รหัสเชิญ</div>':''):'')+

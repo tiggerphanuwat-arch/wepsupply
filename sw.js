@@ -1,11 +1,12 @@
 /* สมุดจ่ายรายวัน · service worker: เปิดหน้าแอปได้แม้ไม่มีอินเทอร์เน็ต (ข้อมูลต้องใช้เน็ตเหมือนเดิม) */
-const V = "gft-v3";
-const SHELL = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "apple-touch-icon.png", "logo.jpg"];
+const V = "gft-v4";
+const SHELL = ["./", "index.html", "bar/", "manifest.webmanifest", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "apple-touch-icon.png", "logo.jpg"];
 const EXT = [
   "https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js",
   "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js",
   "https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap"
 ];
+const pageKey = u => new URL(u.pathname.endsWith("/") ? u.pathname : u.pathname.replace(/[^/]*$/, ""), u.origin).href;   // เก็บหน้าแอปแยกตามโฟลเดอร์ (หน้าหลัก / หน้าบาร์)
 self.addEventListener("install", e => {
   e.waitUntil((async () => {
     const c = await caches.open(V);
@@ -29,8 +30,10 @@ self.addEventListener("fetch", e => {
     e.respondWith((async () => {
       try {
         const r = await Promise.race([fetch(req), new Promise((_, rej) => setTimeout(() => rej(new Error("slow")), 6000))]);
-        const c = await caches.open(V); c.put("index.html", r.clone()); return r;
+        const c = await caches.open(V); if (r.ok) c.put(pageKey(url), r.clone()); return r;
       } catch (err) {
+        const hit = await caches.match(pageKey(url), { ignoreSearch: true });
+        if (hit || /\/bar\//.test(url.pathname)) return hit || Response.error();
         return (await caches.match("index.html", { ignoreSearch: true })) || (await caches.match("./", { ignoreSearch: true })) || Response.error();
       }
     })());
