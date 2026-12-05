@@ -344,7 +344,8 @@ body.wpadon .toast{bottom:auto;top:calc(env(safe-area-inset-top) + 64px)}
  .wpad .in{grid-auto-rows:41px;gap:4px}body.wpadon main{padding-bottom:210px;padding-top:3px}body.wpadon .wone{gap:4px}
 }
 .gftbtn{flex:none;color:#fff;text-decoration:none;border:1px solid rgba(255,255,255,.5);border-radius:10px;padding:7px 10px;font-weight:700;font-size:14px;white-space:nowrap}
-.barlogo{display:block;margin:0 auto 4px;object-fit:contain}.gftback{text-align:center;font-size:14px;color:var(--muted);text-decoration:underline;background:none;border:0;font:inherit;padding:8px}
+.barlogo{display:block;margin:0 auto 4px;object-fit:contain}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .barlogo{filter:drop-shadow(0 0 .7px #fff) drop-shadow(0 0 .7px #fff)}}:root[data-theme="dark"] .barlogo{filter:drop-shadow(0 0 .7px #fff) drop-shadow(0 0 .7px #fff)}.gftback{text-align:center;font-size:14px;color:var(--muted);text-decoration:underline;background:none;border:0;font:inherit;padding:8px}
 .homebtn{flex:none;background:#fff;color:#1C1716;border:0;border-radius:10px;padding:8px 12px;font-weight:700;font-size:15px;white-space:nowrap}
 body.wpadon .homebtn{padding:6px 12px}
 @media (max-width:420px){.top:has(.homebtn:not([hidden])) .brand{visibility:hidden}}
