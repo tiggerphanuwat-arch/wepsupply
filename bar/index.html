@@ -520,19 +520,24 @@ function makeSupa(){
   const chk=r=>{if(r.error)throw errc(code(r.error),r.error.message);return r.data};
   const ownerInfo=async()=>chk(await cl.rpc("bar_me"));   // null = ไม่ใช่เจ้าของหรือผู้ดูแลสต็อก
   const staff=()=>sess&&sess.role==="staff";
-  const gftJoin=async()=>{const g=await gcl.auth.getSession();if(!(g.data&&g.data.session))return null;
+  /* ใช้บัญชีที่เข้าแอปหลักไว้ก่อน: เจ้าของ / ผู้ดูแลสต็อก = สิทธิ์ตามที่ติ๊ก · พนักงานนับสต็อก = ขอ token ของแอปสต็อก (ใช้ของเดิมถ้าเป็นคนเดิม) */
+  const gftJoin=async saved=>{const g=await gcl.auth.getSession();const u=g.data&&g.data.session&&g.data.session.user;
+    if(!u){if(saved&&saved.gft)try{localStorage.removeItem(SK)}catch(e){}return null}
     const p=chk(await gcl.rpc("bar_me"));if(p){cl=gcl;sess={role:"owner",name:p.name,main:p.main,tabs:p.tabs||null,gft:true};return sess}
+    if(saved&&saved.gft&&saved.uid===u.id&&saved.token){sess={role:"staff",token:saved.token,name:saved.name,gft:true};return sess}
     const r=chk(await gcl.rpc("bar_emp_login"));if(!r||!r.token)return null;
-    sess={role:"staff",token:r.token,name:r.name,gft:true};try{localStorage.setItem(SK,JSON.stringify({token:r.token,name:r.name,gft:true}))}catch(e){}return sess};
+    sess={role:"staff",token:r.token,name:r.name,gft:true};try{localStorage.setItem(SK,JSON.stringify({token:r.token,name:r.name,gft:true,uid:u.id}))}catch(e){}return sess};
   return{demo:false,
     async restore(){
-      try{const s=JSON.parse(localStorage.getItem(SK));if(s&&s.token){sess={role:"staff",token:s.token,name:s.name,gft:!!s.gft};return sess}}catch(e){}
+      let saved=null;try{saved=JSON.parse(localStorage.getItem(SK))}catch(e){}
+      try{const g=await gftJoin(saved);if(g)return g}catch(e){if(saved&&saved.gft&&saved.token){sess={role:"staff",token:saved.token,name:saved.name,gft:true};return sess}}
+      if(saved&&saved.token&&!saved.gft){sess={role:"staff",token:saved.token,name:saved.name};return sess}
       const {data}=await bcl.auth.getSession();const u=data&&data.session&&data.session.user;
       if(u){const p=await ownerInfo();if(p){sess={role:"owner",name:p.name,main:p.main};return sess}await bcl.auth.signOut({scope:"local"})}
-      try{return await gftJoin()}catch(e){return null}},
+      return null},
     async loginEmp(id,pin){const r=await gcl.auth.signInWithPassword({email:"emp"+id+"@gft.example.com",password:"emp:"+pin+":gft"});
       if(r.error){const m=r.error.message||"";throw errc(/banned/i.test(m)?"closed":/fetch|network|load failed/i.test(m)?"offline":"bad_emp")}
-      const s=await gftJoin();if(!s)throw errc("no_bar");return s},
+      const s=await gftJoin(null);if(!s)throw errc("no_bar");return s},
     async names(){return chk(await cl.rpc("bar_staff_names"))||[]},
     async loginStaff(n,p){const r=chk(await cl.rpc("bar_login",{p_name:n,p_pin:p}));if(r.error)throw errc(r.error);
       sess={role:"staff",token:r.token,name:r.name};try{localStorage.setItem(SK,JSON.stringify({token:r.token,name:r.name}))}catch(e){}return sess},
