@@ -1079,7 +1079,7 @@ function othVal(day,date,k){const o=day&&day.oth&&day.oth[k];const v=o?o.a:undef
 const othFilled=(day,date,k)=>{const o=day&&day.oth&&day.oth[k];return !!(o&&o.a!==undefined)||(k==="welfare"&&date>=WELFARE_FROM)||(k in OTH_LEG&&grpHas(day,date,k))};
 const othMissing=(day,date)=>date>today()?[]:Object.keys(OTH_L).concat(Object.keys(OTH_LEG)).filter(k=>!othFilled(day,date,k));
 /* ==== เมนูหลักของร้าน (เฉพาะเจ้าของ): รายรับรายจ่าย · เงินเดือนลูกน้อง · โต๊ะจอง/รอคิว ==== */
-const APPS=[["acct","📒","รายรับรายจ่าย","บันทึกค่าใช้จ่าย ยอดขาย สรุปเดือน"],["pay","💰","เงินเดือนลูกน้อง","คิดเงินเดือนจากไฟล์สแกนนิ้ว"],["resv","📅","โต๊ะจอง / รอคิว","จองโต๊ะล่วงหน้า และลงคิวหน้าร้าน"],["bar","🍹","สต็อกบาร์น้ำ","นับสต็อกเครื่องดื่มประจำวัน"],["staff","👥","พนักงานและสิทธิ์","อนุมัติคำขอ ติ๊กสิทธิ์ เลิกจ้าง"]];
+const APPS=[["acct","📒","รายรับรายจ่าย","บันทึกค่าใช้จ่าย ยอดขาย สรุปเดือน"],["pay","💰","เงินเดือนลูกน้อง","คิดเงินเดือนจากไฟล์สแกนนิ้ว"],["resv","📅","โต๊ะจอง / รอคิว","จองโต๊ะล่วงหน้า และลงคิวหน้าร้าน"],["bar","🍹","สต็อกบาร์น้ำ","นับสต็อกเครื่องดื่มประจำวัน"],["kitchen","🍳","สต็อกครัวปลาทอด","ห้องเย็น หน้าครัว ของที่ต้องสั่ง"],["staff","👥","พนักงานและสิทธิ์","อนุมัติคำขอ ติ๊กสิทธิ์ เลิกจ้าง"]];
 const qDay=()=>ymd(new Date(Date.now()-6*3600e3));          // วันของคิว: ขึ้นวันใหม่ตอน 6 โมงเช้า (ร้านปิดหลังเที่ยงคืน)
 const waitMin=t=>Math.max(0,Math.floor((Date.now()-t)/60000));
 const waitTxt=t=>{const m=waitMin(t);return m<60?m+" นาที":Math.floor(m/60)+" ชม. "+(m%60)+" นาที"};
@@ -2329,7 +2329,7 @@ function onClick(e){
   else if(a==="pyqrsave"){const p=pyPayOf(el.dataset.k),q=payQr({qr:p.qr,promptpay:p.pp,name:el.dataset.n},+el.dataset.a);if(q.payload)saveQr(q.payload,{amount:+el.dataset.a,name:el.dataset.n})}
   else if(a==="gomenu")setApp(S.emp?"home":"menu");
   else if(a==="empopen")empPop(el.dataset.id);
-  else if(a==="goapp"){if(el.dataset.app==="bar"){location.href="bar/";return}if(el.dataset.app==="staff")empLoad();setApp(el.dataset.app)}
+  else if(a==="goapp"){if(el.dataset.app==="bar"){location.href="bar/";return}if(el.dataset.app==="kitchen"){location.href="kitchen/";return}if(el.dataset.app==="staff")empLoad();setApp(el.dataset.app)}
   else if(a==="rtab"){S.rtab=el.dataset.v;render()}
   else if(a==="rvnew")resvPop();
   else if(a==="rvedit"){if(e.target.closest("[data-stop]"))return;resvPop(el.dataset.id)}
@@ -2609,6 +2609,7 @@ const empOk=a=>a==="home"||(a==="acct"&&empCan("acct","submit"))||(a==="resv"&&(
 const empBar=()=>["count","sum","month","items"].some(k=>empCan("bar",k));
 function vEmpHome(){const e=S.emp,t=[];
   if(empBar())t.push(["bar","🍹","สต็อกบาร์น้ำ","นับสต็อกเครื่องดื่ม"]);
+  if(empCan("kitchen","count")||empCan("kitchen","sum"))t.push(["kitchen","🍳","สต็อกครัวปลาทอด","ห้องเย็น หน้าครัว ของที่ต้องสั่ง"]);
   if(empCan("acct","submit"))t.push(["acct","📒","ส่งค่าใช้จ่าย","ส่งยอดซื้อของให้เจ้าของโอน"]);
   if(empOk("resv"))t.push(["resv","📅",empCan("resv","book")&&empCan("resv","queue")?"โต๊ะจอง / รอคิว":empCan("resv","book")?"โต๊ะจอง":"รอคิว","ลูกค้าหน้าร้าน"]);
   return '<div class="menuh">'+LOGO(150)+'<div class="sub">สวัสดี <b>'+esc(e.nick||e.name)+'</b> · รหัสพนักงาน <b class="num">'+esc(e.id)+'</b></div></div>'+
@@ -2619,8 +2620,9 @@ setInterval(async()=>{const cur=S.emp||S.asst;if(!cur||document.hidden||!SB)retu
 
 /* ---- เจ้าของ: พนักงานและสิทธิ์ ---- */
 const EMP_P=[["bar","🍹 สต็อกบาร์น้ำ",[["count","นับสต็อก (วันนี้ / เมื่อวาน)"],["sum","ดูสรุป & POS"],["month","ดูรายเดือน / ตาราง PDF"],["items","แก้รายการสินค้า"]]],
+  ["kitchen","🍳 สต็อกครัวปลาทอด",[["count","กรอกสต็อก (วันนี้ / เมื่อวาน)"],["sum","ดูสรุป / ของที่ต้องสั่ง"]]],
   ["acct","📒 รายรับรายจ่าย",[["submit","ส่งค่าใช้จ่าย (พนักงาน)"],["t_inbox","เปิดหน้า: หน้าแรก"],["t_day","เปิดหน้า: รายวัน"],["t_oth","เปิดหน้า: ค่าใช้จ่ายอื่นๆ"],["t_rev","เปิดหน้า: ยอดขาย"],["t_mon","เปิดหน้า: ประจำเดือน"],["t_sum","เปิดหน้า: สรุปเดือน"],["t_dir","เปิดหน้า: รายชื่อ"]]],["resv","📅 โต๊ะจอง / รอคิว",[["queue","ลงคิว / เรียกคิว"],["book","จองโต๊ะ"]]]];
-const EMP_PRE=[["พนักงานบาร์",{bar:["count"]}],["หัวหน้าบาร์",{bar:["count","sum","month","items"]}],["พนักงานหน้าร้าน",{resv:["queue","book"]}],["ส่งค่าใช้จ่าย",{acct:["submit"]}],["ผู้จัดการ (ไม่เห็นสรุปเดือน)",{acct:["t_inbox","t_day","t_oth","t_rev","t_mon","t_dir"]}]];
+const EMP_PRE=[["พนักงานบาร์",{bar:["count"]}],["หัวหน้าบาร์",{bar:["count","sum","month","items"]}],["พนักงานครัวปลาทอด",{kitchen:["count"]}],["พนักงานหน้าร้าน",{resv:["queue","book"]}],["ส่งค่าใช้จ่าย",{acct:["submit"]}],["ผู้จัดการ (ไม่เห็นสรุปเดือน)",{acct:["t_inbox","t_day","t_oth","t_rev","t_mon","t_dir"]}]];
 const permTxt=p=>EMP_P.flatMap(([a,,l])=>l.filter(([k])=>(p&&p[a]||[]).includes(k)).map(([,lb])=>lb)).join(" · ")||"ยังไม่มีสิทธิ์";
 const dtShort=s=>{const d=new Date(s);return d.getDate()+" "+["ม.ค.","ก.พ.","มี.ค.","เม.ย.","พ.ค.","มิ.ย.","ก.ค.","ส.ค.","ก.ย.","ต.ค.","พ.ย.","ธ.ค."][d.getMonth()]+" "+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")};
 function empLoad(){if(!SB||S.role!=="owner"||S.limited)return;SB.cl.from("gft_emp").select("*").order("id").then(r=>{if(r.error)return;S.emps=r.data||[];if(S.app==="menu"||S.app==="staff")render()})}

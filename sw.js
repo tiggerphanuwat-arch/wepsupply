@@ -1,6 +1,6 @@
 /* สมุดจ่ายรายวัน · service worker: เปิดหน้าแอปได้แม้ไม่มีอินเทอร์เน็ต (ข้อมูลต้องใช้เน็ตเหมือนเดิม) */
-const V = "gft-v11";
-const SHELL = ["./", "index.html", "bar/", "manifest.webmanifest", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "apple-touch-icon.png", "logo.jpg", "logo.png", "mark.png"];
+const V = "gft-v12";
+const SHELL = ["./", "index.html", "bar/", "kitchen/", "manifest.webmanifest", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "apple-touch-icon.png", "logo.jpg", "logo.png", "mark.png"];
 const EXT = [
   "https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js",
   "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js",
@@ -33,7 +33,7 @@ self.addEventListener("fetch", e => {
         const c = await caches.open(V); if (r.ok) c.put(pageKey(url), r.clone()); return r;
       } catch (err) {
         const hit = await caches.match(pageKey(url), { ignoreSearch: true });
-        if (hit || /\/bar\//.test(url.pathname)) return hit || Response.error();
+        if (hit || /\/(bar|kitchen)\//.test(url.pathname)) return hit || Response.error();
         return (await caches.match("index.html", { ignoreSearch: true })) || (await caches.match("./", { ignoreSearch: true })) || Response.error();
       }
     })());
