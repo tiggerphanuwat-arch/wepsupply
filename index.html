@@ -791,7 +791,7 @@ function totals(day,date){
   for(const id in E){const e=E[id];if(!e||e.deleted||e.amount==null||t[e.group]==null||e.group==="sup")continue;if(isTill(e.group,payE(e),e)){t.till+=e.amount;t.tillL.push({n:e.name||"",a:e.amount,by:e.by||""});continue}add(e.group,e.amount,payE(e),e.name);if(e.mkt&&OTHERG.includes(e.group)&&payE(e)==="cash")t.mktX+=e.amount}
   reqsAll(date).forEach(r=>{const g=gOf(r),a=r.amount||0,p=payR(r);if(isTill(g,p,r)){t.till+=a;t.tillL.push({n:r.name||"",a:a,by:r.staff?who(r.staff):""});return}add(g,a,p,r.name);if(r.mkt&&OTHERG.includes(g)&&p==="cash")t.mktX+=a;if(g==="sup"&&p==="transfer"){if(r.status==="paid")t.supPaid+=a;else t.supPend+=a}});
   {const W=(day&&day.sales&&day.sales.wf)||{};for(const id in W){const w=W[id];if(w&&!w.deleted&&w.mkt&&Number(w.a))t.mktX+=Number(w.a)}}
-  for(const k in t)t[k]=r2(t[k]);
+  for(const k in t)if(typeof t[k]==="number")t[k]=r2(t[k]);
   t.cash=r2(t.drawer+t.mktX);t.core=r2(t.sup+t.market+t.win);t.other=r2(OTHERG.reduce((s,g)=>s+t[g],0));t.all=r2(t.sup+t.market+t.supply+t.other);
   const c=(day&&day.cash)||{};t.opening=c.opening;t.left=c.left;
   t.expect=c.opening!=null?r2(c.opening-t.cash):null;
