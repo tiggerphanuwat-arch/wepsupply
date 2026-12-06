@@ -2525,18 +2525,18 @@ function showLogin(){
   S.mode="login";document.getElementById("app").classList.add("staffmode");document.getElementById("gear").hidden=true;document.getElementById("logout").hidden=true;
   sync("warn","ยังไม่ได้เข้าสู่ระบบ");setBanner("");
   if(!SB){document.getElementById("view").innerHTML='<div class="staff"><div class="step"><h2>เปิดหน้านี้ไม่ได้</h2><div>โหลดระบบล็อกอินไม่สำเร็จ ลองรีเฟรชหน้า หรือตรวจสอบอินเทอร์เน็ต</div></div></div>';return}
-  const st=LG.tab==="staff",emp=st&&!LG.legacy,v=document.getElementById("view");
+  const st=LG.tab==="staff",ow=!st&&!!LG.asst&&!LG.old,emp=(st&&!LG.legacy)||ow,v=document.getElementById("view");
   const f=(id,l,t,val,ex)=>'<div class="fld"><label for="'+id+'">'+l+'</label><input class="inp" id="'+id+'" type="'+t+'" value="'+esc(val)+'" '+(ex||"")+'></div>';
   const pin4=(l,ac)=>f("lg-pin",l,"password",LG.pin,'inputmode="numeric" maxlength="4" autocomplete="'+ac+'" placeholder="••••"');
   let body;
   if(emp&&LG.req)body=f("lg-rname","ชื่อจริง","text",LG.rname,'autocomplete="name"')+f("lg-nick","ชื่อเล่น","text",LG.nick,'autocomplete="nickname"')+f("lg-phone","เบอร์โทร","tel",LG.phone,'inputmode="tel" autocomplete="tel"')+
     pin4("ตั้ง PIN 4 หลัก (จำไว้ใช้เข้าแอป)","new-password")+f("lg-pin2","ใส่ PIN อีกครั้ง","password",LG.pin2,'inputmode="numeric" maxlength="4" autocomplete="new-password" placeholder="••••"')+
-    '<div class="lgnote">ส่งแล้วจะได้รหัสพนักงาน 4 หลัก รอเจ้าของร้านอนุมัติก่อนจึงใช้งานได้</div>';
+    '<div class="lgnote">ส่งแล้วจะได้รหัสประจำตัว 4 หลัก '+(ow?"รอเจ้าของร้านตัวจริงอนุมัติและติ๊กว่าจะให้เห็นหน้าไหนบ้าง จึงใช้งานได้":"รอเจ้าของร้านอนุมัติก่อนจึงใช้งานได้")+'</div>';
   else if(emp)body=f("lg-eid","รหัสพนักงาน 4 หลัก","text",LG.eid,'inputmode="numeric" maxlength="4" autocomplete="username" placeholder="เช่น 0007"')+pin4("PIN 4 หลัก","current-password");
   else if(st)body=f("lg-name","ชื่อของคุณ","text",LG.name,'autocomplete="username" autocapitalize="off"')+f("lg-pin","PIN 4 หลัก","password",LG.pin,'inputmode="numeric" maxlength="4" autocomplete="current-password" placeholder="••••"');
   else body=LG.old?f("lg-email","อีเมล","email",LG.email,'autocomplete="username" inputmode="email" autocapitalize="off"')+f("lg-pw","รหัสผ่าน","password",LG.pw,'autocomplete="current-password"'):f("lg-name","ชื่อของคุณ (ให้ระบบรู้ว่าใครกรอก)","text",LG.name,'autocomplete="username" autocapitalize="off"')+f("lg-pin",LG.reg?"ตั้งรหัส 6 หลัก":"รหัส 6 หลัก","password",LG.pin,'inputmode="numeric" maxlength="6" autocomplete="current-password" placeholder="••••••"')+(LG.reg?'<div class="seg" style="grid-template-columns:1fr 1fr"><button type="button" data-lv="full" aria-pressed="'+(LG.level==="full")+'">รหัสเห็นทั้งหมด</button><button type="button" data-lv="limited" aria-pressed="'+(LG.level==="limited")+'">รหัสไม่เห็นสรุปเดือน</button></div>':'');
-  const regT=emp?(LG.req?"กลับไปเข้าสู่ระบบ":"ทีมงานใหม่? ขอเข้าใช้งาน"):LG.reg?"กลับไปเข้าสู่ระบบ":(st?"ครั้งแรก? ลงทะเบียนด้วยรหัสเชิญร้าน":(LG.old?"ลงทะเบียนเจ้าของร้าน (ครั้งแรก)":"ตั้งรหัสกลางครั้งแรก (ต้องมีรหัสเจ้าของร้าน)"));
-  v.innerHTML='<div class="staff"><div class="loginlogo">'+LOGO(220)+'</div><div class="step" style="gap:12px"><h2 style="margin:0">'+(emp&&LG.req?"ขอเข้าใช้งาน (ทีมงานใหม่)":"เข้าสู่ระบบ")+'</h2>'+
+  const regT=emp?(LG.req?"กลับไปเข้าสู่ระบบ":ow?"ยังไม่มีรหัสประจำตัว? ขอสมัครเป็นผู้ช่วยเจ้าของ":"พนักงานใหม่? ขอเข้าใช้งาน"):LG.reg?"กลับไปเข้าสู่ระบบ":(st?"ครั้งแรก? ลงทะเบียนด้วยรหัสเชิญร้าน":(LG.old?"ลงทะเบียนเจ้าของร้าน (ครั้งแรก)":"ตั้งรหัสกลางครั้งแรก (ต้องมีรหัสเจ้าของร้าน)"));
+  v.innerHTML='<div class="staff"><div class="loginlogo">'+LOGO(220)+'</div><div class="step" style="gap:12px"><h2 style="margin:0">'+(emp&&LG.req?(ow?"ขอเป็นผู้ช่วยเจ้าของร้าน":"ขอเข้าใช้งาน (พนักงานใหม่)"):ow?"เข้าสู่ระบบ (ผู้ช่วยเจ้าของ)":"เข้าสู่ระบบ")+'</h2>'+
     '<div class="seg" style="grid-template-columns:1fr 1fr"><button type="button" data-lt="staff" aria-pressed="'+st+'">พนักงาน</button><button type="button" data-lt="owner" aria-pressed="'+!st+'">เจ้าของร้าน</button></div>'+body+
     (LG.reg&&!emp?f("lg-code",st?"รหัสเชิญร้าน (ขอจากเจ้าของ)":"รหัสเจ้าของร้าน","text",LG.code,'autocomplete="off" autocapitalize="characters"')+(st?'<div style="font-size:12px;color:var(--muted)">ครั้งแรกตั้งชื่อกับ PIN 4 หลักที่จำง่าย ครั้งต่อไปใช้ชื่อกับ PIN เดิมได้เลย ไม่ต้องใส่รหัสเชิญ</div>':''):'')+
     (LG.msg?'<div class="banner warn" style="margin:0">'+esc(LG.msg)+'</div>':'')+
@@ -2544,13 +2544,14 @@ function showLogin(){
     '<button class="btn primary block sendbtn" id="lg-go"'+(LG.busy?' disabled':'')+'>'+(LG.busy?"กำลังส่ง…":(emp&&LG.req?"ส่งคำขอ":LG.reg?"ลงทะเบียนและเข้าใช้งาน":"เข้าใช้งาน"))+'</button>'+
     '<button class="btn sm" id="lg-reg" style="justify-self:center">'+regT+'</button>'+
     (st?'<button class="btn sm lglegacy" id="lg-legacy" style="justify-self:center">'+(LG.legacy?"กลับไปเข้าด้วยรหัสพนักงาน":"ยังไม่มีรหัสพนักงาน? เข้าแบบเดิม (ชื่อ + PIN)")+'</button>'+(LG.legacy?'<a class="btn sm barbtn" href="bar/" style="justify-self:center">🍹 พนักงานบาร์ (แบบเดิม) · เข้าสต็อกบาร์</a>':''):
-      '<button class="btn sm" id="lg-old" style="justify-self:center">'+(LG.old?"กลับไปใช้ชื่อ + รหัสกลาง":"เข้าด้วยอีเมลแบบเดิม")+'</button>')+'</div></div>';
+      (ow?'<button class="btn sm" id="lg-asst" style="justify-self:center">กลับไปใช้ชื่อ + รหัสกลาง</button>':'<button class="btn sm" id="lg-asst" style="justify-self:center">เจ้าของร้านที่มีรหัสประจำตัวของตัวเอง (ผู้ช่วย) · เข้าสู่ระบบ / สมัคร</button><button class="btn sm" id="lg-old" style="justify-self:center">'+(LG.old?"กลับไปใช้ชื่อ + รหัสกลาง":"เข้าด้วยอีเมลแบบเดิม")+'</button>'))+'</div></div>';
   const bind=(id,k)=>{const e=document.getElementById(id);e&&e.addEventListener("input",()=>{LG[k]=e.value})};
   bind("lg-name","name");bind("lg-pin","pin");bind("lg-code","code");bind("lg-email","email");bind("lg-pw","pw");
   bind("lg-eid","eid");bind("lg-rname","rname");bind("lg-nick","nick");bind("lg-phone","phone");bind("lg-pin2","pin2");
-  v.querySelectorAll("[data-lt]").forEach(b=>b.addEventListener("click",()=>{LG.tab=b.dataset.lt;LG.reg=false;LG.req=false;LG.msg="";showLogin()}));
+  v.querySelectorAll("[data-lt]").forEach(b=>b.addEventListener("click",()=>{LG.asst=false;LG.tab=b.dataset.lt;LG.reg=false;LG.req=false;LG.msg="";showLogin()}));
   document.getElementById("lg-reg").addEventListener("click",()=>{if(emp)LG.req=!LG.req;else LG.reg=!LG.reg;LG.msg="";showLogin()});
   v.querySelectorAll("[data-lv]").forEach(b=>b.addEventListener("click",()=>{LG.level=b.dataset.lv;showLogin()}));
+  const la=document.getElementById("lg-asst");la&&la.addEventListener("click",()=>{LG.asst=!LG.asst;LG.reg=false;LG.req=false;LG.msg="";LG.pin="";showLogin()});
   const lo=document.getElementById("lg-old");lo&&lo.addEventListener("click",()=>{LG.old=!LG.old;LG.reg=false;LG.msg="";showLogin()});
   const ll=document.getElementById("lg-legacy");ll&&ll.addEventListener("click",()=>{LG.legacy=!LG.legacy;LG.reg=false;LG.req=false;LG.msg="";LG.pin="";showLogin()});
   document.getElementById("lg-go").addEventListener("click",loginGo);
@@ -2570,7 +2571,7 @@ async function empRequest(){
   catch(e){LG.busy=false;LG.msg=authMsg(e);showLogin()}
 }
 async function loginGo(){
-  if(LG.busy)return;const st=LG.tab==="staff",emp=st&&!LG.legacy;let email,pw,meta=null;
+  if(LG.busy)return;const st=LG.tab==="staff",emp=(st&&!LG.legacy)||(!st&&!!LG.asst&&!LG.old);let email,pw,meta=null;
   const bad=m=>{LG.msg=m;showLogin()};
   if(emp&&LG.req)return empRequest();
   if(emp){const id=thaiDigits(LG.eid.trim()),pin=thaiDigits(LG.pin);if(!/^\d{4}$/.test(id))return bad("รหัสพนักงานเป็นตัวเลข 4 หลัก เช่น 0007");if(!/^\d{4}$/.test(pin))return bad("PIN ต้องเป็นตัวเลข 4 หลัก");email=empEmail(id);pw=empPw(pin)}
@@ -2583,9 +2584,9 @@ async function loginGo(){
     if(LG.reg){if(!LG.code.trim())return bad("ใส่รหัสเจ้าของร้านก่อน");meta={kind:"owner",code:LG.code.trim(),name:"เจ้าของ"}}}
   LG.busy=true;LG.msg="";showLogin();
   try{let r=LG.reg&&!emp?await SB.cl.auth.signUp({email,password:pw,options:{data:meta}}):await SB.cl.auth.signInWithPassword({email,password:pw});
-    if(!LG.reg&&!st&&!LG.old&&r.error&&/invalid login/i.test(r.error.message||"")){const r2=await SB.cl.auth.signInWithPassword({email:LIMITED_EMAIL,password:pw});if(!r2.error)r=r2}
+    if(!LG.reg&&!st&&!emp&&!LG.old&&r.error&&/invalid login/i.test(r.error.message||"")){const r2=await SB.cl.auth.signInWithPassword({email:LIMITED_EMAIL,password:pw});if(!r2.error)r=r2}
     if(r.error)throw r.error;if(!r.data.session)throw new Error("ลงทะเบียนแล้วแต่ยังเข้าไม่ได้ ลองกด “กลับไปเข้าสู่ระบบ”");
-    if(!st&&!LG.old)try{localStorage.setItem("sj_owner_name",LG.name.trim().replace(/\s+/g," "))}catch(e){}
+    if(!st&&!emp&&!LG.old)try{localStorage.setItem("sj_owner_name",LG.name.trim().replace(/\s+/g," "))}catch(e){}
     LG.busy=false;LG.pin="";LG.pw="";LG.code="";unlockedOnce=true;boot()}
   catch(e){LG.busy=false;const m=(e&&e.message)||"";LG.msg=/banned/i.test(m)?"บัญชีนี้ถูกปิดแล้ว ติดต่อเจ้าของร้าน":emp&&/invalid login/i.test(m)?"รหัสพนักงานหรือ PIN ไม่ถูกต้อง":authMsg(e);showLogin()}
 }
