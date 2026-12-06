@@ -4,6 +4,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Guide Focus Tigger</title>
 <link rel="manifest" href="manifest.webmanifest">
+<link rel="preload" as="image" href="logo.png">
 <meta name="theme-color" content="#1C1716">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -351,6 +352,9 @@ th{font-size:12px;color:var(--muted);font-weight:600;border-top:0}
 .tr{text-align:right}
 .hb{height:5px;border-radius:3px;background:var(--surface-2);margin-top:4px;overflow:hidden}.hb i{display:block;height:100%}
 .loading{padding:50px 0;text-align:center;color:var(--muted)}
+#splash{position:fixed;inset:0;z-index:200;background:var(--bg);display:grid;place-items:center;transition:opacity .3s ease}
+#splash.out{opacity:0;pointer-events:none}
+#splash img{width:min(220px,55vw);height:auto}
 
 @media (min-width:920px){
   .app{grid-template-columns:210px 1fr}
@@ -375,6 +379,7 @@ th{font-size:12px;color:var(--muted);font-weight:600;border-top:0}
 @media (prefers-reduced-motion:no-preference){.pop{animation:up .18s ease-out}@keyframes up{from{transform:translateY(14px);opacity:.6}to{transform:none;opacity:1}}}
 </style>
 
+<div id="splash"><img src="logo.png" alt="Guide Focus Tigger" width="220" height="220"></div>
 <div class="app" id="app">
   <nav class="rail" aria-label="เมนู"><div class="brand"><img class="mark" src="mark.png" alt="">Guide Focus Tigger</div><button type="button" class="rbtn" id="railmenu">☰ <span>เมนูหลัก</span></button><div id="railbtns"></div></nav>
   <main>
@@ -615,7 +620,7 @@ function subStaffView(){
 function subMine(){un.mine&&un.mine();un.mine=db.collection("requests/"+S.me+"/items").where("date","==",S.date).onSnapshot(q=>{S.staff.mine=q.docs.map(d=>Object.assign({id:d.id},d.data()));if(!q.metadata.fromCache)ok();render()},err)}
 function subLock(){
   un.lockp=db.doc("public/lock").onSnapshot(s=>{const d=s.exists?s.data():{};S.lock.enabled=!!d.enabled;S.lock.staffHash=d.staffHash||null;S.lock.salt=d.salt||null;S.lock.loaded=true;evalLock()},()=>{S.lock.loaded=true;evalLock()});
-  if(S.role==="owner")un.locko=db.doc("settings/lock").onSnapshot(s=>{S.lock.ownerHash=s.exists?(s.data().ownerHash||null):null;evalLock()},()=>{});
+  if(S.role==="owner")un.locko=db.doc("settings/lock").onSnapshot(s=>{S.lock.ownerHash=s.exists?(s.data().ownerHash||null):null;S.lock.oLoaded=true;evalLock()},()=>{S.lock.oLoaded=true;evalLock()});
 }
 async function resolvePeople(){if(!USER)return;const ids=Object.keys(S.reqs);if(!ids.length)return;try{const ps=await USER.profiles(ids);let ch=false;ids.forEach(i=>{const n=ps[i]&&ps[i].name||"";if(S.people[i]!==n){S.people[i]=n;ch=true}});if(ch)render()}catch(e){}}
 const who=sid=>sid===S.me?"คุณ":(S.people[sid]||"พนักงาน");
@@ -646,6 +651,7 @@ async function boot(){
   startLive();
 }
 function showOffline(){
+  hideSplash();
   S.mode="offline";document.getElementById("app").classList.add("staffmode");document.getElementById("gear").hidden=true;document.getElementById("logout").hidden=true;sync("warn","ไม่มีอินเทอร์เน็ต");setBanner("");
   document.getElementById("view").innerHTML='<div class="staff"><div class="step" style="gap:12px"><h2 style="margin:0">ไม่มีอินเทอร์เน็ต</h2><div>เปิดหน้าแอปได้ แต่ข้อมูลร้านต้องใช้อินเทอร์เน็ต ต่อเน็ตแล้วกด “ลองใหม่” (ข้อมูลที่บันทึกไว้ไม่หาย และยังอยู่ในระบบ)</div><button class="btn primary block sendbtn" id="off-retry">ลองใหม่</button></div></div>';
   document.getElementById("off-retry").addEventListener("click",()=>boot())}
@@ -687,6 +693,7 @@ async function bioDisable(){
   if(id&&id!=="exists"){const r=await SB.cl.auth.passkey.delete({passkeyId:id});if(r.error&&!/not_found/i.test((r.error.code||"")+r.error.message))throw r.error}
   bioSet(null)}
 function bioLock(){
+  hideSplash();
   bioLocked=true;["app","stickyroot","poproot","lockroot"].forEach(i=>{const el=document.getElementById(i);if(el)el.inert=true});
   const r=document.getElementById("biolockroot");
   r.innerHTML='<div class="lock"><div class="lockin"><img class="mark" src="mark.png" alt="" style="width:72px;height:72px"><h2>สแกนนิ้วเพื่อเข้าใช้งาน</h2><div class="lockmsg" id="biomsg"></div><button class="btn primary block sendbtn" id="biogo">สแกนนิ้ว / Face ID</button><button class="btn sm" id="biopw">เข้าด้วยรหัสผ่านหรือ PIN แทน</button></div></div>';
@@ -712,7 +719,10 @@ async function sha(s){try{const b=await crypto.subtle.digest("SHA-256",new TextE
 const pinHash=(pin,salt)=>sha((salt||"")+":"+pin);
 let unlockedOnce=false,hiddenAt=0;
 function needHash(){return S.role==="owner"?S.lock.ownerHash:S.lock.staffHash}
-function evalLock(){const should=S.lock.enabled&&!!needHash()&&!unlockedOnce;if(should!==S.lock.locked){S.lock.locked=should;S.lock.entry=""}drawLock()}
+let splashGone=false;
+function hideSplash(){if(splashGone)return;splashGone=true;requestAnimationFrame(()=>requestAnimationFrame(()=>{const e=document.getElementById("splash");if(!e)return;e.classList.add("out");setTimeout(()=>e.remove(),400)}))}
+setTimeout(hideSplash,8000);   /* กันค้าง: ถ้าเชื่อมต่อช้ามาก เปิดหน้าให้เห็นอย่างน้อยหลัง 8 วินาที */
+function evalLock(){const should=S.lock.enabled&&!!needHash()&&!unlockedOnce;if(should!==S.lock.locked){S.lock.locked=should;S.lock.entry=""}drawLock();if(S.lock.loaded&&(S.role!=="owner"||S.lock.oLoaded))hideSplash()}
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&hiddenAt&&Date.now()-hiddenAt>5*60000&&S.me&&bioGet()){unlockedOnce=false;bioLock()}});
 document.addEventListener("visibilitychange",()=>{if(document.hidden)hiddenAt=Date.now();else if(hiddenAt&&Date.now()-hiddenAt>5*60000&&S.lock.enabled&&needHash()){unlockedOnce=false;evalLock()}});
 function drawLock(msg){
@@ -2511,6 +2521,7 @@ function authMsg(e){const m=(e&&e.message)||"";
   return "เข้าสู่ระบบไม่สำเร็จ: "+m}
 const empEmail=id=>"emp"+id+"@gft.example.com",empPw=p=>"emp:"+p+":gft";   // บัญชีพนักงานระบบใหม่: รหัสพนักงาน 4 หลัก + PIN 4 หลัก
 function showLogin(){
+  hideSplash();
   S.mode="login";document.getElementById("app").classList.add("staffmode");document.getElementById("gear").hidden=true;document.getElementById("logout").hidden=true;
   sync("warn","ยังไม่ได้เข้าสู่ระบบ");setBanner("");
   if(!SB){document.getElementById("view").innerHTML='<div class="staff"><div class="step"><h2>เปิดหน้านี้ไม่ได้</h2><div>โหลดระบบล็อกอินไม่สำเร็จ ลองรีเฟรชหน้า หรือตรวจสอบอินเทอร์เน็ต</div></div></div>';return}
@@ -2581,6 +2592,7 @@ async function loginGo(){
 
 /* ---- พนักงานระบบใหม่: รออนุมัติ / หน้าแรกของพนักงาน ---- */
 function showEmpWait(me){
+  hideSplash();
   S.mode="login";document.getElementById("app").classList.add("staffmode");document.getElementById("gear").hidden=true;document.getElementById("logout").hidden=true;
   sync("warn","รอเจ้าของอนุมัติ");setBanner("");
   document.getElementById("view").innerHTML='<div class="staff"><div class="loginlogo">'+LOGO(150)+'</div><div class="step" style="gap:12px;text-align:center"><h2 style="margin:0">ส่งคำขอแล้ว</h2><div>สวัสดี '+esc(me.nick||me.name)+'</div>'+
