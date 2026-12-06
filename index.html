@@ -2524,8 +2524,8 @@ function showLogin(){
   else if(emp)body=f("lg-eid","รหัสพนักงาน 4 หลัก","text",LG.eid,'inputmode="numeric" maxlength="4" autocomplete="username" placeholder="เช่น 0007"')+pin4("PIN 4 หลัก","current-password");
   else if(st)body=f("lg-name","ชื่อของคุณ","text",LG.name,'autocomplete="username" autocapitalize="off"')+f("lg-pin","PIN 4 หลัก","password",LG.pin,'inputmode="numeric" maxlength="4" autocomplete="current-password" placeholder="••••"');
   else body=LG.old?f("lg-email","อีเมล","email",LG.email,'autocomplete="username" inputmode="email" autocapitalize="off"')+f("lg-pw","รหัสผ่าน","password",LG.pw,'autocomplete="current-password"'):f("lg-name","ชื่อของคุณ (ให้ระบบรู้ว่าใครกรอก)","text",LG.name,'autocomplete="username" autocapitalize="off"')+f("lg-pin",LG.reg?"ตั้งรหัส 6 หลัก":"รหัส 6 หลัก","password",LG.pin,'inputmode="numeric" maxlength="6" autocomplete="current-password" placeholder="••••••"')+(LG.reg?'<div class="seg" style="grid-template-columns:1fr 1fr"><button type="button" data-lv="full" aria-pressed="'+(LG.level==="full")+'">รหัสเห็นทั้งหมด</button><button type="button" data-lv="limited" aria-pressed="'+(LG.level==="limited")+'">รหัสไม่เห็นสรุปเดือน</button></div>':'');
-  const regT=emp?(LG.req?"กลับไปเข้าสู่ระบบ":"ลูกน้องใหม่? ขอเข้าใช้งาน"):LG.reg?"กลับไปเข้าสู่ระบบ":(st?"ครั้งแรก? ลงทะเบียนด้วยรหัสเชิญร้าน":(LG.old?"ลงทะเบียนเจ้าของร้าน (ครั้งแรก)":"ตั้งรหัสกลางครั้งแรก (ต้องมีรหัสเจ้าของร้าน)"));
-  v.innerHTML='<div class="staff"><div class="loginlogo">'+LOGO(220)+'</div><div class="step" style="gap:12px"><h2 style="margin:0">'+(emp&&LG.req?"ขอเข้าใช้งาน (ลูกน้องใหม่)":"เข้าสู่ระบบ")+'</h2>'+
+  const regT=emp?(LG.req?"กลับไปเข้าสู่ระบบ":"ทีมงานใหม่? ขอเข้าใช้งาน"):LG.reg?"กลับไปเข้าสู่ระบบ":(st?"ครั้งแรก? ลงทะเบียนด้วยรหัสเชิญร้าน":(LG.old?"ลงทะเบียนเจ้าของร้าน (ครั้งแรก)":"ตั้งรหัสกลางครั้งแรก (ต้องมีรหัสเจ้าของร้าน)"));
+  v.innerHTML='<div class="staff"><div class="loginlogo">'+LOGO(220)+'</div><div class="step" style="gap:12px"><h2 style="margin:0">'+(emp&&LG.req?"ขอเข้าใช้งาน (ทีมงานใหม่)":"เข้าสู่ระบบ")+'</h2>'+
     '<div class="seg" style="grid-template-columns:1fr 1fr"><button type="button" data-lt="staff" aria-pressed="'+st+'">พนักงาน</button><button type="button" data-lt="owner" aria-pressed="'+!st+'">เจ้าของร้าน</button></div>'+body+
     (LG.reg&&!emp?f("lg-code",st?"รหัสเชิญร้าน (ขอจากเจ้าของ)":"รหัสเจ้าของร้าน","text",LG.code,'autocomplete="off" autocapitalize="characters"')+(st?'<div style="font-size:12px;color:var(--muted)">ครั้งแรกตั้งชื่อกับ PIN 4 หลักที่จำง่าย ครั้งต่อไปใช้ชื่อกับ PIN เดิมได้เลย ไม่ต้องใส่รหัสเชิญ</div>':''):'')+
     (LG.msg?'<div class="banner warn" style="margin:0">'+esc(LG.msg)+'</div>':'')+
@@ -2615,7 +2615,7 @@ setInterval(()=>{if(S.role==="owner"&&!S.limited&&!document.hidden&&(S.app==="me
 function vEmpAdm(){const L=S.emps;if(!L)return appBar("พนักงานและสิทธิ์")+'<div class="emptyx">กำลังโหลด…</div>';
   const row=e=>'<button type="button" class="emprow" data-act="empopen" data-id="'+e.id+'"><span class="eid num">'+e.id+'</span><span class="em"><b>'+esc(e.nick||e.name)+'</b><small>'+esc(e.name)+(e.phone?' · '+esc(e.phone):'')+'</small><small>'+esc(e.status==="pending"?"ส่งคำขอ "+dtShort(e.created_at):permTxt(e.perms))+'</small></span><span class="go">›</span></button>';
   const P=L.filter(e=>e.status==="pending"),A=L.filter(e=>e.status==="active"),C=L.filter(e=>e.status==="closed");
-  return appBar("พนักงานและสิทธิ์")+'<div class="empintro">ลูกน้องโหลดแอป แล้วกด “ลูกน้องใหม่? ขอเข้าใช้งาน” ชื่อจะเด้งมาที่นี่ กดชื่อ ติ๊กสิทธิ์ แล้วกดอนุมัติ</div>'+
+  return appBar("พนักงานและสิทธิ์")+'<div class="empintro">ทีมงานโหลดแอป แล้วกด “ทีมงานใหม่? ขอเข้าใช้งาน” ชื่อจะเด้งมาที่นี่ กดชื่อ ติ๊กสิทธิ์ แล้วกดอนุมัติ</div>'+
     (P.length?'<h3 class="emph">คำขอใหม่ <span class="badge">'+P.length+'</span></h3><div class="emplist">'+P.map(row).join("")+'</div>':'')+
     '<h3 class="emph">พนักงานที่ใช้งาน ('+A.length+')</h3>'+(A.length?'<div class="emplist">'+A.map(row).join("")+'</div>':'<div class="emptyx">ยังไม่มี</div>')+
     (C.length?'<details class="pyd"><summary>เลิกจ้างแล้ว ('+C.length+')</summary><div class="emplist">'+C.map(row).join("")+'</div></details>':'')}
@@ -2637,13 +2637,13 @@ function empPop(id){const e=(S.emps||[]).find(x=>x.id===id);if(!e)return;let per
     const save=async(status,btn)=>{readTicks();btn.disabled=true;
       const r=await SB.cl.rpc("gft_emp_save",{p_id:e.id,p_name:p.querySelector("#em-name").value,p_nick:p.querySelector("#em-nick").value,p_phone:p.querySelector("#em-phone").value,p_perms:perms,p_status:status});
       if(r.error){btn.disabled=false;toast("บันทึกไม่สำเร็จ ลองใหม่");return}
-      close();toast(status==="closed"?"เลิกจ้างแล้ว · "+(e.nick||e.name)+" เข้าแอปไม่ได้แล้ว":st==="pending"?"อนุมัติแล้ว · บอกรหัส "+e.id+" ให้ลูกน้อง":st==="closed"?"เปิดบัญชีคืนแล้ว":"บันทึกสิทธิ์แล้ว");empLoad()};
+      close();toast(status==="closed"?"เลิกจ้างแล้ว · "+(e.nick||e.name)+" เข้าแอปไม่ได้แล้ว":st==="pending"?"อนุมัติแล้ว · บอกรหัส "+e.id+" ให้ทีมงาน":st==="closed"?"เปิดบัญชีคืนแล้ว":"บันทึกสิทธิ์แล้ว");empLoad()};
     p.querySelector("#em-ok").addEventListener("click",ev=>{const b=ev.currentTarget;readTicks();if(st==="pending"&&!Object.keys(perms).length&&!twice(b,"ยังไม่ได้ติ๊กสิทธิ์ · กดอีกครั้งเพื่ออนุมัติ","อนุมัติ"))return;save("active",b)});
     const fire=p.querySelector("#em-fire");fire&&fire.addEventListener("click",()=>{if(!twice(fire,"กดอีกครั้งเพื่อยืนยันเลิกจ้าง "+(e.nick||e.name),"เลิกจ้าง"))return;save("closed",fire)});
     const rej=p.querySelector("#em-rej");rej&&rej.addEventListener("click",async()=>{if(!twice(rej,"กดอีกครั้งเพื่อลบคำขอ","ลบคำขอ"))return;rej.disabled=true;
       const r=await SB.cl.rpc("gft_emp_reject",{p_id:e.id});if(r.error){rej.disabled=false;toast("ลบไม่สำเร็จ ลองใหม่");return}close();toast("ลบคำขอแล้ว");empLoad()});
     const pb=p.querySelector("#em-pinb");pb&&pb.addEventListener("click",async()=>{const v=thaiDigits(p.querySelector("#em-pin").value.trim());if(!/^\d{4}$/.test(v))return toast("PIN ต้องเป็นตัวเลข 4 หลัก");
-      pb.disabled=true;const r=await SB.cl.rpc("gft_emp_pin",{p_id:e.id,p_pin:v});pb.disabled=false;if(r.error)return toast("ตั้ง PIN ไม่สำเร็จ ลองใหม่");p.querySelector("#em-pin").value="";toast("ตั้ง PIN ใหม่แล้ว บอก PIN นี้ให้ลูกน้อง")});
+      pb.disabled=true;const r=await SB.cl.rpc("gft_emp_pin",{p_id:e.id,p_pin:v});pb.disabled=false;if(r.error)return toast("ตั้ง PIN ไม่สำเร็จ ลองใหม่");p.querySelector("#em-pin").value="";toast("ตั้ง PIN ใหม่แล้ว บอก PIN นี้ให้ทีมงาน")});
   })}
 async function loginPasskey(){
   if(LG.busy)return;LG.busy=true;LG.msg="";
