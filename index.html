@@ -786,10 +786,10 @@ function reqsAll(date){const out=[];for(const k in S.reqs)S.reqs[k].forEach(r=>{
 const reqsG=(date,g)=>reqsAll(date).filter(r=>gOf(r)===g);
 const CORE_NAMES=["ค่าวิน"];const coreByName=(g,n)=>g==="supply"&&CORE_NAMES.includes((n||"").trim());
 function totals(day,date){
-  const E=(day&&day.entries)||{};const t={sup:0,supPaid:0,supPend:0,payT:0,payC:0,coreT:0,coreC:0,drawer:0,supC:0,mktX:0,win:0,till:0};CASHG.forEach(g=>t[g]=0);
+  const E=(day&&day.entries)||{};const t={sup:0,supPaid:0,supPend:0,payT:0,payC:0,coreT:0,coreC:0,drawer:0,supC:0,mktX:0,win:0,till:0,tillL:[]};CASHG.forEach(g=>t[g]=0);
   const add=(g,a,p,nm)=>{t[g]+=a;if(p==="transfer")t.payT+=a;else t.payC+=a;const cn=coreByName(g,nm);if(cn)t.win+=a;if(GROUPS[g].core||cn){if(p==="transfer")t.coreT+=a;else t.coreC+=a}if(p==="cash"&&(g==="sup"||g==="market"||g==="supply"))t.drawer+=a;if(p==="cash"&&g==="sup")t.supC+=a};
-  for(const id in E){const e=E[id];if(!e||e.deleted||e.amount==null||t[e.group]==null||e.group==="sup")continue;if(isTill(e.group,payE(e),e)){t.till+=e.amount;continue}add(e.group,e.amount,payE(e),e.name);if(e.mkt&&OTHERG.includes(e.group)&&payE(e)==="cash")t.mktX+=e.amount}
-  reqsAll(date).forEach(r=>{const g=gOf(r),a=r.amount||0,p=payR(r);if(isTill(g,p,r)){t.till+=a;return}add(g,a,p,r.name);if(r.mkt&&OTHERG.includes(g)&&p==="cash")t.mktX+=a;if(g==="sup"&&p==="transfer"){if(r.status==="paid")t.supPaid+=a;else t.supPend+=a}});
+  for(const id in E){const e=E[id];if(!e||e.deleted||e.amount==null||t[e.group]==null||e.group==="sup")continue;if(isTill(e.group,payE(e),e)){t.till+=e.amount;t.tillL.push({n:e.name||"",a:e.amount,by:e.by||""});continue}add(e.group,e.amount,payE(e),e.name);if(e.mkt&&OTHERG.includes(e.group)&&payE(e)==="cash")t.mktX+=e.amount}
+  reqsAll(date).forEach(r=>{const g=gOf(r),a=r.amount||0,p=payR(r);if(isTill(g,p,r)){t.till+=a;t.tillL.push({n:r.name||"",a:a,by:r.staff?who(r.staff):""});return}add(g,a,p,r.name);if(r.mkt&&OTHERG.includes(g)&&p==="cash")t.mktX+=a;if(g==="sup"&&p==="transfer"){if(r.status==="paid")t.supPaid+=a;else t.supPend+=a}});
   {const W=(day&&day.sales&&day.sales.wf)||{};for(const id in W){const w=W[id];if(w&&!w.deleted&&w.mkt&&Number(w.a))t.mktX+=Number(w.a)}}
   for(const k in t)t[k]=r2(t[k]);
   t.cash=r2(t.drawer+t.mktX);t.core=r2(t.sup+t.market+t.win);t.other=r2(OTHERG.reduce((s,g)=>s+t[g],0));t.all=r2(t.sup+t.market+t.supply+t.other);
@@ -1557,14 +1557,14 @@ function salesCalc(day,date){
   const t=totals(day,date);
   const net=r2(n("sale")-n("shrimp")-n("glass")-n("squid"));
   const lst=k=>Object.entries(v[k]||{}).filter(([i,x])=>x&&!x.deleted).map(([i,x])=>({id:i,n:x.n||"",a:Number(x.a)||0,by:x.by||"",mkt:!!x.mkt}));
-  const xo=lst("xo"),mr=lst("mr"),mrSum=r2(mr.reduce((s,x)=>s+x.a,0)),wf=lst("wf"),wfSum=r2(wf.reduce((s,x)=>s+x.a,0)),dr=lst("dr"),drSum=r2(dr.reduce((s,x)=>s+x.a,0)+n("drw"));
+  const xo=lst("xo"),mr=lst("mr"),mrSum=r2(mr.reduce((s,x)=>s+x.a,0)),wf=lst("wf"),wfSum=r2(wf.reduce((s,x)=>s+x.a,0)),dr=lst("dr");const pool=dr.map(x=>({n:String(x.n||"").trim(),a:x.a})),drAuto=[];(t.tillL||[]).forEach((x,i)=>{const k=pool.findIndex(q=>q.n===String(x.n||"").trim()&&q.a===x.a);if(k>=0)pool.splice(k,1);else drAuto.push({id:"t"+i,n:x.n,a:x.a,by:x.by})});const drSum=r2(dr.reduce((s,x)=>s+x.a,0)+drAuto.reduce((s,x)=>s+x.a,0)+n("drw"));
   const oth=r2(xo.reduce((s,x)=>s+x.a,0)+n("other"));
   const B=othVal(day,date,"welfare"),D=r2(t.welfare+wfSum),W=Math.max(B,D);   // งบกับข้าวพนักงาน: รายละเอียดอยู่ในงบ ไม่บวกเพิ่ม (เกินงบจึงนับตามจริง)
   const oF=r2(othFixed(day,date)-B),othAll=r2(oF+oth+(t.other-t.welfare)+mrSum+W);
   const exp=r2(t.core+othAll),profit=r2(net-exp);
   const got=r2(n("cash")+n("co")+n("pe")+n("card")+n("dep")+drSum);
   const has=["sale","cash","co","pe","card","dep","drw","dr"].some(k=>v[k]!=null);
-  return {v,t,B,D,W,xo,mr,mrSum,wf,wfSum,dr,drSum,oth,oF,othAll,net,exp,profit,got,wk:wkSum(day,date),total:r2(got+wkSum(day,date)),diff:has?r2(got+wkSum(day,date)-n("sale")):null,sale:n("sale")}}
+  return {v,t,B,D,W,xo,mr,mrSum,wf,wfSum,dr,drAuto,drSum,oth,oF,othAll,net,exp,profit,got,wk:wkSum(day,date),total:r2(got+wkSum(day,date)),diff:has?r2(got+wkSum(day,date)-n("sale")):null,sale:n("sale")}}
 const RV_REQ=["sale","shrimp","glass","squid","cash","co","pe","card","dep"];
 const rvMissing=day=>S.date>today()?[]:RV_REQ.filter(k=>!day||!day.sales||day.sales[k]==null);
 const rvIn=(k,l,v)=>(v!=null||S.date>today())?'<div class="morow"><label for="rv-'+k+'">'+l+byTag(((S.day&&S.day.by)||{})["s_"+k])+'</label><input class="inp num rv" id="rv-'+k+'" data-k="'+k+'" inputmode="decimal" placeholder="ไม่มี" value="'+(v?v:"")+'"><span></span></div>'
@@ -1573,9 +1573,10 @@ function xoHTML(c,key){
   const dr=key==="dr",mr=key==="mr",wf=key==="wf",list=c[key],sum=dr?c.drSum:mr?c.mrSum:wf?c.wfSum:c.oth,legacy=dr?c.v.drw:c.v.other;
   let h='<div class="xohd"><b>'+(dr?"เงินลิ้นชักที่ใช้ไป":mr?"ทำบุญ":wf?"กับข้าวพนักงาน (เพิ่มเติม)":"เพิ่มเอง")+'</b><span class="sub">'+(mr?"ไม่ต้องใส่ก็ได้ · แยกจากส่วนตัว":wf?"เพิ่มจากค่าอาหาร 1,500 ได้ ใส่ชื่อกับยอด":"ใส่ชื่อด้วย จะได้รู้ว่าคืออะไร")+'</span></div>';
   if(legacy!=null&&legacy!=="")h+='<div class="line"><span>'+(dr?"ยอดเดิม":"อื่นๆ (ยอดเดิม")+(dr?"":" ไม่มีชื่อ)")+'</span><span class="num">'+money(legacy)+'</span></div>';
+  if(dr&&c.drAuto&&c.drAuto.length)h+=c.drAuto.map(x=>'<div class="xorow"><input class="inp" value="'+esc(x.n)+'" disabled aria-label="ชื่อรายการ"><input class="inp num" value="'+money0(x.a)+'" disabled aria-label="ยอด"><span class="pill info" style="white-space:nowrap">เงินในเก๊ะ</span></div>'+(x.by?'<div class="by" style="margin:-4px 0 4px 4px">โดย '+esc(x.by)+'</div>':'')).join("");
   h+=list.map(x=>'<div class="xorow"><input class="inp xo" id="xo-'+x.id+'-n" data-k="'+key+'" data-id="'+x.id+'" data-f="n" placeholder="ชื่อรายการ" value="'+esc(x.n)+'"><input class="inp num xo" id="xo-'+x.id+'-a" data-k="'+key+'" data-id="'+x.id+'" data-f="a" inputmode="decimal" placeholder="0" value="'+(x.a?x.a:"")+'"><button type="button" class="iconbtn" data-act="xodel" data-k="'+key+'" data-id="'+x.id+'" aria-label="ลบรายการนี้">✕</button></div>'+(wf?'<button type="button" class="chkrow" data-act="wfmkt" data-id="'+x.id+'" aria-pressed="'+!!x.mkt+'" style="margin:2px 0 4px"><i>✓</i><span>ใช้เงินตลาดจ่าย</span></button>':'')+(x.by?'<div class="by" style="margin:-4px 0 4px 4px">โดย '+esc(x.by)+'</div>':'')).join("");
   h+='<button type="button" class="btn sm" data-act="xoadd" data-k="'+key+'">+ เพิ่มรายการ'+(dr?"ที่ใช้ไป":mr?"ทำบุญ":wf?"กับข้าว":"อื่นๆ")+'</button>';
-  if(list.length)h+='<div class="line"><span>'+(dr?"รวมเงินลิ้นชักที่ใช้ไป":mr?"รวมทำบุญ":wf?"รวมกับข้าวเพิ่มเติม":"รวมอื่นๆ")+'</span><span class="num">'+money(sum)+'</span></div>';
+  if(list.length||(dr&&c.drAuto&&c.drAuto.length))h+='<div class="line"><span>'+(dr?"รวมเงินลิ้นชักที่ใช้ไป":mr?"รวมทำบุญ":wf?"รวมกับข้าวเพิ่มเติม":"รวมอื่นๆ")+'</span><span class="num">'+money(sum)+'</span></div>';
   return h}
 function vRev(){
   const c=salesCalc(S.day,S.date),v=c.v,t=c.t,isT=S.date===today();
