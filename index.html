@@ -630,7 +630,9 @@ async function boot(){
   const ses=await SB.session();
   if(!ses){showLogin();return}
   let me=null;try{const r=await SB.cl.rpc("gft_me");if(!r.error)me=r.data}catch(e){}
-  if(me&&me.id){   /* พนักงานระบบใหม่ (รหัสพนักงาน + PIN) */
+  const asT=me&&me.id&&me.status==="active"?(((me.perms||{}).acct)||[]).filter(k=>/^t_/.test(k)).map(k=>k.slice(2)):[];
+  if(asT.length){S.asst={tabs:asT,perms:me.perms,nm:me.nick||me.name};S.app="acct"}   /* ผู้ช่วยเจ้าของ: เข้าแบบเจ้าของ แต่เห็นเฉพาะหน้าที่ติ๊กให้ */
+  if(me&&me.id&&!asT.length){   /* พนักงานระบบใหม่ (รหัสพนักงาน + PIN) */
     if(me.status==="closed"){try{await SB.cl.auth.signOut({scope:"local"})}catch(e){}LG.msg="บัญชีนี้ถูกปิดแล้ว ติดต่อเจ้าของร้าน";showLogin();return}
     if(me.status!=="active"){showEmpWait(me);return}
     S.emp=me;db=SB.db;USER=SB.user;DL=SB.dl;S.mode="live";S.me=ses.user.id;S.isOwner=false;S.limited=false;S.myName=me.nick||me.name;
@@ -639,7 +641,7 @@ async function boot(){
   const prof=await SB.profile(ses.user.id);
   if(prof&&prof._err){showOffline();return}
   if(!prof){try{await SB.cl.auth.signOut()}catch(e){}LG.msg="บัญชีนี้ยังไม่ได้ลงทะเบียนกับร้าน";showLogin();return}
-  db=SB.db;USER=SB.user;DL=SB.dl;S.mode="live";S.me=ses.user.id;S.isOwner=prof.role==="owner";S.limited=prof.role==="owner"&&ses.user.email===LIMITED_EMAIL;S.myName=(prof.role==="owner"&&lsName())||prof.name||"";
+  db=SB.db;USER=SB.user;DL=SB.dl;S.mode="live";S.me=ses.user.id;S.isOwner=prof.role==="owner";S.limited=prof.role==="owner"&&(ses.user.email===LIMITED_EMAIL||!!S.asst);S.myName=S.asst?S.asst.nm:((prof.role==="owner"&&lsName())||prof.name||"");
   bioInit();
   startLive();
 }
@@ -751,7 +753,7 @@ function pendingAll(){const out=[];for(const k in S.reqs)S.reqs[k].forEach(r=>{i
 function buildNav(){
   const staff=S.role==="staff";document.getElementById("app").classList.toggle("staffmode",staff);
   document.getElementById("tabbar").hidden=staff;document.getElementById("gear").hidden=staff||!!S.limited;
-  const TT=S.limited?TABS.filter(x=>x[0]!=="sum").concat([DIRTAB]):TABS;document.getElementById("tabbar").style.gridTemplateColumns="repeat("+TT.length+",1fr)";
+  const TT=S.asst?TABS.concat([DIRTAB]).filter(x=>S.asst.tabs.includes(x[0])):S.limited?TABS.filter(x=>x[0]!=="sum").concat([DIRTAB]):TABS;document.getElementById("tabbar").style.gridTemplateColumns="repeat("+TT.length+",1fr)";
   document.getElementById("tabbar").innerHTML=TT.map(([k,l])=>'<button class="tab" data-tab="'+k+'">'+IC[k]+'<span>'+l+'</span><span class="badge" data-badge hidden></span></button>').join("");
   document.getElementById("railbtns").innerHTML=TT.map(([k,l])=>'<button class="rbtn" data-tab="'+k+'">'+IC[k]+'<span>'+l+'</span><span class="badge" data-badge hidden></span></button>').join("");
   document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>setTab(b.dataset.tab)));
@@ -790,8 +792,9 @@ function totals(day,date){
 /* render */
 function render(){
   if(S.mode!=="live"||!S.role)return;
-  if(S.limited&&S.tab==="sum")S.tab="inbox";
-  {const solo=S.role==="staff"||S.app!=="acct";document.getElementById("app").classList.toggle("staffmode",solo);document.getElementById("tabbar").hidden=solo;const mb=document.getElementById("menubtn");if(mb)mb.hidden=S.role!=="owner"||S.app==="menu"}
+  if(S.limited&&S.tab==="sum"&&!S.asst)S.tab="inbox";
+  if(S.asst&&!S.asst.tabs.includes(S.tab))S.tab=S.asst.tabs[0];
+  {const solo=S.role==="staff"||S.app!=="acct";document.getElementById("app").classList.toggle("staffmode",solo);document.getElementById("tabbar").hidden=solo;const mb=document.getElementById("menubtn");if(mb)mb.hidden=S.role!=="owner"||S.app==="menu"||!!S.asst}
   const pend=readyAll().length+heldAll().filter(dueNow).length+(S.role==="owner"?askedAll().length+checkAll().length:0);
   document.querySelectorAll("[data-tab]").forEach(b=>{b.setAttribute("aria-current",b.dataset.tab===S.tab?"page":"false");const bd=b.querySelector("[data-badge]");if(bd){bd.hidden=!(b.dataset.tab==="inbox"&&pend);bd.textContent=pend}});
   const v=document.getElementById("view");
@@ -2598,13 +2601,13 @@ function vEmpHome(){const e=S.emp,t=[];
   return '<div class="menuh">'+LOGO(150)+'<div class="sub">สวัสดี <b>'+esc(e.nick||e.name)+'</b> · รหัสพนักงาน <b class="num">'+esc(e.id)+'</b></div></div>'+
     (t.length?'<div class="menug">'+t.map(([k,ic,ti,d])=>'<button type="button" class="menut" data-act="goapp" data-app="'+k+'"><span class="mi">'+ic+'</span><b>'+ti+'</b><small>'+d+'</small></button>').join("")+'</div>':'<div class="banner warn">ยังไม่ได้รับสิทธิ์ใช้งาน ติดต่อเจ้าของร้าน</div>')+
     '<div class="menug" style="margin-top:12px"><div class="menut soon"><span class="mi">🧾</span><b>เงินเดือนของฉัน</b><small>เร็วๆ นี้</small></div></div>'}
-setInterval(async()=>{if(!S.emp||document.hidden||!SB)return;try{const r=await SB.cl.rpc("gft_me");if(r.error||!r.data)return;
-  if(r.data.status!=="active"||JSON.stringify(r.data.perms)!==JSON.stringify(S.emp.perms))location.reload()}catch(e){}},60000);   // เจ้าของเปลี่ยนสิทธิ์ / เลิกจ้าง: มีผลภายใน 1 นาที
+setInterval(async()=>{const cur=S.emp||S.asst;if(!cur||document.hidden||!SB)return;try{const r=await SB.cl.rpc("gft_me");if(r.error||!r.data)return;
+  if(r.data.status!=="active"||JSON.stringify(r.data.perms)!==JSON.stringify(cur.perms))location.reload()}catch(e){}},60000);   // เจ้าของเปลี่ยนสิทธิ์ / เลิกจ้าง: มีผลภายใน 1 นาที
 
 /* ---- เจ้าของ: พนักงานและสิทธิ์ ---- */
 const EMP_P=[["bar","🍹 สต็อกบาร์น้ำ",[["count","นับสต็อก (วันนี้ / เมื่อวาน)"],["sum","ดูสรุป & POS"],["month","ดูรายเดือน / ตาราง PDF"],["items","แก้รายการสินค้า"]]],
-  ["acct","📒 รายรับรายจ่าย",[["submit","ส่งค่าใช้จ่าย"]]],["resv","📅 โต๊ะจอง / รอคิว",[["queue","ลงคิว / เรียกคิว"],["book","จองโต๊ะ"]]]];
-const EMP_PRE=[["พนักงานบาร์",{bar:["count"]}],["หัวหน้าบาร์",{bar:["count","sum","month","items"]}],["พนักงานหน้าร้าน",{resv:["queue","book"]}],["ส่งค่าใช้จ่าย",{acct:["submit"]}]];
+  ["acct","📒 รายรับรายจ่าย",[["submit","ส่งค่าใช้จ่าย (พนักงาน)"],["t_inbox","เปิดหน้า: หน้าแรก"],["t_day","เปิดหน้า: รายวัน"],["t_oth","เปิดหน้า: ค่าใช้จ่ายอื่นๆ"],["t_rev","เปิดหน้า: ยอดขาย"],["t_mon","เปิดหน้า: ประจำเดือน"],["t_sum","เปิดหน้า: สรุปเดือน"],["t_dir","เปิดหน้า: รายชื่อ"]]],["resv","📅 โต๊ะจอง / รอคิว",[["queue","ลงคิว / เรียกคิว"],["book","จองโต๊ะ"]]]];
+const EMP_PRE=[["พนักงานบาร์",{bar:["count"]}],["หัวหน้าบาร์",{bar:["count","sum","month","items"]}],["พนักงานหน้าร้าน",{resv:["queue","book"]}],["ส่งค่าใช้จ่าย",{acct:["submit"]}],["ผู้ช่วยเจ้าของ (ไม่เห็นสรุปเดือน)",{acct:["t_inbox","t_day","t_oth","t_rev","t_mon","t_dir"]}]];
 const permTxt=p=>EMP_P.flatMap(([a,,l])=>l.filter(([k])=>(p&&p[a]||[]).includes(k)).map(([,lb])=>lb)).join(" · ")||"ยังไม่มีสิทธิ์";
 const dtShort=s=>{const d=new Date(s);return d.getDate()+" "+["ม.ค.","ก.พ.","มี.ค.","เม.ย.","พ.ค.","มิ.ย.","ก.ค.","ส.ค.","ก.ย.","ต.ค.","พ.ย.","ธ.ค."][d.getMonth()]+" "+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")};
 function empLoad(){if(!SB||S.role!=="owner"||S.limited)return;SB.cl.from("gft_emp").select("*").order("id").then(r=>{if(r.error)return;S.emps=r.data||[];if(S.app==="menu"||S.app==="staff")render()})}
