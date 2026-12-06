@@ -1565,7 +1565,7 @@ function salesCalc(day,date){
   const got=r2(n("cash")+n("co")+n("pe")+n("card")+n("dep")+drSum);
   const has=["sale","cash","co","pe","card","dep","drw","dr"].some(k=>v[k]!=null);
   return {v,t,B,D,W,xo,mr,mrSum,wf,wfSum,dr,drAuto,drSum,oth,oF,othAll,net,exp,profit,got,wk:wkSum(day,date),total:r2(got+wkSum(day,date)),diff:has?r2(got+wkSum(day,date)-n("sale")):null,sale:n("sale")}}
-const RV_REQ=["sale","shrimp","glass","squid","cash","co","pe","card","dep"];
+const RV_REQ=["sale","shrimp","glass","squid","cash","co","pe","card"];
 const rvMissing=day=>S.date>today()?[]:RV_REQ.filter(k=>!day||!day.sales||day.sales[k]==null);
 const rvIn=(k,l,v)=>(v!=null||S.date>today())?'<div class="morow"><label for="rv-'+k+'">'+l+byTag(((S.day&&S.day.by)||{})["s_"+k])+'</label><input class="inp num rv" id="rv-'+k+'" data-k="'+k+'" inputmode="decimal" placeholder="ไม่มี" value="'+(v?v:"")+'"><span></span></div>'
   :'<div class="morow miss"><label for="rv-'+k+'">'+l+'<small>ยังไม่ได้กรอก</small></label><input class="inp num rv" id="rv-'+k+'" data-k="'+k+'" inputmode="decimal" placeholder="ใส่ยอด" value=""><button type="button" class="btn sm" data-act="rvnone" data-k="'+k+'">ไม่มี</button></div>';
@@ -1590,7 +1590,7 @@ function vRev(){
     [["ซัพพลายเออร์",t.sup],["ของตลาด",t.market],["ค่าวิน",t.win]].map(x=>'<div class="line"><span>'+x[0]+'</span><span class="num">'+money(x[1])+'</span></div>').join("")+'</div></div>';
   h+='<div class="sec"><div class="sec-h"><h2>สรุปกำไร</h2>'+(c.sale||c.exp?'<span class="pill '+(c.profit<0?'bad':'good')+'">'+(c.profit<0?'ขาดทุน':'กำไร')+'</span>':'')+'</div><div class="cashbox"><div class="line"><span>สุทธิยอดขาย</span><span class="num">'+money(c.net)+'</span></div><div class="line"><span>− ค่าใช้จ่ายวัตถุดิบ</span><span class="num">'+money(t.core)+'</span></div><div class="line"><span>− ค่าใช้จ่ายอื่นๆ รายวัน</span><span class="num">'+money(c.othAll)+'</span></div><button type="button" class="lnk" data-tab="oth">ไปใส่ค่าใช้จ่ายอื่นๆ</button><div class="line"><span><b>กำไร</b></span><span class="num"><b style="font-size:20px">'+money(c.profit)+'</b></span></div></div></div>';
   h+='</div><div class="colstack">';
-  h+='<div class="sec"><div class="sec-h"><h2>2. สรุปยอดเงินรายวัน</h2></div><div class="cashbox">'+rvIn("cash","เงินสด",v.cash)+rvIn("co","เงินโอนบัญชีบริษัท",v.co)+rvIn("pe","เงินโอนบัญชีบุคคล",v.pe)+rvIn("card","ยอดรูดบัตร",v.card)+rvIn("dep","เงินมัดจำ",v.dep)+xoHTML(c,"dr")+
+  h+='<div class="sec"><div class="sec-h"><h2>2. สรุปยอดเงินรายวัน</h2></div><div class="cashbox">'+rvIn("cash","เงินสด",v.cash)+rvIn("co","เงินโอนบัญชีบริษัท",v.co)+rvIn("pe","เงินโอนบัญชีบุคคล",v.pe)+rvIn("card","ยอดรูดบัตร",v.card)+(Number(v.dep)>0?rvIn("dep","เงินมัดจำ (ของเดิม)",v.dep):"")+xoHTML(c,"dr")+
     '<div class="line"><span><b>ยอดขายรายวัน (รวมทุกช่องทาง)</b></span><span class="num"><b>'+money(c.got)+'</b></span></div></div></div>';
   h+='<div class="sec"><div class="sec-h"><div><h2>3. พนักงานรายวัน</h2><div class="sub">ต้องกรอกทุกวัน ถ้าไม่มีให้กด “ไม่มี”</div></div><div class="tot num">'+money(wkSum(S.day,S.date))+'</div></div><div class="cashbox">'+OTH_SEC[0][1].map(x=>otIn(x[0],x[1],othVal(S.day,S.date,x[0]),othFilled(S.day,S.date,x[0]))).join("")+'</div></div>';
   const d=c.diff;
