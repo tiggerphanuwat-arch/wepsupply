@@ -2544,7 +2544,7 @@ function showLogin(){
     '<button class="btn primary block sendbtn" id="lg-go"'+(LG.busy?' disabled':'')+'>'+(LG.busy?"กำลังส่ง…":(emp&&LG.req?"ส่งคำขอ":LG.reg?"ลงทะเบียนและเข้าใช้งาน":"เข้าใช้งาน"))+'</button>'+
     '<button class="btn sm" id="lg-reg" style="justify-self:center">'+regT+'</button>'+
     (st?'<button class="btn sm lglegacy" id="lg-legacy" style="justify-self:center">'+(LG.legacy?"กลับไปเข้าด้วยรหัสพนักงาน":"ยังไม่มีรหัสพนักงาน? เข้าแบบเดิม (ชื่อ + PIN)")+'</button>'+(LG.legacy?'<a class="btn sm barbtn" href="bar/" style="justify-self:center">🍹 พนักงานบาร์ (แบบเดิม) · เข้าสต็อกบาร์</a>':''):
-      (ow?'<button class="btn sm" id="lg-asst" style="justify-self:center">กลับไปใช้ชื่อ + รหัสกลาง</button>':'<button class="btn sm" id="lg-asst" style="justify-self:center">เจ้าของร้านที่มีรหัสประจำตัวของตัวเอง (ผู้ช่วย) · เข้าสู่ระบบ / สมัคร</button><button class="btn sm" id="lg-old" style="justify-self:center">'+(LG.old?"กลับไปใช้ชื่อ + รหัสกลาง":"เข้าด้วยอีเมลแบบเดิม")+'</button>'))+'</div></div>';
+      (ow?'<button class="btn sm" id="lg-asst" style="justify-self:center">กลับไปใช้ชื่อ + รหัสกลาง</button>':'<button class="btn sm" id="lg-asst" style="justify-self:center">ผู้ช่วยเจ้าของร้าน · เข้าสู่ระบบ / สมัคร</button><button class="btn sm" id="lg-old" style="justify-self:center">'+(LG.old?"กลับไปใช้ชื่อ + รหัสกลาง":"เข้าด้วยอีเมลแบบเดิม")+'</button>'))+'</div></div>';
   const bind=(id,k)=>{const e=document.getElementById(id);e&&e.addEventListener("input",()=>{LG[k]=e.value})};
   bind("lg-name","name");bind("lg-pin","pin");bind("lg-code","code");bind("lg-email","email");bind("lg-pw","pw");
   bind("lg-eid","eid");bind("lg-rname","rname");bind("lg-nick","nick");bind("lg-phone","phone");bind("lg-pin2","pin2");
