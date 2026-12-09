@@ -2511,7 +2511,7 @@ async function logout(){try{if(SB)await Promise.race([SB.cl.auth.signOut({scope:
 /* ---- หน้าล็อกอิน ---- */
 const OWNER_EMAIL="shared@owner.example.com",LIMITED_EMAIL="limited@owner.example.com";
 const lsName=()=>{try{return localStorage.getItem("sj_owner_name")||""}catch(e){return""}};
-const LG={tab:location.hash==="#owner"?"owner":"staff",reg:false,old:false,req:false,legacy:false,eid:"",rname:"",nick:"",phone:"",pin2:"",level:"full",busy:false,msg:"",name:lsName(),pin:"",code:"",email:"",pw:""};
+const LG={tab:location.hash==="#owner"?"owner":"staff",reg:false,old:false,req:false,legacy:false,eid:"",rname:"",nick:"",phone:"",pin2:"",level:"full",busy:false,msg:"",name:lsName(),pin:"",code:"",email:"",pw:"",mname:""};
 const normName=s=>(s||"").normalize("NFC").trim().replace(/\s+/g," ").toLowerCase();
 async function staffEmail(n){return "s"+(await sha(n)).slice(0,24)+"@staff.example.com"}
 function authMsg(e){const m=(e&&e.message)||"";
@@ -2521,7 +2521,9 @@ function authMsg(e){const m=(e&&e.message)||"";
   if(/rate|too many|over_request/i.test(m))return "ลองหลายครั้งเกินไป รอสักครู่แล้วลองใหม่";
   if(/fetch|network|load failed/i.test(m))return "เชื่อมต่อไม่ได้ ตรวจสอบอินเทอร์เน็ตแล้วลองใหม่";
   return "เข้าสู่ระบบไม่สำเร็จ: "+m}
-const empEmail=id=>"emp"+id+"@gft.example.com",empPw=p=>"emp:"+p+":gft";   // บัญชีพนักงานระบบใหม่: รหัสพนักงาน 4 หลัก + PIN 4 หลัก
+const empEmail=id=>"emp"+id+"@gft.example.com",empPw=p=>"emp:"+p+":gft";
+const mgrEmail=async n=>"m"+(await sha(normName(n))).slice(0,24)+"@mgr.example.com",mgrPw=p=>"mgr:"+p+":gft";   /* ผู้จัดการ: ชื่อเล่น + PIN 4 หลัก ไม่มีเลขรหัสให้เห็น */
+const isMgr=e=>!!e&&String(e.id||"")>="9000";   // บัญชีพนักงานระบบใหม่: รหัสพนักงาน 4 หลัก + PIN 4 หลัก
 function showLogin(){
   hideSplash();
   S.mode="login";document.getElementById("app").classList.add("staffmode");document.getElementById("gear").hidden=true;document.getElementById("logout").hidden=true;
@@ -2533,11 +2535,12 @@ function showLogin(){
   let body;
   if(emp&&LG.req)body=f("lg-rname","ชื่อจริง","text",LG.rname,'autocomplete="name"')+f("lg-nick","ชื่อเล่น","text",LG.nick,'autocomplete="nickname"')+f("lg-phone","เบอร์โทร","tel",LG.phone,'inputmode="tel" autocomplete="tel"')+
     pin4("ตั้ง PIN 4 หลัก (จำไว้ใช้เข้าแอป)","new-password")+f("lg-pin2","ใส่ PIN อีกครั้ง","password",LG.pin2,'inputmode="numeric" maxlength="4" autocomplete="new-password" placeholder="••••"')+
-    '<div class="lgnote">ส่งแล้วจะได้รหัสประจำตัว 4 หลัก '+(ow?"รอเจ้าของร้านตัวจริงอนุมัติและติ๊กว่าจะให้เห็นหน้าไหนบ้าง จึงใช้งานได้":"รอเจ้าของร้านอนุมัติก่อนจึงใช้งานได้")+'</div>';
+    '<div class="lgnote">'+(ow?"ส่งแล้วรอเจ้าของร้านอนุมัติและติ๊กว่าจะให้เห็นหน้าไหนบ้าง จึงใช้งานได้ · ครั้งต่อไปเข้าด้วยชื่อเล่น + PIN":"ส่งแล้วจะได้รหัสประจำตัว 4 หลัก รอเจ้าของร้านอนุมัติก่อนจึงใช้งานได้")+'</div>';
+  else if(ow)body=f("lg-mname","ชื่อเล่น","text",LG.mname,'autocomplete="username" autocapitalize="off"')+pin4("PIN 4 หลัก","current-password");
   else if(emp)body=f("lg-eid","รหัสพนักงาน 4 หลัก","text",LG.eid,'inputmode="numeric" maxlength="4" autocomplete="username" placeholder="เช่น 0007"')+pin4("PIN 4 หลัก","current-password");
   else if(st)body=f("lg-name","ชื่อของคุณ","text",LG.name,'autocomplete="username" autocapitalize="off"')+f("lg-pin","PIN 4 หลัก","password",LG.pin,'inputmode="numeric" maxlength="4" autocomplete="current-password" placeholder="••••"');
   else body=LG.old?f("lg-email","อีเมล","email",LG.email,'autocomplete="username" inputmode="email" autocapitalize="off"')+f("lg-pw","รหัสผ่าน","password",LG.pw,'autocomplete="current-password"'):f("lg-name","ชื่อของคุณ (ให้ระบบรู้ว่าใครกรอก)","text",LG.name,'autocomplete="username" autocapitalize="off"')+f("lg-pin",LG.reg?"ตั้งรหัส 6 หลัก":"รหัส 6 หลัก","password",LG.pin,'inputmode="numeric" maxlength="6" autocomplete="current-password" placeholder="••••••"')+(LG.reg?'<div class="seg" style="grid-template-columns:1fr 1fr"><button type="button" data-lv="full" aria-pressed="'+(LG.level==="full")+'">รหัสเห็นทั้งหมด</button><button type="button" data-lv="limited" aria-pressed="'+(LG.level==="limited")+'">รหัสไม่เห็นสรุปเดือน</button></div>':'');
-  const regT=emp?(LG.req?"กลับไปเข้าสู่ระบบ":ow?"ยังไม่มีรหัสประจำตัว? ขอสมัครเป็นผู้จัดการ":"พนักงานใหม่? ขอเข้าใช้งาน"):LG.reg?"กลับไปเข้าสู่ระบบ":(st?"ครั้งแรก? ลงทะเบียนด้วยรหัสเชิญร้าน":(LG.old?"ลงทะเบียนเจ้าของร้าน (ครั้งแรก)":"ตั้งรหัสกลางครั้งแรก (ต้องมีรหัสเจ้าของร้าน)"));
+  const regT=emp?(LG.req?"กลับไปเข้าสู่ระบบ":ow?"ยังไม่ได้สมัคร? ขอสมัครเป็นผู้จัดการ":"พนักงานใหม่? ขอเข้าใช้งาน"):LG.reg?"กลับไปเข้าสู่ระบบ":(st?"ครั้งแรก? ลงทะเบียนด้วยรหัสเชิญร้าน":(LG.old?"ลงทะเบียนเจ้าของร้าน (ครั้งแรก)":"ตั้งรหัสกลางครั้งแรก (ต้องมีรหัสเจ้าของร้าน)"));
   v.innerHTML='<div class="staff"><div class="loginlogo">'+LOGO(220)+'</div><div class="step" style="gap:12px"><h2 style="margin:0">'+(emp&&LG.req?(ow?"ขอเป็นผู้จัดการ":"ขอเข้าใช้งาน (พนักงานใหม่)"):ow?"เข้าสู่ระบบ (ผู้จัดการ)":"เข้าสู่ระบบ")+'</h2>'+
     '<div class="seg" style="grid-template-columns:1fr 1fr"><button type="button" data-lt="staff" aria-pressed="'+st+'">พนักงาน</button><button type="button" data-lt="owner" aria-pressed="'+!st+'">เจ้าของร้าน</button></div>'+body+
     (LG.reg&&!emp?f("lg-code",st?"รหัสเชิญร้าน (ขอจากเจ้าของ)":"รหัสเจ้าของร้าน","text",LG.code,'autocomplete="off" autocapitalize="characters"')+(st?'<div style="font-size:12px;color:var(--muted)">ครั้งแรกตั้งชื่อกับ PIN 4 หลักที่จำง่าย ครั้งต่อไปใช้ชื่อกับ PIN เดิมได้เลย ไม่ต้องใส่รหัสเชิญ</div>':''):'')+
@@ -2549,7 +2552,7 @@ function showLogin(){
       (ow?'<button class="btn sm" id="lg-asst" style="justify-self:center">กลับไปใช้ชื่อ + รหัสกลาง</button>':'<button class="btn sm" id="lg-asst" style="justify-self:center">ผู้จัดการ · เข้าสู่ระบบ / สมัคร</button><button class="btn sm" id="lg-old" style="justify-self:center">'+(LG.old?"กลับไปใช้ชื่อ + รหัสกลาง":"เข้าด้วยอีเมลแบบเดิม")+'</button>'))+'</div></div>';
   const bind=(id,k)=>{const e=document.getElementById(id);e&&e.addEventListener("input",()=>{LG[k]=e.value})};
   bind("lg-name","name");bind("lg-pin","pin");bind("lg-code","code");bind("lg-email","email");bind("lg-pw","pw");
-  bind("lg-eid","eid");bind("lg-rname","rname");bind("lg-nick","nick");bind("lg-phone","phone");bind("lg-pin2","pin2");
+  bind("lg-eid","eid");bind("lg-mname","mname");bind("lg-rname","rname");bind("lg-nick","nick");bind("lg-phone","phone");bind("lg-pin2","pin2");
   v.querySelectorAll("[data-lt]").forEach(b=>b.addEventListener("click",()=>{LG.asst=false;LG.tab=b.dataset.lt;LG.reg=false;LG.req=false;LG.msg="";showLogin()}));
   document.getElementById("lg-reg").addEventListener("click",()=>{if(emp)LG.req=!LG.req;else LG.reg=!LG.reg;LG.msg="";showLogin()});
   v.querySelectorAll("[data-lv]").forEach(b=>b.addEventListener("click",()=>{LG.level=b.dataset.lv;showLogin()}));
@@ -2566,17 +2569,19 @@ async function empRequest(){
   if(name.length<2)return bad("ใส่ชื่อจริงก่อน");if(!nick)return bad("ใส่ชื่อเล่นก่อน");
   if(!/^\d{4}$/.test(pin))return bad("PIN ต้องเป็นตัวเลข 4 หลัก");if(pin!==thaiDigits(LG.pin2))return bad("PIN สองช่องไม่ตรงกัน ใส่ใหม่อีกครั้ง");
   LG.busy=true;LG.msg="";showLogin();
-  try{const r=await SB.cl.rpc("gft_new_id");if(r.error)throw r.error;const id=r.data;
-    const s=await SB.cl.auth.signUp({email:empEmail(id),password:empPw(pin),options:{data:{kind:"emp",id,name,nick,phone}}});
-    if(s.error)throw s.error;if(!s.data.session)throw new Error("ส่งคำขอแล้ว ลองเข้าด้วยรหัสพนักงาน "+id);
+  const ow=LG.tab!=="staff"&&!!LG.asst&&!LG.old;
+  try{const r=await SB.cl.rpc(ow?"gft_new_mgr_id":"gft_new_id");if(r.error)throw r.error;const id=r.data;
+    const s=await SB.cl.auth.signUp(ow?{email:await mgrEmail(nick),password:mgrPw(pin),options:{data:{kind:"mgr",id,name,nick,phone}}}:{email:empEmail(id),password:empPw(pin),options:{data:{kind:"emp",id,name,nick,phone}}});
+    if(s.error)throw s.error;if(!s.data.session)throw new Error(ow?"ส่งคำขอแล้ว ลองเข้าด้วยชื่อเล่น + PIN":"ส่งคำขอแล้ว ลองเข้าด้วยรหัสพนักงาน "+id);
     LG.busy=false;LG.pin="";LG.pin2="";LG.req=false;LG.eid=id;unlockedOnce=true;boot()}
-  catch(e){LG.busy=false;LG.msg=authMsg(e);showLogin()}
+  catch(e){LG.busy=false;LG.msg=ow&&/already|registered|database error/i.test((e&&e.message)||"")?"ชื่อเล่นนี้มีคนใช้แล้ว ลองชื่อเล่นอื่น":authMsg(e);showLogin()}
 }
 async function loginGo(){
   if(LG.busy)return;const st=LG.tab==="staff",emp=(st&&!LG.legacy)||(!st&&!!LG.asst&&!LG.old);let email,pw,meta=null;
   const bad=m=>{LG.msg=m;showLogin()};
   if(emp&&LG.req)return empRequest();
-  if(emp){const id=thaiDigits(LG.eid.trim()),pin=thaiDigits(LG.pin);if(!/^\d{4}$/.test(id))return bad("รหัสพนักงานเป็นตัวเลข 4 หลัก เช่น 0007");if(!/^\d{4}$/.test(pin))return bad("PIN ต้องเป็นตัวเลข 4 หลัก");email=empEmail(id);pw=empPw(pin)}
+  if(emp&&!st){const nm=normName(LG.mname),pin=thaiDigits(LG.pin);if(!nm)return bad("ใส่ชื่อเล่นก่อน");if(!/^\d{4}$/.test(pin))return bad("PIN ต้องเป็นตัวเลข 4 หลัก");email=await mgrEmail(nm);pw=mgrPw(pin)}
+  else if(emp){const id=thaiDigits(LG.eid.trim()),pin=thaiDigits(LG.pin);if(!/^\d{4}$/.test(id))return bad("รหัสพนักงานเป็นตัวเลข 4 หลัก เช่น 0007");if(!/^\d{4}$/.test(pin))return bad("PIN ต้องเป็นตัวเลข 4 หลัก");email=empEmail(id);pw=empPw(pin)}
   else if(st){const nm=normName(LG.name);if(!nm)return bad("ใส่ชื่อก่อน");if(!/^\d{4}$/.test(LG.pin))return bad("PIN ต้องเป็นตัวเลข 4 หลัก");
     email=await staffEmail(nm);pw="pin:"+LG.pin+":sahai";
     if(LG.reg){if(!LG.code.trim())return bad("ใส่รหัสเชิญร้านก่อน");meta={kind:"staff",code:LG.code.trim(),name:LG.name.trim().replace(/\s+/g," ")}}}
@@ -2590,7 +2595,7 @@ async function loginGo(){
     if(r.error)throw r.error;if(!r.data.session)throw new Error("ลงทะเบียนแล้วแต่ยังเข้าไม่ได้ ลองกด “กลับไปเข้าสู่ระบบ”");
     if(!st&&!emp&&!LG.old)try{localStorage.setItem("sj_owner_name",LG.name.trim().replace(/\s+/g," "))}catch(e){}
     LG.busy=false;LG.pin="";LG.pw="";LG.code="";unlockedOnce=true;boot()}
-  catch(e){LG.busy=false;const m=(e&&e.message)||"";LG.msg=/banned/i.test(m)?"บัญชีนี้ถูกปิดแล้ว ติดต่อเจ้าของร้าน":emp&&/invalid login/i.test(m)?"รหัสพนักงานหรือ PIN ไม่ถูกต้อง":authMsg(e);showLogin()}
+  catch(e){LG.busy=false;const m=(e&&e.message)||"";LG.msg=/banned/i.test(m)?"บัญชีนี้ถูกปิดแล้ว ติดต่อเจ้าของร้าน":emp&&/invalid login/i.test(m)?(st?"รหัสพนักงานหรือ PIN ไม่ถูกต้อง":"ชื่อเล่นหรือ PIN ไม่ถูกต้อง"):authMsg(e);showLogin()}
 }
 
 /* ---- พนักงานระบบใหม่: รออนุมัติ / หน้าแรกของพนักงาน ---- */
@@ -2599,7 +2604,7 @@ function showEmpWait(me){
   S.mode="login";document.getElementById("app").classList.add("staffmode");document.getElementById("gear").hidden=true;document.getElementById("logout").hidden=true;
   sync("warn","รอเจ้าของอนุมัติ");setBanner("");
   document.getElementById("view").innerHTML='<div class="staff"><div class="loginlogo">'+LOGO(150)+'</div><div class="step" style="gap:12px;text-align:center"><h2 style="margin:0">ส่งคำขอแล้ว</h2><div>สวัสดี '+esc(me.nick||me.name)+'</div>'+
-    '<div class="empid"><small>รหัสพนักงานของคุณ</small><b class="num">'+esc(me.id)+'</b><small>จดไว้ ใช้คู่กับ PIN ตอนเข้าแอป</small></div>'+
+    (isMgr(me)?'<div class="empid"><small>ครั้งต่อไปเข้าแอปด้วย</small><b>ชื่อเล่น + PIN</b><small>ที่ตั้งไว้ตอนสมัคร</small></div>':'<div class="empid"><small>รหัสพนักงานของคุณ</small><b class="num">'+esc(me.id)+'</b><small>จดไว้ ใช้คู่กับ PIN ตอนเข้าแอป</small></div>')+
     '<div class="banner warn" style="margin:0">รอเจ้าของร้านอนุมัติ อนุมัติแล้วหน้านี้จะเปลี่ยนเอง หรือกด “ตรวจอีกครั้ง”</div>'+
     '<button class="btn primary block sendbtn" id="ew-re">ตรวจอีกครั้ง</button><button class="btn sm" id="ew-out" style="justify-self:center">ออกจากระบบ</button></div></div>';
   document.getElementById("ew-re").addEventListener("click",()=>location.reload());
@@ -2630,19 +2635,19 @@ const dtShort=s=>{const d=new Date(s);return d.getDate()+" "+["ม.ค.","ก.�
 function empLoad(){if(!SB||S.role!=="owner"||S.limited)return;SB.cl.from("gft_emp").select("*").order("id").then(r=>{if(r.error)return;S.emps=r.data||[];if(S.app==="menu"||S.app==="staff")render()})}
 setInterval(()=>{if(S.role==="owner"&&!S.limited&&!document.hidden&&(S.app==="menu"||S.app==="staff"))empLoad()},30000);
 function vEmpAdm(){const L=S.emps;if(!L)return appBar("พนักงานและสิทธิ์")+'<div class="emptyx">กำลังโหลด…</div>';
-  const row=e=>'<button type="button" class="emprow" data-act="empopen" data-id="'+e.id+'"><span class="eid num">'+e.id+'</span><span class="em"><b>'+esc(e.nick||e.name)+'</b><small>'+esc(e.name)+(e.phone?' · '+esc(e.phone):'')+'</small><small>'+esc(e.status==="pending"?"ส่งคำขอ "+dtShort(e.created_at):permTxt(e.perms))+'</small></span><span class="go">›</span></button>';
-  const P=L.filter(e=>e.status==="pending"),A=L.filter(e=>e.status==="active"),C=L.filter(e=>e.status==="closed");
+  const row=e=>'<button type="button" class="emprow" data-act="empopen" data-id="'+e.id+'"><span class="eid num">'+(isMgr(e)?"ผจก.":e.id)+'</span><span class="em"><b>'+esc(e.nick||e.name)+'</b><small>'+esc(e.name)+(e.phone?' · '+esc(e.phone):'')+'</small><small>'+esc(e.status==="pending"?"ส่งคำขอ "+dtShort(e.created_at):permTxt(e.perms))+'</small></span><span class="go">›</span></button>';
+  const P=L.filter(e=>e.status==="pending"),A=L.filter(e=>e.status==="active"&&!isMgr(e)),AM=L.filter(e=>e.status==="active"&&isMgr(e)),C=L.filter(e=>e.status==="closed");
   return appBar("พนักงานและสิทธิ์")+'<div class="empintro">ทีมงานโหลดแอป แล้วกด “ทีมงานใหม่? ขอเข้าใช้งาน” ชื่อจะเด้งมาที่นี่ กดชื่อ ติ๊กสิทธิ์ แล้วกดอนุมัติ</div>'+
     (P.length?'<h3 class="emph">คำขอใหม่ <span class="badge">'+P.length+'</span></h3><div class="emplist">'+P.map(row).join("")+'</div>':'')+
-    '<h3 class="emph">พนักงานที่ใช้งาน ('+A.length+')</h3>'+(A.length?'<div class="emplist">'+A.map(row).join("")+'</div>':'<div class="emptyx">ยังไม่มี</div>')+
+    '<h3 class="emph">ผู้จัดการ ('+AM.length+')</h3>'+(AM.length?'<div class="emplist">'+AM.map(row).join("")+'</div>':'<div class="emptyx">ยังไม่มี</div>')+'<h3 class="emph">พนักงานที่ใช้งาน ('+A.length+')</h3>'+(A.length?'<div class="emplist">'+A.map(row).join("")+'</div>':'<div class="emptyx">ยังไม่มี</div>')+
     (C.length?'<details class="pyd"><summary>เลิกจ้างแล้ว ('+C.length+')</summary><div class="emplist">'+C.map(row).join("")+'</div></details>':'')}
 function empPop(id){const e=(S.emps||[]).find(x=>x.id===id);if(!e)return;let perms=JSON.parse(JSON.stringify(e.perms||{})),sure=0;const st=e.status;
   const has=(a,k)=>(perms[a]||[]).includes(k);
-  const ticks=()=>EMP_P.map(([a,t,l])=>'<div class="permg"><b>'+t+'</b>'+l.map(([k,lb])=>'<label class="permc"><input type="checkbox" data-a="'+a+'" data-k="'+k+'"'+(has(a,k)?' checked':'')+'><span>'+lb+'</span></label>').join("")+'</div>').join("");
-  pop('<h3>'+esc(e.nick||e.name)+' · รหัส <span class="num">'+e.id+'</span></h3><div class="popsub">'+(st==="pending"?"คำขอใหม่ รออนุมัติ · ส่งเมื่อ "+dtShort(e.created_at):st==="closed"?"เลิกจ้างแล้ว":"ใช้งานอยู่")+'</div>'+
+  const mgr=isMgr(e),ticks=()=>EMP_P.filter(([a])=>!mgr||a==="acct").map(([a,t,l])=>[a,t,l.filter(([k])=>mgr?/^t_/.test(k):!/^t_/.test(k))]).map(([a,t,l])=>'<div class="permg"><b>'+(mgr?"📒 หน้าที่ให้เห็น":t)+'</b>'+l.map(([k,lb])=>'<label class="permc"><input type="checkbox" data-a="'+a+'" data-k="'+k+'"'+(has(a,k)?' checked':'')+'><span>'+lb+'</span></label>').join("")+'</div>').join("");
+  pop('<h3>'+esc(e.nick||e.name)+(isMgr(e)?' · ผู้จัดการ':' · รหัส <span class="num">'+e.id+'</span>')+'</h3><div class="popsub">'+(st==="pending"?"คำขอใหม่ รออนุมัติ · ส่งเมื่อ "+dtShort(e.created_at):st==="closed"?"เลิกจ้างแล้ว":"ใช้งานอยู่")+'</div>'+
     '<div class="rvf"><label>ชื่อจริง<input class="inp" id="em-name" value="'+esc(e.name)+'"></label><label>ชื่อเล่น<input class="inp" id="em-nick" value="'+esc(e.nick||"")+'"></label></div>'+
     '<div class="rvf"><label>เบอร์โทร<input class="inp" id="em-phone" type="tel" value="'+esc(e.phone||"")+'"></label></div>'+
-    '<div class="lbl" style="margin:10px 0 4px">ชุดสำเร็จ (กดแล้วติ๊กให้ ปรับต่อทีละช่องได้)</div><div class="empre">'+EMP_PRE.map(([n],i)=>'<button type="button" class="btn sm" data-pre="'+i+'">'+n+'</button>').join("")+'<button type="button" class="btn sm" data-pre="x">ล้างทั้งหมด</button></div>'+
+    '<div class="lbl" style="margin:10px 0 4px">ชุดสำเร็จ (กดแล้วติ๊กให้ ปรับต่อทีละช่องได้)</div><div class="empre">'+EMP_PRE.map(([n],i)=>[n,i]).filter(([n,i])=>mgr?/^ผู้จัดการ/.test(n):!/^ผู้จัดการ/.test(n)).map(([n,i])=>'<button type="button" class="btn sm" data-pre="'+i+'">'+n+'</button>').join("")+'<button type="button" class="btn sm" data-pre="x">ล้างทั้งหมด</button></div>'+
     '<div id="em-ticks">'+ticks()+'</div><div class="permmine">ทุกคนได้: เงินเดือนของฉัน · เวลาทำงานของฉัน (เร็วๆ นี้)</div>'+
     '<div class="acts">'+(st==="pending"?'<button class="btn danger" id="em-rej">ลบคำขอ</button><button class="btn primary" id="em-ok">อนุมัติ</button>':st==="closed"?'<button class="btn" id="x">ปิด</button><button class="btn primary" id="em-ok">เปิดบัญชีคืน</button>':'<button class="btn" id="x">ยกเลิก</button><button class="btn primary" id="em-ok">บันทึกสิทธิ์</button>')+'</div>'+
     (st!=="pending"?'<div class="empmore"><div class="lbl">ลืม PIN: ตั้ง PIN ใหม่ให้</div><div class="empin"><input class="inp" id="em-pin" inputmode="numeric" maxlength="4" placeholder="PIN ใหม่ 4 หลัก"><button type="button" class="btn" id="em-pinb">ตั้ง PIN</button></div>'+
@@ -2654,7 +2659,7 @@ function empPop(id){const e=(S.emps||[]).find(x=>x.id===id);if(!e)return;let per
     const save=async(status,btn)=>{readTicks();btn.disabled=true;
       const r=await SB.cl.rpc("gft_emp_save",{p_id:e.id,p_name:p.querySelector("#em-name").value,p_nick:p.querySelector("#em-nick").value,p_phone:p.querySelector("#em-phone").value,p_perms:perms,p_status:status});
       if(r.error){btn.disabled=false;toast("บันทึกไม่สำเร็จ ลองใหม่");return}
-      close();toast(status==="closed"?"เลิกจ้างแล้ว · "+(e.nick||e.name)+" เข้าแอปไม่ได้แล้ว":st==="pending"?"อนุมัติแล้ว · บอกรหัส "+e.id+" ให้ทีมงาน":st==="closed"?"เปิดบัญชีคืนแล้ว":"บันทึกสิทธิ์แล้ว");empLoad()};
+      close();toast(status==="closed"?"เลิกจ้างแล้ว · "+(e.nick||e.name)+" เข้าแอปไม่ได้แล้ว":st==="pending"?(isMgr(e)?"อนุมัติแล้ว · บอกให้เข้าแอปด้วยชื่อเล่น + PIN ที่ตั้งไว้":"อนุมัติแล้ว · บอกรหัส "+e.id+" ให้ทีมงาน"):st==="closed"?"เปิดบัญชีคืนแล้ว":"บันทึกสิทธิ์แล้ว");empLoad()};
     p.querySelector("#em-ok").addEventListener("click",ev=>{const b=ev.currentTarget;readTicks();if(st==="pending"&&!Object.keys(perms).length&&!twice(b,"ยังไม่ได้ติ๊กสิทธิ์ · กดอีกครั้งเพื่ออนุมัติ","อนุมัติ"))return;save("active",b)});
     const fire=p.querySelector("#em-fire");fire&&fire.addEventListener("click",()=>{if(!twice(fire,"กดอีกครั้งเพื่อยืนยันเลิกจ้าง "+(e.nick||e.name),"เลิกจ้าง"))return;save("closed",fire)});
     const rej=p.querySelector("#em-rej");rej&&rej.addEventListener("click",async()=>{if(!twice(rej,"กดอีกครั้งเพื่อลบคำขอ","ลบคำขอ"))return;rej.disabled=true;
