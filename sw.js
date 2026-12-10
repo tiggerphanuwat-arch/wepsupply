@@ -1,5 +1,5 @@
 /* สมุดจ่ายรายวัน · service worker: เปิดหน้าแอปได้แม้ไม่มีอินเทอร์เน็ต (ข้อมูลต้องใช้เน็ตเหมือนเดิม) */
-const V = "gft-v12";
+const V = "gft-v13";
 const SHELL = ["./", "index.html", "bar/", "kitchen/", "manifest.webmanifest", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "apple-touch-icon.png", "logo.jpg", "logo.png", "mark.png"];
 const EXT = [
   "https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js",
@@ -44,5 +44,22 @@ self.addEventListener("fetch", e => {
     const hit = await c.match(req, { ignoreSearch: url.origin === location.origin });
     const net = fetch(req).then(r => { if (r && (r.ok || r.type === "opaque")) c.put(req, r.clone()); return r; }).catch(() => null);
     return hit || (await net) || Response.error();
+  })());
+});
+
+/* แจ้งเตือนจากเซิร์ฟเวอร์ (รายการจองรอตรวจ) */
+self.addEventListener("push", e => {
+  let d = {}; try { d = e.data ? e.data.json() : {}; } catch (err) {}
+  e.waitUntil(self.registration.showNotification(d.title || "มีรายการรอตรวจ", {
+    body: d.body || "", icon: "icon-192.png", badge: "icon-192.png", tag: "resv-wait", renotify: true, data: { url: d.url || "./?go=resv" }
+  }));
+});
+self.addEventListener("notificationclick", e => {
+  e.notification.close();
+  const url = new URL((e.notification.data && e.notification.data.url) || "./?go=resv", self.registration.scope).href;
+  e.waitUntil((async () => {
+    const cs = await clients.matchAll({ type: "window", includeUncontrolled: true });
+    for (const c of cs) { if ("focus" in c) { try { await c.navigate(url); } catch (err) {} return c.focus(); } }
+    return clients.openWindow(url);
   })());
 });

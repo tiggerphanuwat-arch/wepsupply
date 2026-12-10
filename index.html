@@ -509,7 +509,7 @@ function qrSvg(text){try{if(typeof qrcode!=="function")return null;const q=qrcod
 const S={edits:[],editsToday:[],role:null,isOwner:false,tab:"inbox",date:today(),month:today().slice(0,7),dir:[],names:[],day:null,mdays:[],reqs:{},mode:"loading",q:"",openNotes:{},dirLoaded:false,me:null,people:{},
   lock:{enabled:false,staffHash:null,salt:null,ownerHash:null,locked:false,entry:"",fails:0,until:0,loaded:false},
   staff:{group:"sup",pay:"transfer",mkt:false,till:false,split:false,amt2:"",stT:"done",sel:null,q:"",sort:"order",amt:"",note:"",newName:"",mine:[]}};
-S.app="menu";try{const a=localStorage.getItem("gft_app");if(["menu","acct","pay","resv","home"].includes(a))S.app=a}catch(e){}
+S.app="menu";try{const a=localStorage.getItem("gft_app");if(["menu","acct","pay","resv","home"].includes(a))S.app=a}catch(e){}if(/[?&]go=resv/.test(location.search))S.app="resv";
 try{const t=localStorage.getItem("sj3_tab");if(TABS.concat([DIRTAB]).some(x=>x[0]===t))S.tab=t;const so=localStorage.getItem("sj3_sort");if(so==="az"||so==="order")S.staff.sort=so}catch(e){}
 
 /* store */
@@ -639,7 +639,7 @@ async function boot(){
   if(!ses){showLogin();return}
   let me=null;try{const r=await SB.cl.rpc("gft_me");if(!r.error)me=r.data}catch(e){}
   const asT=me&&me.id&&me.status==="active"?(((me.perms||{}).acct)||[]).filter(k=>/^t_/.test(k)).map(k=>k.slice(2)):[];
-  if(asT.length){S.asst={tabs:asT,perms:me.perms,nm:me.nick||me.name};S.app="acct"}   /* ผู้จัดการ: เข้าแบบเจ้าของ แต่เห็นเฉพาะหน้าที่ติ๊กให้ */
+  if(asT.length){S.asst={tabs:asT,perms:me.perms,nm:me.nick||me.name};S.app=(/[?&]go=resv/.test(location.search)&&((me.perms||{}).resv||[]).length)?"resv":"acct"}   /* ผู้จัดการ: เข้าแบบเจ้าของ แต่เห็นเฉพาะหน้าที่ติ๊กให้ */
   if(me&&me.id&&!asT.length){   /* พนักงานระบบใหม่ (รหัสพนักงาน + PIN) */
     if(me.status==="closed"){try{await SB.cl.auth.signOut({scope:"local"})}catch(e){}LG.msg="บัญชีนี้ถูกปิดแล้ว ติดต่อเจ้าของร้าน";showLogin();return}
     if(me.status!=="active"){showEmpWait(me);return}
@@ -1186,6 +1186,21 @@ function resvPop(id){const r=id?(S.resv||[]).find(x=>x.id===id):null,own=S.isOwn
     const okb=$("#rv-ok");okb&&okb.addEventListener("click",()=>{close();Q("resv/"+id,()=>db.doc("resv/"+id).update({st:"ok",okBy:rvMine()||"เจ้าของ",okAt:Date.now(),backMsg:null})).then(()=>toast("อนุมัติแล้ว")).catch(fail)});
     const bk=$("#rv-back");bk&&bk.addEventListener("click",()=>{const m=prompt("บอกพนักงานว่าต้องแก้อะไร","");if(m===null)return;close();Q("resv/"+id,()=>db.doc("resv/"+id).update({st:"back",backMsg:m.trim()})).then(()=>toast("ตีกลับแล้ว")).catch(fail)});
     const dl=$("#rv-del");dl&&dl.addEventListener("click",()=>{if(!confirm("ลบการจองของ "+(r.name||"ลูกค้า")+"?"))return;close();const st2=rvStore();if(st2&&(r.imgs||[]).length)st2.remove(r.imgs).catch(()=>{});Q("resv/"+id,()=>db.doc("resv/"+id).delete()).then(()=>toast("ลบการจองแล้ว")).catch(fail)})})}
+const VAPID_PUB="BH7nqFtBzILFg-3c1fbnkz4d4cvfg1_g-9UuynMFxL9VjqnmpVsrtN1rxZOrqK3Wk11CSwOcFk6oyfMJHdNqD_U";
+const pushSup=()=>"serviceWorker" in navigator&&"PushManager" in window&&"Notification" in window;
+async function pushRefresh(){let on=false;if(pushSup()&&Notification.permission==="granted"){try{const reg=await navigator.serviceWorker.ready;on=!!(await reg.pushManager.getSubscription())}catch(e){}}
+  const n={sup:pushSup(),perm:pushSup()?Notification.permission:"none",on};if(JSON.stringify(n)!==JSON.stringify(S.push)){S.push=n;if(S.app==="resv")render()}}
+async function pushOn(){try{const perm=await Notification.requestPermission();if(perm!=="granted")return toast("ไม่ได้อนุญาตการแจ้งเตือน เปิดได้ในตั้งค่าของเครื่อง");
+  const reg=await navigator.serviceWorker.ready,u8=Uint8Array.from(atob(VAPID_PUB.replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0));
+  const sub=(await reg.pushManager.getSubscription())||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8}),j=sub.toJSON();
+  const r=await SB.cl.from("push_subs").upsert({endpoint:j.endpoint,user_id:S.me,p256dh:j.keys.p256dh,auth:j.keys.auth},{onConflict:"endpoint"});if(r.error)throw r.error;
+  toast("เปิดแจ้งเตือนในเครื่องนี้แล้ว");pushRefresh()}catch(e){toast("เปิดแจ้งเตือนไม่สำเร็จ: "+((e&&e.message)||e))}}
+async function pushOff(){try{const reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription();if(sub){await SB.cl.from("push_subs").delete().eq("endpoint",sub.endpoint);await sub.unsubscribe()}toast("ปิดแจ้งเตือนแล้ว");pushRefresh()}catch(e){toast("ปิดไม่สำเร็จ")}}
+const pushBar=()=>{if(!S.isOwner||S.mode!=="live")return"";const p=S.push;if(!p){pushRefresh();return""}
+  if(!p.sup)return'<div class="sub" style="margin:0 0 10px">🔔 อยากให้แจ้งเตือนเข้าเครื่อง: ไอโฟนกดปุ่มแชร์ → “เพิ่มลงหน้าจอโฮม” แล้วเปิดแอปจากไอคอนนั้น จะมีปุ่มเปิดแจ้งเตือนขึ้นที่นี่</div>';
+  return p.on?'<div class="sub" style="margin:0 0 10px">🔔 เครื่องนี้รับแจ้งเตือนรายการรอตรวจอยู่ · <button type="button" class="btn sm" data-act="pushoff">ปิด</button></div>'
+   :p.perm==="denied"?'<div class="sub" style="margin:0 0 10px">🔕 แจ้งเตือนถูกปิดไว้ในตั้งค่าของเครื่อง เปิดที่ตั้งค่า → แจ้งเตือน แล้วลองใหม่</div>'
+   :'<button type="button" class="btn sm" data-act="pushon" style="margin:0 0 10px">🔔 เปิดแจ้งเตือนรายการรอตรวจเข้าเครื่องนี้</button>'};
 function vResvList(){const all=(S.resv||[]).slice().sort((a,b)=>(a.time||"").localeCompare(b.time||"")),td=today(),d=S.rvd||td;
   const stp=r=>rvSt(r)==='pend'?'<span class="pill warn">รอตรวจ</span>'+ageTag(r):rvSt(r)==='back'?'<span class="pill bad">ตีกลับ</span>':'';
   const card=r=>'<button type="button" class="rvc'+(rvSt(r)!=='ok'?' rvpend':'')+'" data-act="rvedit" data-id="'+esc(r.id)+'"><span class="rvt num">'+esc(r.time||"–")+'</span><span class="rvm"><b>'+esc(r.name||"(ไม่มีชื่อ)")+(r.table?' · โต๊ะ '+esc(r.table):'')+'</b><small>'+[r.people?r.people+' คน':'',(r.ch||(r.line?'LINE':''))+(r.line?' '+esc(r.line):''),(r.taker||r.by)?'รับจองโดย '+esc(r.taker||r.by):'',(r.imgs&&r.imgs.length)?'📷 '+r.imgs.length:''].filter(Boolean).map(t=>t.replace(/^ /,'')).join(' · ')+'</small>'+(r.note?'<small class="rvnote">📝 '+esc(r.note)+'</small>':'')+'</span><span class="rvr">'+stp(r)+(r.dep?'<span class="pill good">มัดจำ '+money0(r.dep)+'</span>':'<span class="pill">ไม่มีมัดจำ</span>')+(r.phone?'<a class="rvtel" href="tel:'+esc(r.phone)+'" data-stop>📞 '+esc(r.phone)+'</a>':'')+'</span></button>';
@@ -1194,7 +1209,7 @@ function vResvList(){const all=(S.resv||[]).slice().sort((a,b)=>(a.time||"").loc
   const wtAll=all.filter(r=>rvSt(r)!=='ok'),okAll=all.filter(r=>rvSt(r)==='ok'),late=wtAll.filter(r=>age(r)>=2),near=wtAll.filter(r=>age(r)>=1&&age(r)<2);
   const md=S.rvmode||"day";
   const cnt={};all.forEach(r=>cnt[r.date]=(cnt[r.date]||0)+1);
-  let h='<button type="button" class="rvhead" data-act="rvnew"><b>จองโต๊ะ</b><span>＋ จองใหม่</span></button><div class="pyseg rtab" style="margin-bottom:10px"><button type="button" data-act="rvs" data-v="day" aria-pressed="'+(md==='day')+'">📅 รายวัน</button><button type="button" data-act="rvs" data-v="wait" aria-pressed="'+(md==='wait')+'">รอตรวจ ('+wtAll.length+')</button><button type="button" data-act="rvs" data-v="ok" aria-pressed="'+(md==='ok')+'">ตรวจแล้ว ('+okAll.length+')</button></div>';
+  let h='<button type="button" class="rvhead" data-act="rvnew"><b>จองโต๊ะ</b><span>＋ จองใหม่</span></button>'+pushBar()+'<div class="pyseg rtab" style="margin-bottom:10px"><button type="button" data-act="rvs" data-v="day" aria-pressed="'+(md==='day')+'">📅 รายวัน</button><button type="button" data-act="rvs" data-v="wait" aria-pressed="'+(md==='wait')+'">รอตรวจ ('+wtAll.length+')</button><button type="button" data-act="rvs" data-v="ok" aria-pressed="'+(md==='ok')+'">ตรวจแล้ว ('+okAll.length+')</button></div>';
   if(late.length||near.length)h+='<button type="button" class="banner '+(late.length?'bad':'warn')+'" data-act="rvs" data-v="wait" style="width:100%;text-align:left;margin:0 0 10px">'+(late.length?'⚠ มี '+late.length+' รายการรอตรวจเกิน 2 วันแล้ว':'⏰ มี '+near.length+' รายการรอตรวจมาเกือบ 2 วันแล้ว')+(late.length&&near.length?' · อีก '+near.length+' รายการใกล้ครบ 2 วัน':'')+' · แตะเพื่อดู</button>';
   if(md!=='day'){const L=md==='wait'?wtAll:okAll,g={};L.forEach(r=>(g[r.date]=g[r.date]||[]).push(r));
     const ds=Object.keys(g).sort();   // เรียงวันจากน้อยไปมาก
@@ -2366,6 +2381,8 @@ function onClick(e){
   else if(a==="goapp"){if(el.dataset.app==="bar"){location.href="bar/";return}if(el.dataset.app==="kitchen"){location.href="kitchen/";return}if(el.dataset.app==="staff")empLoad();setApp(el.dataset.app)}
   else if(a==="rtab"){S.rtab=el.dataset.v;render()}
   else if(a==="rvnew")resvPop();
+  else if(a==="pushon")pushOn();
+  else if(a==="pushoff")pushOff();
   else if(a==="rvprev"||a==="rvnext"){S.rvd=addD(S.rvd||today(),a==="rvnext"?1:-1);S.rvm=null;render()}
   else if(a==="rvtoday"){S.rvd=null;S.rvm=null;render()}
   else if(a==="rvcal"){S.rvcal=!S.rvcal;S.rvm=null;render()}
