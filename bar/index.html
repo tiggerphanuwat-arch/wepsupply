@@ -368,7 +368,7 @@ body.reporting{overflow:hidden}
 <body>
 <div class="demo" id="demo" hidden>โหมดตัวอย่าง — ข้อมูลเก็บในเครื่องนี้เท่านั้น ยังไม่ได้ต่อฐานข้อมูลจริง</div>
 <header class="top">
-  <a class="gftbtn" id="gftbtn" href="../" hidden>‹ เมนูหลัก</a>
+  <a class="gftbtn" id="gftbtn" href="../" onclick="try{sessionStorage.setItem('gft_unl',Date.now())}catch(e){}" hidden>‹ เมนูหลัก</a>
   <button class="homebtn" id="homebtn" hidden>⌂ หน้าหลัก</button>
   <div class="brand" id="brand">สต็อกบาร์น้ำ<small id="who"></small></div>
   <div class="sync" id="sync" hidden><span class="dot"></span><span>บันทึกแล้ว</span></div>
