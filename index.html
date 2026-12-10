@@ -804,7 +804,7 @@ function render(){
   if(S.mode!=="live"||!S.role)return;
   if(S.limited&&S.tab==="sum"&&!S.asst)S.tab="inbox";
   if(S.asst&&!S.asst.tabs.includes(S.tab))S.tab=S.asst.tabs[0];
-  {const solo=S.role==="staff"||S.app!=="acct";document.getElementById("app").classList.toggle("staffmode",solo);document.getElementById("tabbar").hidden=solo;const mb=document.getElementById("menubtn");if(mb)mb.hidden=S.role!=="owner"||S.app==="menu"||!!S.asst}
+  {const solo=S.role==="staff"||S.app!=="acct";document.getElementById("app").classList.toggle("staffmode",solo);document.getElementById("tabbar").hidden=solo;const mb=document.getElementById("menubtn");if(mb)mb.hidden=S.role!=="owner"||S.app==="menu"||(!!S.asst&&!asstApps().length)}
   const pend=readyAll().length+heldAll().filter(dueNow).length+(S.role==="owner"?askedAll().length+checkAll().length:0);
   document.querySelectorAll("[data-tab]").forEach(b=>{b.setAttribute("aria-current",b.dataset.tab===S.tab?"page":"false");const bd=b.querySelector("[data-badge]");if(bd){bd.hidden=!(b.dataset.tab==="inbox"&&pend);bd.textContent=pend}});
   const v=document.getElementById("view");
@@ -1097,11 +1097,12 @@ const LOGOS={};
 function fillLogos(){document.querySelectorAll(".logo-slot").forEach(s=>{const w=s.dataset.w;let im=LOGOS[w];if(!im){im=new Image(+w,+w);im.className="logo";im.alt="ไกด์ โฟกัส ทิกเกอร์ Restaurant";im.decoding="sync";im.src="logo.png";LOGOS[w]=im}s.replaceWith(im)})}
 new MutationObserver(fillLogos).observe(document.documentElement,{childList:true,subtree:true});
 const appBar=t=>'<div class="appbar"><button type="button" class="btn sm" data-act="gomenu">‹ เมนูหลัก</button><b>'+t+'</b></div>';
+const asstApps=()=>S.asst?APPS.filter(([k])=>k!=="acct"&&k!=="pay"&&k!=="staff"&&((S.asst.perms||{})[k]||[]).length).map(a=>a[0]):[];
 function vMenu(){const rv=(S.resv||[]).filter(r=>r.date===today()),qw=qList().filter(x=>x.st==="wait").length;
   const ep=(S.emps||[]).filter(e=>e.status==="pending").length,rp=(S.resv||[]).filter(r=>rvSt(r)==="pend"&&r.date>=today()).length,bd={resv:qw+rp,staff:ep};
   const sub={resv:(rv.length?'วันนี้จอง '+rv.length+' โต๊ะ':'วันนี้ยังไม่มีจอง')+(qw?' · รอคิว '+qw:'')+(rp?' · รอตรวจ '+rp:''),staff:ep?'คำขอใหม่ '+ep+' คน รออนุมัติ':''};
   return '<div class="menuh">'+LOGO(200)+'<div class="sub">เลือกระบบที่จะใช้งาน</div></div><div class="menug">'+
-    APPS.filter(([k])=>k!=="staff"||!S.limited).map(([k,ic,t,d])=>'<button type="button" class="menut" data-act="goapp" data-app="'+k+'"><span class="mi">'+ic+'</span><b>'+t+'</b><small>'+esc(sub[k]||d)+'</small>'+(bd[k]?'<span class="badge">'+bd[k]+'</span>':'')+'</button>').join("")+'</div>'}
+    APPS.filter(([k])=>S.asst?(k==="acct"||asstApps().includes(k)):(k!=="staff"||!S.limited)).map(([k,ic,t,d])=>'<button type="button" class="menut" data-act="goapp" data-app="'+k+'"><span class="mi">'+ic+'</span><b>'+t+'</b><small>'+esc(sub[k]||d)+'</small>'+(bd[k]?'<span class="badge">'+bd[k]+'</span>':'')+'</button>').join("")+'</div>'}
 /* ---- โต๊ะจอง ---- */
 const DEP=[[0,"ไม่มี"],[500,"500"],[1000,"1,000"]],RV_CH=["LINE","โทร","Facebook","หน้าร้าน"],RV_MAX=3;
 const rvSt=r=>r.st||"ok";   // ของเก่าที่ไม่มีสถานะ = อนุมัติแล้ว
@@ -2603,8 +2604,8 @@ function showEmpWait(me){
   hideSplash();
   S.mode="login";document.getElementById("app").classList.add("staffmode");document.getElementById("gear").hidden=true;document.getElementById("logout").hidden=true;
   sync("warn","รอเจ้าของอนุมัติ");setBanner("");
-  document.getElementById("view").innerHTML='<div class="staff"><div class="loginlogo">'+LOGO(150)+'</div><div class="step" style="gap:12px;text-align:center"><h2 style="margin:0">ส่งคำขอแล้ว</h2><div>สวัสดี '+esc(me.nick||me.name)+'</div>'+
-    (isMgr(me)?'<div class="empid"><small>ครั้งต่อไปเข้าแอปด้วย</small><b>ชื่อเล่น + PIN</b><small>ที่ตั้งไว้ตอนสมัคร</small></div>':'<div class="empid"><small>รหัสพนักงานของคุณ</small><b class="num">'+esc(me.id)+'</b><small>จดไว้ ใช้คู่กับ PIN ตอนเข้าแอป</small></div>')+
+  document.getElementById("view").innerHTML='<div class="staff"><div class="loginlogo">'+LOGO(150)+'</div><div class="step" style="gap:12px;text-align:center"><h2 style="margin:0">ส่งคำขอแล้ว</h2><div>สวัสดี'+(isMgr(me)?"ผู้จัดการ ":" ")+esc(me.nick||me.name)+'</div>'+
+    (isMgr(me)?'':'<div class="empid"><small>รหัสพนักงานของคุณ</small><b class="num">'+esc(me.id)+'</b><small>จดไว้ ใช้คู่กับ PIN ตอนเข้าแอป</small></div>')+
     '<div class="banner warn" style="margin:0">รอเจ้าของร้านอนุมัติ อนุมัติแล้วหน้านี้จะเปลี่ยนเอง หรือกด “ตรวจอีกครั้ง”</div>'+
     '<button class="btn primary block sendbtn" id="ew-re">ตรวจอีกครั้ง</button><button class="btn sm" id="ew-out" style="justify-self:center">ออกจากระบบ</button></div></div>';
   document.getElementById("ew-re").addEventListener("click",()=>location.reload());
@@ -2629,7 +2630,7 @@ setInterval(async()=>{const cur=S.emp||S.asst;if(!cur||document.hidden||!SB)retu
 const EMP_P=[["bar","🍹 สต็อกบาร์น้ำ",[["count","นับสต็อก (วันนี้ / เมื่อวาน)"],["sum","ดูสรุป & POS"],["month","ดูรายเดือน / ตาราง PDF"],["items","แก้รายการสินค้า"]]],
   ["kitchen","🍳 สต็อกครัวปลาทอด",[["count","กรอกสต็อก (วันนี้ / เมื่อวาน)"],["sum","ดูสรุป / ของที่ต้องสั่ง"]]],
   ["acct","📒 รายรับรายจ่าย",[["submit","ส่งค่าใช้จ่าย (พนักงาน)"],["t_inbox","เปิดหน้า: หน้าแรก"],["t_day","เปิดหน้า: รายวัน"],["t_oth","เปิดหน้า: ค่าใช้จ่ายอื่นๆ"],["t_rev","เปิดหน้า: ยอดขาย"],["t_mon","เปิดหน้า: ประจำเดือน"],["t_sum","เปิดหน้า: สรุปเดือน"],["t_dir","เปิดหน้า: รายชื่อ"]]],["resv","📅 โต๊ะจอง / รอคิว",[["queue","ลงคิว / เรียกคิว"],["book","จองโต๊ะ"]]]];
-const EMP_PRE=[["พนักงานบาร์",{bar:["count"]}],["หัวหน้าบาร์",{bar:["count","sum","month","items"]}],["พนักงานครัวปลาทอด",{kitchen:["count"]}],["พนักงานหน้าร้าน",{resv:["queue","book"]}],["ส่งค่าใช้จ่าย",{acct:["submit"]}],["ผู้จัดการ (ไม่เห็นสรุปเดือน)",{acct:["t_inbox","t_day","t_oth","t_rev","t_mon","t_dir"]}]];
+const EMP_PRE=[["พนักงานบาร์",{bar:["count"]}],["หัวหน้าบาร์",{bar:["count","sum","month","items"]}],["พนักงานครัวปลาทอด",{kitchen:["count"]}],["พนักงานหน้าร้าน",{resv:["queue","book"]}],["ส่งค่าใช้จ่าย",{acct:["submit"]}],["ผู้จัดการ (เห็นทุกอย่าง)",{bar:["count","sum","month","items"],kitchen:["count","sum"],acct:["t_inbox","t_day","t_oth","t_rev","t_mon","t_sum","t_dir"],resv:["queue","book"]}],["ผู้จัดการ (ไม่เห็นสรุปเดือน)",{acct:["t_inbox","t_day","t_oth","t_rev","t_mon","t_dir"]}]];
 const permTxt=p=>EMP_P.flatMap(([a,,l])=>l.filter(([k])=>(p&&p[a]||[]).includes(k)).map(([,lb])=>lb)).join(" · ")||"ยังไม่มีสิทธิ์";
 const dtShort=s=>{const d=new Date(s);return d.getDate()+" "+["ม.ค.","ก.พ.","มี.ค.","เม.ย.","พ.ค.","มิ.ย.","ก.ค.","ส.ค.","ก.ย.","ต.ค.","พ.ย.","ธ.ค."][d.getMonth()]+" "+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")};
 function empLoad(){if(!SB||S.role!=="owner"||S.limited)return;SB.cl.from("gft_emp").select("*").order("id").then(r=>{if(r.error)return;S.emps=r.data||[];if(S.app==="menu"||S.app==="staff")render()})}
@@ -2643,11 +2644,11 @@ function vEmpAdm(){const L=S.emps;if(!L)return appBar("พนักงานแ�
     (C.length?'<details class="pyd"><summary>เลิกจ้างแล้ว ('+C.length+')</summary><div class="emplist">'+C.map(row).join("")+'</div></details>':'')}
 function empPop(id){const e=(S.emps||[]).find(x=>x.id===id);if(!e)return;let perms=JSON.parse(JSON.stringify(e.perms||{})),sure=0;const st=e.status;
   const has=(a,k)=>(perms[a]||[]).includes(k);
-  const mgr=isMgr(e),ticks=()=>EMP_P.filter(([a])=>!mgr||a==="acct").map(([a,t,l])=>[a,t,l.filter(([k])=>mgr?/^t_/.test(k):!/^t_/.test(k))]).map(([a,t,l])=>'<div class="permg"><b>'+(mgr?"📒 หน้าที่ให้เห็น":t)+'</b>'+l.map(([k,lb])=>'<label class="permc"><input type="checkbox" data-a="'+a+'" data-k="'+k+'"'+(has(a,k)?' checked':'')+'><span>'+lb+'</span></label>').join("")+'</div>').join("");
+  const mgr=isMgr(e),ticks=()=>EMP_P.map(([a,t,l])=>[a,t,l.filter(([k])=>mgr?k!=="submit":!/^t_/.test(k))]).map(([a,t,l])=>'<div class="permg"><b>'+t+'</b>'+l.map(([k,lb])=>'<label class="permc"><input type="checkbox" data-a="'+a+'" data-k="'+k+'"'+(has(a,k)?' checked':'')+'><span>'+lb+'</span></label>').join("")+'</div>').join("");
   pop('<h3>'+esc(e.nick||e.name)+(isMgr(e)?' · ผู้จัดการ':' · รหัส <span class="num">'+e.id+'</span>')+'</h3><div class="popsub">'+(st==="pending"?"คำขอใหม่ รออนุมัติ · ส่งเมื่อ "+dtShort(e.created_at):st==="closed"?"เลิกจ้างแล้ว":"ใช้งานอยู่")+'</div>'+
     '<div class="rvf"><label>ชื่อจริง<input class="inp" id="em-name" value="'+esc(e.name)+'"></label><label>ชื่อเล่น<input class="inp" id="em-nick" value="'+esc(e.nick||"")+'"></label></div>'+
     '<div class="rvf"><label>เบอร์โทร<input class="inp" id="em-phone" type="tel" value="'+esc(e.phone||"")+'"></label></div>'+
-    '<div class="lbl" style="margin:10px 0 4px">ชุดสำเร็จ (กดแล้วติ๊กให้ ปรับต่อทีละช่องได้)</div><div class="empre">'+EMP_PRE.map(([n],i)=>[n,i]).filter(([n,i])=>mgr?/^ผู้จัดการ/.test(n):!/^ผู้จัดการ/.test(n)).map(([n,i])=>'<button type="button" class="btn sm" data-pre="'+i+'">'+n+'</button>').join("")+'<button type="button" class="btn sm" data-pre="x">ล้างทั้งหมด</button></div>'+
+    '<div class="lbl" style="margin:10px 0 4px">ชุดสำเร็จ (กดแล้วติ๊กให้ ปรับต่อทีละช่องได้)</div><div class="empre">'+EMP_PRE.map(([n],i)=>[n,i]).filter(([n,i])=>mgr?n!=="ส่งค่าใช้จ่าย":!/^ผู้จัดการ/.test(n)).map(([n,i])=>'<button type="button" class="btn sm" data-pre="'+i+'">'+n+'</button>').join("")+'<button type="button" class="btn sm" data-pre="x">ล้างทั้งหมด</button></div>'+
     '<div id="em-ticks">'+ticks()+'</div><div class="permmine">ทุกคนได้: เงินเดือนของฉัน · เวลาทำงานของฉัน (เร็วๆ นี้)</div>'+
     '<div class="acts">'+(st==="pending"?'<button class="btn danger" id="em-rej">ลบคำขอ</button><button class="btn primary" id="em-ok">อนุมัติ</button>':st==="closed"?'<button class="btn" id="x">ปิด</button><button class="btn primary" id="em-ok">เปิดบัญชีคืน</button>':'<button class="btn" id="x">ยกเลิก</button><button class="btn primary" id="em-ok">บันทึกสิทธิ์</button>')+'</div>'+
     (st!=="pending"?'<div class="empmore"><div class="lbl">ลืม PIN: ตั้ง PIN ใหม่ให้</div><div class="empin"><input class="inp" id="em-pin" inputmode="numeric" maxlength="4" placeholder="PIN ใหม่ 4 หลัก"><button type="button" class="btn" id="em-pinb">ตั้ง PIN</button></div>'+
