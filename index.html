@@ -322,6 +322,7 @@ img.mark{object-fit:contain;background:none;border-radius:0}
 .rvhead{display:flex;align-items:center;justify-content:space-between;width:100%;padding:6px 2px 12px;margin:0;border:0;background:none;color:inherit;font:inherit;text-align:left}.rvhead{gap:10px}.rvhead b{font-size:22px;font-weight:700;line-height:1.1}.rvhead span{flex:1;text-align:center;font-size:34px;font-weight:800;line-height:1.2;padding:14px 12px;border:3px solid var(--ink);border-radius:18px}
 .rvc.rvday{grid-template-columns:92px minmax(0,1fr) auto}.rvdt{text-align:center;line-height:1}.rvdt small{display:block;font-size:12px;font-weight:600;color:var(--muted);margin-top:3px}
 .rvdl{height:auto;min-height:44px;padding:8px 10px;flex-direction:column;gap:4px;white-space:normal}.rvdl.today>span{color:var(--accent);font-weight:800}.rvtag{font-size:13px;font-weight:700;padding:2px 12px;border-radius:99px;background:var(--bg);border:1px solid var(--line);color:var(--muted)}.rvtag.now{font-size:17px;padding:3px 18px;background:var(--accent);border-color:var(--accent);color:#fff}
+.rvz{display:inline-block;align-self:start;justify-self:start;font-size:12px;font-weight:700;padding:1px 9px;border-radius:99px;margin:3px 0 2px;background:#eee;color:#555}.rvz.z-in{background:#e6efff;color:#1d4ed8}.rvz.z-stage{background:#fff0dc;color:#b45309}.rvz.z-front{background:#dcf5f0;color:#0f766e}.rvz.z-air{background:#efe8ff;color:#6d28d9}.rvzf{display:flex;gap:6px;overflow-x:auto;margin:0 0 10px;padding-bottom:2px;touch-action:pan-x pan-y}.rvzf button{flex:none;border:1px solid var(--line);background:var(--surface);border-radius:99px;padding:8px 14px;font-weight:700;font-size:14px}.rvzf button[aria-pressed=true]{background:var(--brand);color:var(--accent-ink);border-color:var(--brand)}#rv-airbox[hidden]{display:none}
 .rvcal{border:1px solid var(--line);border-radius:12px;padding:10px;margin:0 0 12px;background:var(--surface)}.rvcalh{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}.rvcalg{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}.rvcalg small{color:var(--muted)}.rvd{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:42px;border:1px solid transparent;border-radius:10px;background:none;color:inherit;font:inherit;padding:2px}.rvd i{font-style:normal;font-size:11px;color:var(--accent,#c0392b);min-height:13px}.rvd.tdy{border-color:var(--line)}.rvd.sel{background:var(--accent,#c0392b);color:#fff}.rvd.sel i{color:#fff}
 .rvimgs{display:flex;gap:8px;flex-wrap:wrap}.rvim{position:relative;width:84px;height:110px;border-radius:10px;overflow:hidden;border:1px solid var(--line);background:var(--surface)}.rvim img{width:100%;height:100%;object-fit:cover;object-position:top;cursor:zoom-in}.rvim button{position:absolute;top:3px;right:3px;width:24px;height:24px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:12px}.rvadd{width:84px;height:110px;border-radius:10px;border:1.5px dashed var(--line);background:none;font-size:24px;color:var(--muted);display:grid;place-content:center;gap:2px}.rvadd small{font-size:11px}
 .rvst{display:grid;gap:2px;padding:8px 12px;border-radius:10px;margin-bottom:10px;font-size:13px}.rvst.warn{background:var(--warn-soft);color:var(--warn)}.rvst.bad{background:var(--bad-soft);color:var(--bad)}.rvst.good{background:var(--good-soft);color:var(--good)}.rvby{font-size:12px;color:var(--muted);text-align:center;margin-top:8px}.rvnote{color:var(--ink)!important}.rvwait .sec-h{border-top-color:var(--warn)}.rvpend{background:var(--warn-soft)!important}
@@ -1122,6 +1123,9 @@ function vMenu(){const rv=(S.resv||[]).filter(r=>r.date===today()),qw=qList().fi
     APPS.filter(([k])=>S.asst?(k==="acct"||asstApps().includes(k)):(k!=="staff"||!S.limited)).map(([k,ic,t,d])=>'<button type="button" class="menut" data-act="goapp" data-app="'+k+'"><span class="mi">'+ic+'</span><b>'+t+'</b><small>'+esc(sub[k]||d)+'</small>'+(bd[k]?'<span class="badge">'+bd[k]+'</span>':'')+'</button>').join("")+'</div>'}
 /* ---- โต๊ะจอง ---- */
 const DEP=[[0,"ไม่มี"],[500,"500"],[1000,"1,000"]],RV_CH=["LINE","โทร","Facebook","หน้าร้าน"],RV_MAX=Infinity;
+const RV_ZONES=[["in","ในร้าน"],["stage","หน้าเวที"],["front","หน้าตึก"],["air","ห้องแอร์"]],RV_ROOMS=[["s","แอร์เล็ก"],["l","แอร์ใหญ่"],["j","จัมโบ้"],["w","บ้านไม้"]];
+const rvZn=r=>{const z=RV_ZONES.find(x=>x[0]===r.zone);if(!z)return"";const rm=r.zone==="air"?RV_ROOMS.find(x=>x[0]===r.room):null;return z[1]+(rm?" · "+rm[1]:"")};
+const rvZtag=r=>'<span class="rvz z-'+(r.zone||"none")+'">'+(r.zone?esc(rvZn(r)):"ยังไม่ระบุโซน")+(r.kar?" 🎤":"")+'</span>';
 const rvSt=r=>r.st||"ok";   // ของเก่าที่ไม่มีสถานะ = อนุมัติแล้ว
 const rvMine=()=>S.myName&&S.myName!=="เจ้าของ"?S.myName:"";
 const rvStore=()=>SB&&S.mode==="live"?SB.cl.storage.from("resv"):null;
@@ -1136,7 +1140,7 @@ function rvView(src){const r=document.createElement("div");r.className="rvlb";r.
 function resvPop(id){const r=id?(S.resv||[]).find(x=>x.id===id):null,own=S.isOwner,
   d=Object.assign({date:today(),time:"18:00",name:"",people:"",table:"",phone:"",ch:"LINE",line:"",taker:rvMine(),dep:0,note:"",imgs:[]},r||{});
   if(r&&!r.ch&&r.line)d.ch="LINE";if(r&&!r.taker)d.taker=r.by||"";
-  let dep=+d.dep||0,custom=!DEP.some(([v])=>v===dep);const keep=(d.imgs||[]).slice(),add=[],st=r?rvSt(r):"new";
+  let zone=d.zone||"",room=d.room||"",kar=!!d.kar,dep=+d.dep||0,custom=!DEP.some(([v])=>v===dep);const keep=(d.imgs||[]).slice(),add=[],st=r?rvSt(r):"new";
   const inp=(k,lb,ph,x)=>'<label>'+lb+'<input class="inp" id="rv-'+k+'" placeholder="'+ph+'" value="'+esc(d[k]==null?"":d[k])+'"'+(x||"")+'></label>';
   const head=st==="pend"?'<div class="rvst warn"><b>รอเจ้าของตรวจ</b>'+(own?'<span>เทียบรูปแชทกับชื่อ จำนวนคน และมัดจำ แล้วกดอนุมัติ</span>':'<span>เจ้าของยังไม่ได้อนุมัติ</span>')+'</div>'
     :st==="back"?'<div class="rvst bad"><b>เจ้าของตีกลับ ให้แก้แล้วส่งใหม่</b>'+(r.backMsg?'<span>'+esc(r.backMsg)+'</span>':'')+'</div>'
@@ -1147,7 +1151,10 @@ function resvPop(id){const r=id?(S.resv||[]).find(x=>x.id===id):null,own=S.isOwn
     '<div class="rvstep" data-s="2">'+(r?'':'<div class="rvsh"><small>ขั้นที่ 2 จาก 4</small><b>กี่คน · ใครจอง</b></div>')+'<div class="rvl">จำนวนคน</div><div class="rvpp" id="rv-pps">'+[2,4,6,8].map(n=>'<button type="button" data-v="'+n+'">'+n+'</button>').join("")+'<button type="button" data-v="x">ใส่เอง</button></div>'+
     '<div class="rvf one">'+inp("people","","พิมพ์จำนวนคน",' inputmode="numeric"')+'</div>'+
     '<div class="rvf">'+inp("name","ชื่อลูกค้า","ชื่อ")+inp("phone","เบอร์โทร (ไม่บังคับ)","08x-xxx-xxxx",' type="tel" inputmode="tel"')+'</div></div>'+
-    '<div class="rvstep" data-s="3">'+(r?'':'<div class="rvsh"><small>ขั้นที่ 3 จาก 4</small><b>โต๊ะ · ช่องทาง</b></div>')+'<div class="rvf one">'+inp("table","เลขโต๊ะ","เช่น 20, 21")+'</div>'+
+    '<div class="rvstep" data-s="3">'+(r?'':'<div class="rvsh"><small>ขั้นที่ 3 จาก 4</small><b>โซน · โต๊ะ · ช่องทาง</b></div>')+
+    '<div class="rvl">โซน</div><div class="rvchips" id="rv-zs">'+RV_ZONES.map(([k,l])=>'<button type="button" data-v="'+k+'">'+l+'</button>').join("")+'</div>'+
+    '<div id="rv-airbox"><div class="rvl">ห้องแอร์</div><div class="rvchips" id="rv-rms">'+RV_ROOMS.map(([k,l])=>'<button type="button" data-v="'+k+'">'+l+'</button>').join("")+'</div><div class="rvl">คาราโอเกะ</div><div class="rvchips" id="rv-kar"><button type="button" data-v="0">ไม่ใช้</button><button type="button" data-v="1">🎤 ใช้คาราโอเกะ</button></div></div>'+
+    '<div class="rvf one">'+inp("table","เลขโต๊ะ (ไม่บังคับ)","เช่น 20, 21")+'</div>'+
     '<div class="rvl">ช่องทางการจอง (กดเลือก หรือพิมพ์เอง)</div><div class="rvchips" id="rv-chs">'+RV_CH.map(c=>'<button type="button" data-v="'+esc(c)+'">'+esc(c)+'</button>').join("")+'</div>'+
     '<div class="rvf">'+inp("ch","ช่องทาง","เช่น LINE")+inp("line","ชื่อ/ไอดีที่คุย","เช่น ชื่อ LINE")+'</div>'+
     '<div class="rvf one">'+inp("taker","ผู้รับจอง","ชื่อคนรับจอง")+'</div></div>'+
@@ -1167,6 +1174,10 @@ function resvPop(id){const r=id?(S.resv||[]).find(x=>x.id===id):null,own=S.isOwn
     const ppMark=()=>{const n=v("people"),pre=["2","4","6","8"],oth=n!==""&&!pre.includes(n)||$("#rv-people").dataset.open==="1";p.querySelectorAll("#rv-pps button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v==="x"?oth:b.dataset.v===n&&!oth)));$("#rv-people").closest(".rvf").hidden=!oth};
     p.querySelectorAll("#rv-pps button").forEach(b=>b.addEventListener("click",()=>{const i=$("#rv-people");if(b.dataset.v==="x"){i.dataset.open="1";i.value=pre0(i.value);ppMark();i.focus()}else{i.dataset.open="0";i.value=b.dataset.v;ppMark()}}));
     const pre0=x=>["2","4","6","8"].includes(x)?"":x;$("#rv-people").addEventListener("input",ppMark);ppMark();
+    const zMark=()=>{p.querySelectorAll("#rv-zs button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===zone)));p.querySelectorAll("#rv-rms button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===room)));p.querySelectorAll("#rv-kar button").forEach(b=>b.setAttribute("aria-pressed",String((b.dataset.v==="1")===kar)));$("#rv-airbox").hidden=zone!=="air"};
+    p.querySelectorAll("#rv-zs button").forEach(b=>b.addEventListener("click",()=>{zone=b.dataset.v;if(zone!=="air"){room="";kar=false}zMark()}));
+    p.querySelectorAll("#rv-rms button").forEach(b=>b.addEventListener("click",()=>{room=b.dataset.v;zMark()}));
+    p.querySelectorAll("#rv-kar button").forEach(b=>b.addEventListener("click",()=>{kar=b.dataset.v==="1";zMark()}));zMark();
     const chMark=()=>p.querySelectorAll("#rv-chs button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===v("ch"))));
     p.querySelectorAll("#rv-chs button").forEach(b=>b.addEventListener("click",()=>{$("#rv-ch").value=b.dataset.v;chMark()}));$("#rv-ch").addEventListener("input",chMark);chMark();
     const depMark=()=>{p.querySelectorAll("#rv-dep button").forEach(b=>b.setAttribute("aria-pressed",String(custom?b.dataset.v==="c":+b.dataset.v===dep)));$("#rv-depc").hidden=!custom};
@@ -1183,9 +1194,12 @@ function resvPop(id){const r=id?(S.resv||[]).find(x=>x.id===id):null,own=S.isOwn
       for(const f of fs){try{const b=await rvShrink(f);add.push({blob:b,url:URL.createObjectURL(b)})}catch(er){toast("เปิดรูปนี้ไม่ได้")}}imgs()});
     imgs();if(keep.length)rvUrls(keep).then(m=>{urls=m;imgs()}).catch(()=>{});
     const body=()=>{const depv=custom?(parseInt(thaiDigits(v("depc")).replace(/[^\d]/g,""),10)||0):dep;
-      return{date:v("date"),time:v("time"),name:v("name"),people:parseInt(thaiDigits(v("people")),10)||0,table:v("table"),phone:thaiDigits(v("phone")),ch:v("ch"),line:v("line"),taker:v("taker"),dep:depv,note:v("note")}};
+      return{date:v("date"),time:v("time"),name:v("name"),people:parseInt(thaiDigits(v("people")),10)||0,table:v("table"),phone:thaiDigits(v("phone")),ch:v("ch"),line:v("line"),taker:v("taker"),dep:depv,note:v("note"),zone:zone||"",room:zone==="air"?room:"",kar:zone==="air"&&kar}};
     const save=async(b,okNow)=>{if(!b.date)return toast("เลือกวันที่ก่อน");if(!b.name&&!b.phone&&!b.line)return toast("ใส่ชื่อลูกค้า เบอร์ หรือชื่อที่คุย อย่างน้อย 1 ช่อง");
       if(!b.taker)return toast("ใส่ชื่อผู้รับจองก่อน");
+      if(b.zone==="air"&&!b.room)return toast("เลือกห้องแอร์ก่อน");
+      if(b.zone==="air"&&b.room){const tm=x=>{const q=(x||"0:0").split(":");return (+q[0])*60+(+q[1]||0)},c=(S.resv||[]).find(x=>x.id!==id&&x.date===b.date&&x.zone==="air"&&x.room===b.room&&Math.abs(tm(x.time)-tm(b.time))<180);
+        if(c&&!confirm("ห้อง"+rvZn(b)+" มีคนจองแล้ว เวลา "+(c.time||"–")+" ("+(c.name||"ไม่มีชื่อ")+")\nจองซ้ำไหม?"))return}
       const nm=rvMine(),nid=id||uid(),store=rvStore();
       if(add.length&&!store)return toast("ต้องออนไลน์ถึงจะใส่รูปได้");
       const sv=$("#rv-save");sv.disabled=true;sv.textContent="กำลังบันทึก…";
@@ -1219,7 +1233,7 @@ const rvDayTag=(d,td)=>{const n=Math.round((pd(d)-pd(td))/864e5);
   return n===0?'<b class="rvtag now">วันนี้</b>':n===1?'<b class="rvtag">พรุ่งนี้</b>':n===-1?'<b class="rvtag">เมื่อวาน</b>':n>0?'<b class="rvtag">อีก '+n+' วัน</b>':'<b class="rvtag">ผ่านมาแล้ว '+(-n)+' วัน</b>'};
 function vResvList(){const all=(S.resv||[]).slice().sort((a,b)=>(a.time||"").localeCompare(b.time||"")),td=today(),d=S.rvd||td;
   const stp=r=>rvSt(r)==='pend'?'<span class="pill warn">รอตรวจ</span>'+ageTag(r):rvSt(r)==='back'?'<span class="pill bad">ตีกลับ</span>':'';
-  const card=r=>'<button type="button" class="rvc'+(rvSt(r)!=='ok'?' rvpend':'')+'" data-act="rvedit" data-id="'+esc(r.id)+'"><span class="rvt num">'+esc(r.time||"–")+'</span><span class="rvm"><b>'+esc(r.name||"(ไม่มีชื่อ)")+(r.table?' · โต๊ะ '+esc(r.table):'')+'</b><small>'+[r.people?r.people+' คน':'',(r.ch||(r.line?'LINE':''))+(r.line?' '+esc(r.line):''),(r.taker||r.by)?'รับจองโดย '+esc(r.taker||r.by):'',(r.imgs&&r.imgs.length)?'📷 '+r.imgs.length:''].filter(Boolean).map(t=>t.replace(/^ /,'')).join(' · ')+'</small>'+(r.note?'<small class="rvnote">📝 '+esc(r.note)+'</small>':'')+'</span><span class="rvr">'+stp(r)+(r.dep?'<span class="pill good">มัดจำ '+money0(r.dep)+'</span>':'<span class="pill">ไม่มีมัดจำ</span>')+(r.phone?'<a class="rvtel" href="tel:'+esc(r.phone)+'" data-stop>📞 '+esc(r.phone)+'</a>':'')+'</span></button>';
+  const card=r=>'<button type="button" class="rvc'+(rvSt(r)!=='ok'?' rvpend':'')+'" data-act="rvedit" data-id="'+esc(r.id)+'"><span class="rvt num">'+esc(r.time||"–")+'</span><span class="rvm"><b>'+esc(r.name||"(ไม่มีชื่อ)")+(r.table?' · โต๊ะ '+esc(r.table):'')+'</b>'+rvZtag(r)+'<small>'+[r.people?r.people+' คน':'',(r.ch||(r.line?'LINE':''))+(r.line?' '+esc(r.line):''),(r.taker||r.by)?'รับจองโดย '+esc(r.taker||r.by):'',(r.imgs&&r.imgs.length)?'📷 '+r.imgs.length:''].filter(Boolean).map(t=>t.replace(/^ /,'')).join(' · ')+'</small>'+(r.note?'<small class="rvnote">📝 '+esc(r.note)+'</small>':'')+'</span><span class="rvr">'+stp(r)+(r.dep?'<span class="pill good">มัดจำ '+money0(r.dep)+'</span>':'<span class="pill">ไม่มีมัดจำ</span>')+(r.phone?'<a class="rvtel" href="tel:'+esc(r.phone)+'" data-stop>📞 '+esc(r.phone)+'</a>':'')+'</span></button>';
   const age=r=>r.at?(Date.now()-r.at)/864e5:0;
   const ageTag=r=>{const a=age(r);return a>=2?' <span class="pill bad">รอมา '+Math.floor(a)+' วันแล้ว</span>':a>=1?' <span class="pill warn">รอมา 1 วัน · ใกล้ครบ 2 วัน</span>':''};
   const wtAll=all.filter(r=>rvSt(r)!=='ok'),okAll=all.filter(r=>rvSt(r)==='ok'),late=wtAll.filter(r=>age(r)>=2),near=wtAll.filter(r=>age(r)>=1&&age(r)<2);
@@ -1242,7 +1256,9 @@ function vResvList(){const all=(S.resv||[]).slice().sort((a,b)=>(a.time||"").loc
     for(let x=1;x<=n;x++){const ds=m+"-"+String(x).padStart(2,"0"),c=cnt[ds]||0;g+='<button type="button" class="rvd'+(ds===d?' sel':'')+(ds===td?' tdy':'')+'" data-act="rvgo" data-d="'+ds+'"><b>'+x+'</b><i>'+(c?c:'')+'</i></button>'}
     h+='<div class="rvcal"><div class="rvcalh"><button type="button" class="iconbtn" data-act="rvmon" data-n="-1">'+IC.prev+'</button><b>'+f.toLocaleDateString("th-TH",{month:"long",year:"numeric"})+'</b><button type="button" class="iconbtn" data-act="rvmon" data-n="1">'+IC.next+'</button></div><div class="rvcalg"><small>อา</small><small>จ</small><small>อ</small><small>พ</small><small>พฤ</small><small>ศ</small><small>ส</small>'+g+'</div><div class="sub" style="margin-top:6px">ตัวเลขใต้วัน = จำนวนโต๊ะที่จอง</div></div>'}
   h+='<div class="sub" style="margin:0 0 8px">'+day.length+' โต๊ะ · '+(wt.length?wt.length+' รอตรวจ · ':'')+pp+' คน (ตรวจแล้ว)'+(dp?' · มัดจำ '+money0(dp):'')+'</div>';
-  const L=wt.concat(ok);
+  const zf=S.rvz||"all",zc=k=>day.filter(r=>k==="all"||(k==="none"?!r.zone:r.zone===k)).length;
+  h+='<div class="rvzf">'+[["all","ทั้งหมด"]].concat(RV_ZONES).concat(zc("none")?[["none","ไม่ระบุโซน"]]:[]).map(([k,l])=>'<button type="button" data-act="rvz" data-v="'+k+'" aria-pressed="'+(zf===k)+'">'+l+' '+zc(k)+'</button>').join("")+'</div>';
+  const L=wt.concat(ok).filter(r=>zf==="all"||(zf==="none"?!r.zone:r.zone===zf));
   h+=L.length?'<div class="rvlist">'+L.map(card).join("")+'</div>':'<div class="empty">ยังไม่มีการจองของวันนี้</div>';
   return h}
 /* ---- รอคิว: เลขคิวเรียงตามเวลาที่ลง เริ่ม 1 ใหม่ทุกวัน (ตัดวันตอน 6 โมงเช้า) ---- */
@@ -2405,6 +2421,7 @@ function onClick(e){
   else if(a==="rvcal"){S.rvcal=!S.rvcal;S.rvm=null;render()}
   else if(a==="rvgo"){S.rvd=el.dataset.d;S.rvm=null;S.rvmode="day";render()}
   else if(a==="rvmon"){const m=S.rvm||(S.rvd||today()).slice(0,7),f=pd(m+"-01");f.setMonth(f.getMonth()+(+el.dataset.n));S.rvm=ymd(f).slice(0,7);render()}
+  else if(a==="rvz"){S.rvz=el.dataset.v;render()}
   else if(a==="rvs"){S.rvmode=el.dataset.v;render()}
   else if(a==="rvopen"){S.rvd=el.dataset.d;S.rvm=null;S.rvmode="day";render();window.scrollTo(0,0)}
   else if(a==="rvedit"){if(e.target.closest("[data-stop]"))return;resvPop(el.dataset.id)}
