@@ -22,7 +22,7 @@
 :root{
   --bg:#FBF7F5; --surface:#FFFFFF; --surface-2:#F6ECE9; --line:#EADBD6;
   --ink:#1C1716; --muted:#6E625F; --accent:#C62828; --brand:#1C1716; --accent-ink:#FFFFFF; --accent-soft:#FDE8E6;
-  --sup:#806000; --market:#B4570B; --supply:#5B4FC4; --personal:#B83280; --office:#2B6CB0; --repair:#7A4A2A; --welfare:#0E7490;
+  --sup:#806000; --market:#B4570B; --supply:#5B4FC4; --personal:#B83280; --office:#2B6CB0; --repair:#7A4A2A; --welfare:#0E7490; --benefit:#7C3AED;
   --good:#167A3E; --good-soft:#DCF3E4; --bad:#B42318; --bad-soft:#FBE1DE; --warn:#B45309; --warn-soft:#FDEBD3; --blue:#1D4ED8;
   --font:"IBM Plex Sans Thai",-apple-system,"Sukhumvit Set","Thonburi",system-ui,sans-serif;
 
@@ -87,7 +87,7 @@ main{padding-left:max(14px,env(safe-area-inset-left,0px));padding-right:max(14px
 .sec-h h2{margin:0;font-size:17px}
 .sec-h .sub{font-size:12px;color:var(--muted)}
 .sec-h .tot{font-weight:700;font-size:17px;color:var(--c)}
-.g-sup{--c:var(--sup)}.g-market{--c:var(--market)}.g-supply{--c:var(--supply)}.g-personal{--c:var(--personal)}.g-office{--c:var(--office)}.g-repair{--c:var(--repair)}.g-welfare{--c:var(--welfare)}
+.g-sup{--c:var(--sup)}.g-market{--c:var(--market)}.g-supply{--c:var(--supply)}.g-personal{--c:var(--personal)}.g-office{--c:var(--office)}.g-repair{--c:var(--repair)}.g-welfare{--c:var(--welfare)}.g-benefit{--c:var(--benefit)}
 .colhead{display:grid;grid-template-columns:minmax(0,1fr) 128px;gap:8px;padding:6px 14px;font-size:12px;color:var(--muted);background:var(--surface-2)}
 .colhead span:last-child{text-align:right}
 .r{display:grid;grid-template-columns:minmax(0,1fr) 128px;gap:4px 8px;align-items:center;padding:6px 14px;border-top:1px solid var(--line)}
@@ -424,10 +424,11 @@ const GROUPS={
   personal:{t:"ส่วนตัว",s:"ค่าใช้จ่ายอื่น",c:"#B83280"},
   office:{t:"สำนักงาน",s:"ค่าใช้จ่ายอื่น",c:"#2B6CB0"},
   repair:{t:"ซ่อมแซม",s:"ค่าใช้จ่ายอื่น",c:"#8A5A00"},
-  welfare:{t:"สวัสดิการ",s:"ค่าใช้จ่ายอื่น",c:"#0E7490"}
+  welfare:{t:"ค่าอาหารพนักงาน",s:"ค่าใช้จ่ายอื่น",c:"#0E7490"},
+  benefit:{t:"สวัสดิการ",s:"ค่าใช้จ่ายอื่น",c:"#7C3AED"}
 };
-const CASHG=["market","supply","personal","office","repair","welfare"];
-const OTHERG=["personal","office","repair","welfare"];
+const CASHG=["market","supply","personal","office","repair","welfare","benefit"];
+const OTHERG=["personal","office","repair","welfare","benefit"];
 const gvar=g=>"var(--"+g+")";
 const defPay=g=>g==="sup"?"transfer":"cash";               // วิธีจ่ายเริ่มต้นของแต่ละหมวด
 const hasList=g=>g==="sup"||!!GROUPS[g].named;            // หมวดที่มีรายชื่อให้เลือก
@@ -1086,7 +1087,7 @@ function vMon(){
     '<button type="button" class="btn sm" data-act="fxadd" data-g="'+g.k+'">+ เพิ่มบรรทัด</button></div></div>').join("")+'</div></div>';
   return h}
 /* ---- ค่าใช้จ่ายอื่นๆ: รายวัน / รายเดือน ---- */
-const OTH_SEC=[["พนักงานรายวัน",[["mus1","นักดนตรี (1)"],["mus2","นักดนตรี (2)"],["sound","มือซาวด์"],["maid","ป้าเทียน"],["dish","คนล้างจาน"]]],["สวัสดิการ",[["welfare","ค่าอาหารพนักงาน"]]]];
+const OTH_SEC=[["พนักงานรายวัน",[["mus1","นักดนตรี (1)"],["mus2","นักดนตรี (2)"],["sound","มือซาวด์"],["maid","ป้าเทียน"],["dish","คนล้างจาน"]]],["ค่าอาหารพนักงาน",[["welfare","ค่าอาหารพนักงาน"]]]];
 const OTH_L={};OTH_SEC.forEach(s=>s[1].forEach(x=>OTH_L[x[0]]=x[1]));
 const WK=OTH_SEC[0][1].map(x=>x[0]);
 const wkSum=(day,date)=>r2(WK.reduce((a,k)=>a+othVal(day,date,k),0));
@@ -1614,12 +1615,13 @@ function vOth(){
     if(miss.length)h+='<div class="banner bad"><span><b>ยังไม่ได้กรอก '+miss.length+' ช่อง</b> · ต้องกรอกทุกวัน ถ้าวันนี้ไม่มีให้กด “ไม่มี”</span></div>';
     const tt=c.t,grpSec=g=>'<div>'+cashSec(g,tt)+(g==="personal"?'<div class="sec" style="margin-top:-6px"><div class="cashbox">'+xoHTML(c,"mr")+(othVal(S.day,S.date,"merit")?otIn("merit","ทำบุญ (ยอดที่กรอกแบบเดิม)",othVal(S.day,S.date,"merit"),true):"")+'</div></div>':'')+(othFilled(S.day,S.date,g)?'':'<div class="morow miss" style="padding:6px 4px 0"><label>ยังไม่ได้กรอก'+esc(GROUPS[g].t)+'<small>ใส่รายการด้านบน หรือกด “ไม่มี”</small></label><span></span><button type="button" class="btn sm" data-act="otnone" data-k="'+g+'">ไม่มี</button></div>')+(othVal(S.day,S.date,g)?'<div class="cashbox">'+otIn(g,GROUPS[g].t+" (ยอดที่กรอกแบบเดิม)",othVal(S.day,S.date,g),true)+'</div>':'')+'</div>';
     h+='<div class="cols"><div class="colstack">'+Object.keys(OTH_LEG).map(grpSec).join("")+'</div><div class="colstack">'+
-      '<div class="sec"><div class="sec-h"><div><h2>สวัสดิการ</h2><div class="sub">งบกับข้าวพนักงาน ตั้งต้น '+money0(WELFARE_DEF)+' ต่อวัน · รายการที่กรอกอยู่ในงบนี้ ไม่บวกเพิ่ม</div></div></div><div class="cashbox">'+otIn("welfare","งบค่าอาหารพนักงาน (สูงสุด)",othVal(S.day,S.date,"welfare"),othFilled(S.day,S.date,"welfare"))+
+      '<div class="sec"><div class="sec-h"><div><h2>ค่าอาหารพนักงาน</h2><div class="sub">งบกับข้าวพนักงาน ตั้งต้น '+money0(WELFARE_DEF)+' ต่อวัน · รายการที่กรอกอยู่ในงบนี้ ไม่บวกเพิ่ม</div></div></div><div class="cashbox">'+otIn("welfare","งบค่าอาหารพนักงาน (สูงสุด)",othVal(S.day,S.date,"welfare"),othFilled(S.day,S.date,"welfare"))+
         (c.B>0?(c.D>c.B?'<div class="banner bad" style="margin:0"><span><b>เกินงบ '+money0(c.B)+' อยู่ '+money(r2(c.D-c.B))+' บาท</b> · ใช้ไป '+money(c.D)+'</span></div>':'<div class="line"><span>ใช้ไปตามรายการ</span><span class="num">'+money(c.D)+'</span></div><div class="line"><span>เหลือในงบ</span><span class="num">'+money(r2(c.B-c.D))+'</span></div>'):'<div class="line"><span>ใช้ไปตามรายการ</span><span class="num">'+money(c.D)+'</span></div>')+'</div></div>'+
       cashSec("welfare",c.t,"กับข้าวพนักงาน (เพิ่มเติม)","รายละเอียดอยู่ในงบ 2,000 ไม่บวกเพิ่ม · โอน / โอนแล้ว / เงินสด")+
+      cashSec("benefit",c.t,"สวัสดิการ (แยกจากค่าอาหาร)","สวัสดิการพนักงานอื่นๆ ที่ไม่ใช่ค่าอาหาร · นับเพิ่มจากงบกับข้าว · โอน / โอนแล้ว / เงินสด")+
       (c.wf.length?'<div class="sec"><div class="cashbox">'+xoHTML(c,"wf")+'</div></div>':'')+
             '<div class="sec"><div class="sec-h"><div><h2>พนักงานรายวัน</h2><div class="sub">รวมจากแท็บยอดขาย</div></div><div class="tot num">'+money(wkSum(S.day,S.date))+'</div></div><div class="cashbox"><button type="button" class="lnk" data-tab="rev">ไปใส่ยอดพนักงานรายวัน</button></div></div>'+
-      (()=>{const tt=c.t,ov=k=>othVal(S.day,S.date,k);const rows=[["ส่วนตัว",r2(tt.personal+ov("personal"))],["สำนักงาน",r2(tt.office+ov("office"))],["ซ่อมแซม",r2(tt.repair+ov("repair"))],["ทำบุญ",r2(c.mrSum+ov("merit"))],["พนักงานรายวัน",c.wk],["สวัสดิการ",c.W]];const rest=r2(c.othAll-rows.reduce((x,r)=>x+r[1],0));if(rest)rows.push(["อื่นๆ",rest]);
+      (()=>{const tt=c.t,ov=k=>othVal(S.day,S.date,k);const rows=[["ส่วนตัว",r2(tt.personal+ov("personal"))],["สำนักงาน",r2(tt.office+ov("office"))],["ซ่อมแซม",r2(tt.repair+ov("repair"))],["ทำบุญ",r2(c.mrSum+ov("merit"))],["พนักงานรายวัน",c.wk],["ค่าอาหารพนักงาน",c.W],["สวัสดิการ",r2(tt.benefit+ov("benefit"))]];const rest=r2(c.othAll-rows.reduce((x,r)=>x+r[1],0));if(rest)rows.push(["อื่นๆ",rest]);
     return '<div class="kpi t" style="padding:18px 16px"><div class="k" style="font-size:15px;font-weight:700">รวมค่าใช้จ่ายอื่นๆ รายวัน</div><div class="v num" style="font-size:38px;line-height:1.2">฿'+money(c.othAll)+'</div><div style="margin-top:8px;display:grid;gap:2px;font-size:14px">'+rows.filter(r=>r[1]).map(r=>'<div style="display:flex;justify-content:space-between"><span>'+r[0]+'</span><span class="num">'+money(r[1])+'</span></div>').join("")+'</div></div>'})()+'</div></div>';
     return h}
   const m=monCalc();
