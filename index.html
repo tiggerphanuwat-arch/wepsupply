@@ -1106,7 +1106,7 @@ function vMenu(){const rv=(S.resv||[]).filter(r=>r.date===today()),qw=qList().fi
   return '<div class="menuh">'+LOGO(200)+'<div class="sub">เลือกระบบที่จะใช้งาน</div></div><div class="menug">'+
     APPS.filter(([k])=>S.asst?(k==="acct"||asstApps().includes(k)):(k!=="staff"||!S.limited)).map(([k,ic,t,d])=>'<button type="button" class="menut" data-act="goapp" data-app="'+k+'"><span class="mi">'+ic+'</span><b>'+t+'</b><small>'+esc(sub[k]||d)+'</small>'+(bd[k]?'<span class="badge">'+bd[k]+'</span>':'')+'</button>').join("")+'</div>'}
 /* ---- โต๊ะจอง ---- */
-const DEP=[[0,"ไม่มี"],[500,"500"],[1000,"1,000"]],RV_CH=["LINE","โทร","Facebook","หน้าร้าน"],RV_MAX=3;
+const DEP=[[0,"ไม่มี"],[500,"500"],[1000,"1,000"]],RV_CH=["LINE","โทร","Facebook","หน้าร้าน"],RV_MAX=Infinity;
 const rvSt=r=>r.st||"ok";   // ของเก่าที่ไม่มีสถานะ = อนุมัติแล้ว
 const rvMine=()=>S.myName&&S.myName!=="เจ้าของ"?S.myName:"";
 const rvStore=()=>SB&&S.mode==="live"?SB.cl.storage.from("resv"):null;
@@ -1139,7 +1139,7 @@ function resvPop(id){const r=id?(S.resv||[]).find(x=>x.id===id):null,own=S.isOwn
     '<div class="rvstep" data-s="4">'+(r?'':'<div class="rvsh"><small>ขั้นที่ 4 จาก 4</small><b>มัดจำ · รูป · ยืนยัน</b></div>')+
     '<div class="rvl">มัดจำ (เลือกเมื่อลูกค้าโอนมาแล้ว)</div><div class="pyseg" id="rv-dep">'+DEP.map(([v,l])=>'<button type="button" data-v="'+v+'">'+l+'</button>').join("")+'<button type="button" data-v="c">กรอกเอง</button></div>'+
     '<input class="inp" id="rv-depc" inputmode="numeric" placeholder="ใส่ยอดมัดจำ เช่น 2000" style="margin-top:6px" value="'+(custom&&dep?dep:"")+'">'+
-    '<div class="rvl">รูปแคปแชท (ไม่บังคับ ใส่ได้ '+RV_MAX+' รูป)</div><div class="rvimgs" id="rv-imgs"></div><input type="file" accept="image/*" multiple id="rv-file" hidden>'+
+    '<div class="rvl">รูปแคปแชท (ไม่บังคับ ใส่ได้ไม่จำกัด)</div><div class="rvimgs" id="rv-imgs"></div><input type="file" accept="image/*" multiple id="rv-file" hidden>'+
     '<div class="rvf one"><label>หมายเหตุ<textarea class="inp" id="rv-note" rows="2" placeholder="เช่น ขอเค้กวันเกิด">'+esc(d.note||"")+'</textarea></label></div>'+
     (r&&own&&st==="pend"?'<div class="acts"><button class="btn danger" id="rv-back">ตีกลับ</button><button class="btn primary" id="rv-ok">✓ อนุมัติ</button></div>':'')+
     '<div class="acts">'+(r?'<button class="btn danger" id="rv-del">ลบการจอง</button>':'<button class="btn" id="x">ยกเลิก</button>')+'<button class="btn '+(r&&own&&st==="pend"?'':'primary')+'" id="rv-save">'+(own?(r&&st==="pend"?'แก้แล้วอนุมัติ':'บันทึก'):'ส่งให้เจ้าของตรวจ')+'</button></div>'+
@@ -1164,7 +1164,7 @@ function resvPop(id){const r=id?(S.resv||[]).find(x=>x.id===id):null,own=S.isOwn
       box.querySelectorAll("[data-rk]").forEach(b=>b.addEventListener("click",()=>{keep.splice(+b.dataset.rk,1);imgs()}));
       box.querySelectorAll("[data-ra]").forEach(b=>b.addEventListener("click",()=>{URL.revokeObjectURL(add[+b.dataset.ra].url);add.splice(+b.dataset.ra,1);imgs()}));
       const ad=$("#rv-add");ad&&ad.addEventListener("click",()=>{if(!rvStore())return toast("ต้องออนไลน์ถึงจะใส่รูปได้");$("#rv-file").click()})};
-    $("#rv-file").addEventListener("change",async e=>{const fs=[...e.target.files].slice(0,RV_MAX-keep.length-add.length);e.target.value="";
+    $("#rv-file").addEventListener("change",async e=>{const fs=[...e.target.files].slice(0,500);e.target.value="";
       for(const f of fs){try{const b=await rvShrink(f);add.push({blob:b,url:URL.createObjectURL(b)})}catch(er){toast("เปิดรูปนี้ไม่ได้")}}imgs()});
     imgs();if(keep.length)rvUrls(keep).then(m=>{urls=m;imgs()}).catch(()=>{});
     const body=()=>{const depv=custom?(parseInt(thaiDigits(v("depc")).replace(/[^\d]/g,""),10)||0):dep;
