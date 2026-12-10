@@ -221,7 +221,14 @@ main{padding-left:max(14px,env(safe-area-inset-left,0px));padding-right:max(14px
 /* popup */
 .scrim{position:fixed;inset:0;background:rgba(10,20,17,.45);z-index:50;display:flex;align-items:flex-end;justify-content:center}
 .pop{background:var(--surface);width:100%;max-width:520px;max-height:94%;overflow:auto;border-radius:20px 20px 0 0;padding:10px max(16px,env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));display:grid;gap:12px}
-.pop.full{max-width:none;max-height:none;height:100%;border-radius:0;align-content:start}.pop.full .grab{display:none}
+.pop.full{max-width:none;max-height:none;height:100%;border-radius:0;display:flex;flex-direction:column;gap:14px;padding-top:0}.pop.full>*{flex:none}.pop.full .grab{display:none}
+.rvtop{position:sticky;top:0;z-index:3;background:var(--surface);padding:calc(10px + env(safe-area-inset-top,0px)) 0 10px;margin:0 -2px;border-bottom:1px solid var(--line)}.rvtr{display:flex;align-items:center;gap:10px}.rvtr h3{flex:1;font-size:22px;margin:0}.rvx{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--surface);font-size:18px;color:inherit}.rvstp{font-size:15px;font-weight:700;color:var(--muted);min-width:44px;text-align:right}
+.pop.full .rvsh b{font-size:30px;font-weight:800;line-height:1.15}.pop.full .rvsh small{font-size:14px}
+.pop.full .rvl{font-size:16px;font-weight:700;margin:14px 0 8px}.pop.full .rvf{grid-template-columns:1fr;gap:12px;margin-bottom:12px}.pop.full .rvf label{font-size:15px;gap:6px}.pop.full .inp{min-height:56px;font-size:20px;padding:12px 14px;border-radius:14px}.pop.full textarea.inp{min-height:96px}
+.rvq{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:0 0 10px}.rvq.t{grid-template-columns:repeat(4,1fr)}.rvq button,.pop.full .rvchips button,.pop.full #rv-dep button{min-height:58px;border-radius:14px;border:1.5px solid var(--line);background:var(--surface);font:inherit;font-size:18px;font-weight:700;color:inherit;padding:0 6px}.rvq button[aria-pressed=true],.pop.full .rvchips button[aria-pressed=true],.pop.full #rv-dep button[aria-pressed=true]{background:var(--brand);color:var(--accent-ink);border-color:var(--brand)}
+.pop.full .rvchips{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}.pop.full #rv-dep{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.pop.full .rvpp button{min-height:68px;font-size:26px;font-weight:800;border-radius:16px;border-width:1.5px}.pop.full .rvpp{gap:10px}
+.rvnew .rvnav{position:sticky;bottom:0;z-index:3;margin:auto -2px 0;padding:12px 2px calc(12px + env(safe-area-inset-bottom,0px));background:var(--surface);border-top:1px solid var(--line)}.rvnew .rvnav .btn{min-height:58px;font-size:19px;font-weight:800;border-radius:16px}.rvnew .acts{display:none}
+.pop.full .rvstep{display:block}.pop.full .rvstep[hidden]{display:none}
 .grab{width:40px;height:4px;border-radius:2px;background:var(--line);margin:2px auto}
 .pop h3{margin:0;font-size:19px}
 .popsub{color:var(--muted);font-size:13px;margin-top:-8px}
@@ -1128,9 +1135,10 @@ function resvPop(id){const r=id?(S.resv||[]).find(x=>x.id===id):null,own=S.isOwn
   const head=st==="pend"?'<div class="rvst warn"><b>รอเจ้าของตรวจ</b>'+(own?'<span>เทียบรูปแชทกับชื่อ จำนวนคน และมัดจำ แล้วกดอนุมัติ</span>':'<span>เจ้าของยังไม่ได้อนุมัติ</span>')+'</div>'
     :st==="back"?'<div class="rvst bad"><b>เจ้าของตีกลับ ให้แก้แล้วส่งใหม่</b>'+(r.backMsg?'<span>'+esc(r.backMsg)+'</span>':'')+'</div>'
     :st==="ok"&&r&&r.okBy?'<div class="rvst good"><b>อนุมัติแล้ว</b><span>โดย '+esc(r.okBy)+'</span></div>':'';
-  pop('<h3>'+(r?'การจอง':'จองโต๊ะ')+'</h3>'+head+
-    (r?'':'<div class="rvprog">'+[1,2,3,4].map(i=>'<i data-pg="'+i+'"></i>').join("")+'</div>')+
-    '<div class="rvstep" data-s="1">'+(r?'':'<div class="rvsh"><small>ขั้นที่ 1 จาก 4</small><b>วัน · เวลา</b></div>')+'<div class="rvf"><label>วันที่มา<input class="inp" type="date" id="rv-date" value="'+esc(d.date)+'"></label><label>เวลา<input class="inp" type="time" id="rv-time" value="'+esc(d.time)+'"></label></div></div>'+
+  pop('<div class="rvtop"><div class="rvtr"><button type="button" class="rvx" id="rv-x" aria-label="ปิด">✕</button><h3>'+(r?'การจอง':'จองโต๊ะ')+'</h3><span class="rvstp"></span></div>'+
+    (r?'':'<div class="rvprog">'+[1,2,3,4].map(i=>'<i data-pg="'+i+'"></i>').join("")+'</div>')+'</div>'+head+
+    '<div class="rvstep" data-s="1">'+(r?'':'<div class="rvsh"><small>ขั้นที่ 1 จาก 4</small><b>วัน · เวลา</b></div>')+'<div class="rvl">วันที่มา</div><div class="rvq" id="rv-dq"><button type="button" data-d="0">วันนี้</button><button type="button" data-d="1">พรุ่งนี้</button><button type="button" data-d="2">มะรืนนี้</button></div><div class="rvf one"><label><input class="inp" type="date" id="rv-date" value="'+esc(d.date)+'"></label></div>'+
+    '<div class="rvl">เวลา (กดเลือก หรือพิมพ์เอง)</div><div class="rvq t" id="rv-tq">'+["17:00","17:30","18:00","18:30","19:00","19:30","20:00","20:30"].map(t=>'<button type="button" data-t="'+t+'">'+t+'</button>').join("")+'</div><div class="rvf one"><label><input class="inp" type="time" id="rv-time" value="'+esc(d.time)+'"></label></div></div>'+
     '<div class="rvstep" data-s="2">'+(r?'':'<div class="rvsh"><small>ขั้นที่ 2 จาก 4</small><b>กี่คน · ใครจอง</b></div>')+'<div class="rvl">จำนวนคน</div><div class="rvpp" id="rv-pps">'+[2,4,6,8].map(n=>'<button type="button" data-v="'+n+'">'+n+'</button>').join("")+'<button type="button" data-v="x">ใส่เอง</button></div>'+
     '<div class="rvf one">'+inp("people","","พิมพ์จำนวนคน",' inputmode="numeric"')+'</div>'+
     '<div class="rvf">'+inp("name","ชื่อลูกค้า","ชื่อ")+inp("phone","เบอร์โทร (ไม่บังคับ)","08x-xxx-xxxx",' type="tel" inputmode="tel"')+'</div></div>'+
@@ -1147,10 +1155,14 @@ function resvPop(id){const r=id?(S.resv||[]).find(x=>x.id===id):null,own=S.isOwn
     '<div class="acts">'+(r?'<button class="btn danger" id="rv-del">ลบการจอง</button>':'<button class="btn" id="x">ยกเลิก</button>')+'<button class="btn '+(r&&own&&st==="pend"?'':'primary')+'" id="rv-save">'+(own?(r&&st==="pend"?'แก้แล้วอนุมัติ':'บันทึก'):'ส่งให้เจ้าของตรวจ')+'</button></div>'+
     (r?'<div class="rvby">ลงโดย '+esc(r.by||"-")+(r.updBy?' · แก้ล่าสุด '+esc(r.updBy):'')+'</div>':'')+'</div>'+
     (r?'':'<div class="rvnav"><button type="button" class="btn" id="rv-prev">ย้อนกลับ</button><button type="button" class="btn primary" id="rv-next">ถัดไป</button></div>'),p=>{
-    const $=s=>p.querySelector(s),v=k=>$("#rv-"+k).value.trim();let urls={};p.classList.add("full");
+    const $=s=>p.querySelector(s),v=k=>$("#rv-"+k).value.trim();let urls={};p.classList.add("full");if(!r)p.classList.add("rvnew");const rx=$("#rv-x");rx&&rx.addEventListener("click",close);
     const x=$("#x");x&&x.addEventListener("click",close);
-    if(!r){let sp=1;const go=n=>{sp=n;p.querySelectorAll(".rvstep").forEach(e=>e.hidden=+e.dataset.s!==sp);p.querySelectorAll(".rvprog i").forEach(e=>e.classList.toggle("on",+e.dataset.pg<=sp));$("#rv-prev").hidden=sp===1;$("#rv-next").hidden=sp===4;p.scrollTop=0};
-      $("#rv-prev").addEventListener("click",()=>go(sp-1));$("#rv-next").addEventListener("click",()=>{if(sp===1&&!v("date"))return toast("เลือกวันที่ก่อน");go(sp+1)});go(1)}
+    if(!r){let sp=1;const go=n=>{sp=n;p.querySelectorAll(".rvstep").forEach(e=>e.hidden=+e.dataset.s!==sp);p.querySelectorAll(".rvprog i").forEach(e=>e.classList.toggle("on",+e.dataset.pg<=sp));$("#rv-prev").hidden=sp===1;const nx=$("#rv-next");nx.textContent=sp===4?"✓ "+$("#rv-save").textContent:"ถัดไป";p.querySelector(".rvstp").textContent=sp+"/4";p.scrollTop=0};
+      $("#rv-prev").addEventListener("click",()=>go(sp-1));$("#rv-next").addEventListener("click",()=>{if(sp===4)return $("#rv-save").click();if(sp===1&&!v("date"))return toast("เลือกวันที่ก่อน");go(sp+1)});go(1)}
+    const dqM=()=>p.querySelectorAll("#rv-dq button").forEach(b=>b.setAttribute("aria-pressed",String(addD(today(),+b.dataset.d)===v("date"))));
+    p.querySelectorAll("#rv-dq button").forEach(b=>b.addEventListener("click",()=>{$("#rv-date").value=addD(today(),+b.dataset.d);dqM()}));$("#rv-date").addEventListener("input",dqM);dqM();
+    const tqM=()=>p.querySelectorAll("#rv-tq button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.t===v("time"))));
+    p.querySelectorAll("#rv-tq button").forEach(b=>b.addEventListener("click",()=>{$("#rv-time").value=b.dataset.t;tqM()}));$("#rv-time").addEventListener("input",tqM);tqM();
     const ppMark=()=>{const n=v("people"),pre=["2","4","6","8"],oth=n!==""&&!pre.includes(n)||$("#rv-people").dataset.open==="1";p.querySelectorAll("#rv-pps button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v==="x"?oth:b.dataset.v===n&&!oth)));$("#rv-people").closest(".rvf").hidden=!oth};
     p.querySelectorAll("#rv-pps button").forEach(b=>b.addEventListener("click",()=>{const i=$("#rv-people");if(b.dataset.v==="x"){i.dataset.open="1";i.value=pre0(i.value);ppMark();i.focus()}else{i.dataset.open="0";i.value=b.dataset.v;ppMark()}}));
     const pre0=x=>["2","4","6","8"].includes(x)?"":x;$("#rv-people").addEventListener("input",ppMark);ppMark();
