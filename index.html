@@ -943,8 +943,11 @@ const spSum=ps=>r2(ps.reduce((s,r)=>s+(r.amount||0),0));
 const isReqObj=r=>("kind" in r);
 const partPay=r=>isReqObj(r)?payR(r):payE(r);
 const spLabel=ps=>ps.map(r=>partPay(r)==="cash"?cashName(r)+" "+money0(r.amount):((isReqObj(r)&&r.status!=="paid")?"รอโอน ":"โอนจ่าย ")+money0(r.amount)).join(" + ");
+function spPill(ps){const tp=ps.filter(x=>isReqObj(x)&&payR(x)==="transfer");if(!tp.length)return"";const pd2=tp.filter(x=>x.status==="paid");
+  if(pd2.length===tp.length)return'<span class="pill good">โอนแล้ว '+hm(Math.max(...pd2.map(x=>x.paidAt||0)))+'</span>';
+  return'<span class="pill warn">'+(pd2.length?'โอนแล้ว '+pd2.length+'/'+tp.length+' · รอโอนอีก ':'รอโอน')+(pd2.length?(tp.length-pd2.length):'')+(pd2.length?' ส่วน':'')+'</span>'}
 function splitRowHTML(ps,act){const r=ps[0];
-  return '<div class="req click" data-act="'+act+'" data-sp="'+r.sp+'" data-g="'+gOf(r)+'"><div class="nm">'+esc(r.name)+(isReqObj(r)?' <span class="tag">'+esc(who(r.staff))+'</span>':'')+' <span class="pill info">แบ่งจ่าย</span></div><div class="amtv num">'+money(spSum(ps))+'</div><div class="meta">'+spLabel(ps)+(r.note?' · '+esc(r.note):'')+'</div></div>'}
+  return '<div class="req click" data-act="'+act+'" data-sp="'+r.sp+'" data-g="'+gOf(r)+'"><div class="nm">'+esc(r.name)+(isReqObj(r)?' <span class="tag">'+esc(who(r.staff))+'</span>':'')+' <span class="pill info">แบ่งจ่าย</span></div><div class="amtv num">'+money(spSum(ps))+'</div><div class="meta">'+spLabel(ps)+(r.note?' · '+esc(r.note):'')+'</div>'+spPill(ps)+'</div>'}
 function extraRows(g,extras){const seen=new Set();return extras.map(([id,e])=>{if(e.sp){const ps=extras.filter(([i2,e2])=>e2.sp===e.sp);if(ps.length>1){if(seen.has(e.sp))return "";seen.add(e.sp);return splitRowHTML(ps.map(([i2,e2])=>Object.assign({id:i2},e2)),"splitent")}}return rowHTML(g,id,e.name,e,true)}).join("")}
 function partBox(r,idp){const p=partPay(r),g=gOf(r);
   const lab=p==="cash"?"เงินสด":(isReqObj(r)?(r.status==="paid"?"โอนจ่ายแล้ว":"รอโอน"):"โอนจ่าย");
