@@ -191,6 +191,7 @@ main{max-width:960px;margin:0 auto;padding:12px 16px 120px}
 .kpi span{font-size:12px;color:var(--muted)}
 .kpi.bad b{color:var(--bad)}.kpi.good b{color:var(--good)}
 @media (max-width:420px){.kpis{grid-template-columns:repeat(2,1fr)}}
+.findbox{margin:0 0 10px}.findbox .inp{font-size:18px;padding:12px 14px}.srow .left{font-size:20px;margin:4px 0 2px}.srow .left b{font-weight:800}.sechead[hidden],.srow[hidden],.wli[hidden],.wchip[hidden]{display:none}
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
 .chips button{border:1px solid var(--line);background:var(--surface);border-radius:99px;padding:5px 12px;font-size:13px}
 .chips button[aria-pressed="true"]{background:var(--accent);color:var(--bg);border-color:var(--accent)}
@@ -711,6 +712,7 @@ function render(){
   else if(S.tab==="month")h+=vMonth();
   else{if(own&&!focus)h+=vDay();if(S.loading)h+='<div class="empty">กำลังโหลด…</div>';else h+=S.tab==="sum"?vSum():vCount()}
   $("#view").innerHTML=h;
+  applyFind();
   showPad(S.tab==="count"&&!S.loading&&S.w.v==="count");
   if(S.tab==="staff"&&S.staffList==null)loadStaff();
 }
@@ -840,7 +842,7 @@ function wReview(){
   return h;
 }
 function wList(){
-  return'<div class="wrow"><h2 class="wh1">เลือกรายชื่อ</h2></div>'+CATS.map(cat=>'<span class="wchip '+cat.id+'">'+cat.name+"</span>"+
+  return'<div class="wrow"><h2 class="wh1">เลือกรายชื่อ</h2></div>'+findBox()+CATS.map(cat=>'<span class="wchip '+cat.id+'">'+cat.name+"</span>"+
     catItems(cat.id).map(i=>'<button class="wli" data-witem="'+i.id+'"><span>'+esc(i.name)+"</span>"+(!filled(i)?'<small class="todo">ยังไม่นับ</small>':isOk(i)?"<small>✓ ตรวจแล้ว</small>":"<small>นับแล้ว</small>")+"</button>").join("")).join("");
 }
 function wSend(){
@@ -947,6 +949,16 @@ function resChip(r){
   if(Math.abs(k.diff)<1e-9)return'<span class="res ok">ตรง ✓</span>';
   return k.diff>0?'<span class="res short">ขาด '+show(k.diff)+"</span>":'<span class="res over">เกิน '+show(-k.diff)+"</span>";
 }
+const findBox=()=>'<div class="findbox"><input id="q-find" class="inp" type="search" placeholder="🔍 ค้นหาชื่อสินค้า เช่น โค" value="'+esc(S.find||"")+'" autocomplete="off" autocapitalize="off" enterkeyhint="search"></div>';
+function applyFind(){const q=(S.find||"").trim().toLowerCase(),v=document.getElementById("view");if(!v)return;
+  const hit=el=>!q||(el.dataset.nm||el.textContent).toLowerCase().includes(q);
+  v.querySelectorAll(".srow,.wli").forEach(e=>{e.hidden=!hit(e)});
+  v.querySelectorAll(".sechead,.wchip").forEach(h=>{let n=h.nextElementSibling,any=false;
+    if(h.classList.contains("sechead")){any=!!(n&&n.querySelector(".srow:not([hidden])"))}
+    else{while(n&&!n.classList.contains("wchip")){if(n.classList.contains("wli")&&!n.hidden)any=true;n=n.nextElementSibling}}
+    h.hidden=!any});
+  let em=document.getElementById("find-empty");const vis=v.querySelector(".srow:not([hidden]),.wli:not([hidden])");
+  if(q&&!vis){if(!em){em=document.createElement("div");em.id="find-empty";em.className="empty";em.textContent="ไม่พบสินค้าชื่อนี้";v.appendChild(em)}}else if(em)em.remove()}
 function vSum(){
   const rows=rowData();
   const counted=rows.filter(r=>r.k.counted).length,bad=rows.filter(r=>r.k.diff!=null&&Math.abs(r.k.diff)>1e-9).length,
@@ -957,6 +969,7 @@ function vSum(){
   h+=editsBox(S.edits,false);
   h+=S.prev?'<div class="muted" style="font-size:13px;margin:-4px 0 10px">สต็อกยกมาจากการนับวันที่ '+fmtDay(S.prev.day,{year:"2-digit"})+"</div>":'<div class="banner warn">ยังไม่มียอดสต็อกจากวันก่อน จึงยังคำนวณ +/- ไม่ได้ (วันแรก)</div>';
   h+='<div class="kpis"><div class="kpi"><b class="num">'+counted+"/"+rows.length+'</b><span>นับแล้ว</span></div><div class="kpi'+(bad?" bad":"")+'"><b class="num">'+bad+'</b><span>ไม่ตรง</span></div><div class="kpi good"><b class="num">'+ok+'</b><span>ตรง</span></div><div class="kpi"><b class="num">'+noPos+"</b><span>รอใส่ POS</span></div></div>";
+  h+=findBox();
   h+='<div class="chips">'+[["all","ทั้งหมด"],["bad","ไม่ตรง"],["nopos","รอ POS"],["notcounted","ยังไม่นับ"]].map(([k,l])=>'<button data-filter="'+k+'" aria-pressed="'+(S.filter===k)+'">'+l+"</button>").join("")+
     '<button data-act="report-day" style="margin-left:auto;font-weight:700;border:2px solid var(--ink)">ตาราง / PDF</button>'+"</div>";
   const f={all:()=>true,bad:r=>r.k.diff!=null&&Math.abs(r.k.diff)>1e-9,nopos:r=>r.k.counted&&r.c.pos==null,notcounted:r=>!r.k.counted}[S.filter];
@@ -970,7 +983,7 @@ function sRow(r){
   const{it,c,k}=r,U=esc(it.unit),P=esc(it.pack);
   const cls=k.diff==null?"":Math.abs(k.diff)<1e-9?" ok":k.diff>0?" bad":" over";
   return'<div class="srow'+cls+'" data-id="'+it.id+'"><div class="h"><div class="nm" style="flex:1">'+esc(it.name)+(S.edits.some(e=>e.item_id===it.id)?' <span class="edtag">มีการแก้</span>':"")+'</div><span data-res>'+resChip(r)+"</span></div>"+
-    '<div class="pack">'+(it.per?'1 <span class="u-c">'+P+'</span> = '+it.per+' <span class="u-b">'+U+"</span>":'นับเป็น <span class="u-b">'+U+"</span> ทั้งหมด")+"</div>"+
+    (k.counted&&k.total!=null?'<div class="left">เหลือ <b>'+(()=>{const n=norm(it,k.total);return cbText(it,n.c,n.b)})()+'</b></div>':'')+'<div class="pack">'+(it.per?'1 <span class="u-c">'+P+'</span> = '+it.per+' <span class="u-b">'+U+"</span>":'นับเป็น <span class="u-b">'+U+"</span> ทั้งหมด")+"</div>"+
     calcB(it)+
     '<div class="posrow"><label for="pos-'+it.id+'">POS</label><input id="pos-'+it.id+'" data-pos inputmode="numeric" pattern="[0-9]*" placeholder="–" value="'+(c.pos==null?"":c.pos)+'"><span class="used">เทียบกับสต็อกวันนี้<br><b>'+show(k.total)+"</b> "+U+"</span></div>"+noteInput(it,c)+"</div>";
 }
@@ -1261,6 +1274,7 @@ document.addEventListener("click",async e=>{
 });
 document.addEventListener("input",e=>{
   const t=e.target;
+  if(t.id==="q-find"){S.find=t.value;return applyFind()}
   if(t.hasAttribute("data-note")){const id=t.closest("[data-id]").dataset.id,c=S.counts[id]=S.counts[id]||{};c.note=t.value.trim()||null;S.seq++;return queueNote(id,c.note)}
   if(t.hasAttribute("data-pos")){const row=t.closest(".srow"),id=row.dataset.id,c=S.counts[id]=S.counts[id]||{};c.pos=num(t.value)==null?null:Math.max(0,Math.round(num(t.value)));
     const r=rowData().find(x=>x.it.id===id);row.querySelector("[data-res]").innerHTML=resChip(r);
