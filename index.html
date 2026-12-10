@@ -33,7 +33,7 @@ body{background:var(--bg);color:var(--ink);font-family:var(--font);font-size:16p
 .num{font-variant-numeric:tabular-nums}
 button{font:inherit;color:inherit;cursor:pointer}
 input,textarea{font:inherit;color:var(--ink)}
-html{touch-action:manipulation;-webkit-text-size-adjust:100%;overflow-x:hidden}
+html{touch-action:pan-y;-webkit-text-size-adjust:100%;overflow-x:hidden}body{overflow-x:hidden;overscroll-behavior-x:none;max-width:100vw}.chart,.tw,.pop{touch-action:pan-x pan-y}.rvc{min-width:0}.rvc>*{min-width:0}.rvr{max-width:42vw}.rvm{overflow-wrap:anywhere}
 input,select,textarea{font-size:16px!important}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 [hidden]{display:none!important}
@@ -221,6 +221,7 @@ main{padding-left:max(14px,env(safe-area-inset-left,0px));padding-right:max(14px
 /* popup */
 .scrim{position:fixed;inset:0;background:rgba(10,20,17,.45);z-index:50;display:flex;align-items:flex-end;justify-content:center}
 .pop{background:var(--surface);width:100%;max-width:520px;max-height:94%;overflow:auto;border-radius:20px 20px 0 0;padding:10px max(16px,env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));display:grid;gap:12px}
+.pop.full{max-width:none;max-height:none;height:100%;border-radius:0;align-content:start}.pop.full .grab{display:none}
 .grab{width:40px;height:4px;border-radius:2px;background:var(--line);margin:2px auto}
 .pop h3{margin:0;font-size:19px}
 .popsub{color:var(--muted);font-size:13px;margin-top:-8px}
@@ -1146,7 +1147,7 @@ function resvPop(id){const r=id?(S.resv||[]).find(x=>x.id===id):null,own=S.isOwn
     '<div class="acts">'+(r?'<button class="btn danger" id="rv-del">ลบการจอง</button>':'<button class="btn" id="x">ยกเลิก</button>')+'<button class="btn '+(r&&own&&st==="pend"?'':'primary')+'" id="rv-save">'+(own?(r&&st==="pend"?'แก้แล้วอนุมัติ':'บันทึก'):'ส่งให้เจ้าของตรวจ')+'</button></div>'+
     (r?'<div class="rvby">ลงโดย '+esc(r.by||"-")+(r.updBy?' · แก้ล่าสุด '+esc(r.updBy):'')+'</div>':'')+'</div>'+
     (r?'':'<div class="rvnav"><button type="button" class="btn" id="rv-prev">ย้อนกลับ</button><button type="button" class="btn primary" id="rv-next">ถัดไป</button></div>'),p=>{
-    const $=s=>p.querySelector(s),v=k=>$("#rv-"+k).value.trim();let urls={};
+    const $=s=>p.querySelector(s),v=k=>$("#rv-"+k).value.trim();let urls={};const pp0=p.querySelector(".pop");pp0&&pp0.classList.add("full");
     const x=$("#x");x&&x.addEventListener("click",close);
     if(!r){let sp=1;const go=n=>{sp=n;p.querySelectorAll(".rvstep").forEach(e=>e.hidden=+e.dataset.s!==sp);p.querySelectorAll(".rvprog i").forEach(e=>e.classList.toggle("on",+e.dataset.pg<=sp));$("#rv-prev").hidden=sp===1;$("#rv-next").hidden=sp===4;p.scrollTop=0;const pp=p.querySelector(".pop");pp&&(pp.scrollTop=0)};
       $("#rv-prev").addEventListener("click",()=>go(sp-1));$("#rv-next").addEventListener("click",()=>{if(sp===1&&!v("date"))return toast("เลือกวันที่ก่อน");go(sp+1)});go(1)}
