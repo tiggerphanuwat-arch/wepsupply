@@ -311,9 +311,9 @@ img.mark{object-fit:contain;background:none;border-radius:0}
 .empid{display:grid;gap:2px;justify-items:center;background:var(--surface-2);border-radius:14px;padding:12px}.empid b{font-size:40px;letter-spacing:4px;color:var(--accent)}.empid small{color:var(--muted);font-size:13px}
 .menut.soon{opacity:.55;cursor:default}@media (max-width:420px){.head .brand{font-size:15px;white-space:nowrap}}.lgnote{font-size:13px;color:var(--muted)}.lglegacy{color:var(--muted)}
 .barbtn{text-decoration:none;justify-content:center;font-weight:600;border:2px solid var(--accent);color:var(--accent)}.loginlogo,.stafflogo{display:flex;justify-content:center;margin:0 0 12px}
-.menug{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}@media (min-width:700px){.menug{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.menut{position:relative;display:grid;gap:4px;text-align:left;padding:20px 18px;border-radius:18px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;cursor:pointer;box-shadow:0 1px 0 var(--line)}.menut:active{transform:scale(.99)}
-.menut .mi{font-size:34px;line-height:1}.menut b{font-size:20px}.menut small{color:var(--muted);font-size:13px}.menut .badge{position:absolute;top:12px;right:12px;display:inline-grid;place-items:center;min-width:24px;height:24px;padding:0 6px;border-radius:12px;background:var(--bad);color:#fff;font-weight:700;font-size:13px}
+.menug{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}@media (min-width:700px){.menug{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#logout{display:none!important}.menut{position:relative;display:grid;gap:6px;text-align:left;padding:28px 22px;border-radius:20px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;cursor:pointer;box-shadow:0 1px 0 var(--line)}.menut:active{transform:scale(.99)}
+.menut .mi{font-size:46px;line-height:1}.menut b{font-size:27px;line-height:1.2}.menut small{color:var(--muted);font-size:16px}.menut .badge{position:absolute;top:12px;right:12px;display:inline-grid;place-items:center;min-width:24px;height:24px;padding:0 6px;border-radius:12px;background:var(--bad);color:#fff;font-weight:700;font-size:13px}
 .rtab{margin-bottom:12px}.rtab button{height:44px;font-size:15px}
 .rvf{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}.rvf label{display:grid;gap:3px;font-size:13px;font-weight:600}
 .rvlist{display:grid}.rvc{display:grid;grid-template-columns:66px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 14px;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;font:inherit;color:inherit;cursor:pointer}.rvc:last-child{border-bottom:0}
@@ -776,7 +776,7 @@ function holdBanner(){if(S.role!=="owner")return"";const hs=heldAll().filter(due
 function pendingAll(){const out=[];for(const k in S.reqs)S.reqs[k].forEach(r=>{if(r.status==="pending"&&!r.deleted&&!r.cancelReq&&!r.needsCheck&&(r.kind||"transfer")==="transfer")out.push(r)});return out.sort((a,b)=>(a.createdAt||0)-(b.createdAt||0))}
 function buildNav(){
   const staff=S.role==="staff";document.getElementById("app").classList.toggle("staffmode",staff);
-  document.getElementById("tabbar").hidden=staff;document.getElementById("gear").hidden=staff||!!S.limited;
+  document.getElementById("tabbar").hidden=staff;document.getElementById("gear").hidden=false;
   const TT=S.asst?TABS.concat([DIRTAB]).filter(x=>S.asst.tabs.includes(x[0])):S.limited?TABS.filter(x=>x[0]!=="sum").concat([DIRTAB]):TABS;document.getElementById("tabbar").style.gridTemplateColumns="repeat("+TT.length+",1fr)";
   document.getElementById("tabbar").innerHTML=TT.map(([k,l])=>'<button class="tab" data-tab="'+k+'">'+IC[k]+'<span>'+l+'</span><span class="badge" data-badge hidden></span></button>').join("");
   document.getElementById("railbtns").innerHTML=TT.map(([k,l])=>'<button class="rbtn" data-tab="'+k+'">'+IC[k]+'<span>'+l+'</span><span class="badge" data-badge hidden></span></button>').join("");
@@ -2189,6 +2189,7 @@ function changeCodePop(){
       if(!/^\d{6}$/.test(a)){m.textContent="รหัสต้องเป็นตัวเลข 6 หลัก";return}if(a!==b){m.textContent="รหัสสองช่องไม่ตรงกัน";return}
       const r=await SB.cl.auth.updateUser({password:"own:"+a+":sahai"});if(r.error){m.textContent="เปลี่ยนไม่สำเร็จ: "+r.error.message;return}close();toast("เปลี่ยนรหัสกลางแล้ว")})})}
 function settingsPop(){
+  if(!S.isOwner||S.limited){pop('<h3>ตั้งค่า</h3><div class="acts"><button class="btn danger" id="gout" style="width:100%;min-height:52px">ออกจากระบบ</button></div>',p=>{p.querySelector("#gout").addEventListener("click",()=>{close();document.getElementById("logout").click()})});return}
   const L=S.lock;
   pop('<h3>ตั้งค่า</h3>'+
     '<div class="fld"><span class="lbl">ลิงก์สำหรับพนักงาน</span><div class="linkbox">'+APP_URL+'</div><div id="codesbox" style="display:grid;gap:8px"><div style="font-size:13px;color:var(--muted)">กำลังโหลดรหัสเชิญ…</div></div><button class="btn sm" id="cpl">คัดลอกข้อความเชิญพนักงาน</button></div>'+
