@@ -818,7 +818,7 @@ function render(){
   if(S.mode!=="live"||!S.role)return;
   if(S.limited&&S.tab==="sum"&&!S.asst)S.tab="inbox";
   if(S.asst&&!S.asst.tabs.includes(S.tab))S.tab=S.asst.tabs[0];
-  {const solo=S.role==="staff"||S.app!=="acct";document.getElementById("app").classList.toggle("staffmode",solo);document.getElementById("tabbar").hidden=solo;const mb=document.getElementById("menubtn");if(mb)mb.hidden=S.role!=="owner"||S.app==="menu"||(!!S.asst&&!asstApps().length)}
+  {const solo=S.role==="staff"||S.app!=="acct";document.getElementById("app").classList.toggle("staffmode",solo);document.getElementById("tabbar").hidden=solo;const mb=document.getElementById("menubtn");if(mb)mb.hidden=S.role!=="owner"||S.app==="menu"||S.app==="resv"||S.app==="pay"||(!!S.asst&&!asstApps().length)}
   const pend=readyAll().length+heldAll().filter(dueNow).length+(S.role==="owner"?askedAll().length+checkAll().length:0);
   document.querySelectorAll("[data-tab]").forEach(b=>{b.setAttribute("aria-current",b.dataset.tab===S.tab?"page":"false");const bd=b.querySelector("[data-badge]");if(bd){bd.hidden=!(b.dataset.tab==="inbox"&&pend);bd.textContent=pend}});
   const v=document.getElementById("view");
