@@ -1086,7 +1086,7 @@ const APPS=[["acct","📒","รายรับรายจ่าย","บัน�
 const qDay=()=>ymd(new Date(Date.now()-6*3600e3));          // วันของคิว: ขึ้นวันใหม่ตอน 6 โมงเช้า (ร้านปิดหลังเที่ยงคืน)
 const waitMin=t=>Math.max(0,Math.floor((Date.now()-t)/60000));
 const waitTxt=t=>{const m=waitMin(t);return m<60?m+" นาที":Math.floor(m/60)+" ชม. "+(m%60)+" นาที"};
-function setApp(a){S.app=a;S.rvd=null;S.rvcal=false;try{localStorage.setItem("gft_app",a)}catch(e){}if(a==="acct"&&S.tab==="pay")S.tab="inbox";render();window.scrollTo(0,0)}
+function setApp(a){S.app=a;S.rvd=null;S.rvmode=null;S.rvcal=false;try{localStorage.setItem("gft_app",a)}catch(e){}if(a==="acct"&&S.tab==="pay")S.tab="inbox";render();window.scrollTo(0,0)}
 function subResv(){
   un.rv&&un.rv();un.rv=db.collection("resv").where("date",">=",addD(today(),-90)).onSnapshot(q=>{S.resv=q.docs.map(d=>Object.assign({id:d.id},d.data()));render()},err);
   subQueue()}
@@ -1186,24 +1186,34 @@ function resvPop(id){const r=id?(S.resv||[]).find(x=>x.id===id):null,own=S.isOwn
     const bk=$("#rv-back");bk&&bk.addEventListener("click",()=>{const m=prompt("บอกพนักงานว่าต้องแก้อะไร","");if(m===null)return;close();Q("resv/"+id,()=>db.doc("resv/"+id).update({st:"back",backMsg:m.trim()})).then(()=>toast("ตีกลับแล้ว")).catch(fail)});
     const dl=$("#rv-del");dl&&dl.addEventListener("click",()=>{if(!confirm("ลบการจองของ "+(r.name||"ลูกค้า")+"?"))return;close();const st2=rvStore();if(st2&&(r.imgs||[]).length)st2.remove(r.imgs).catch(()=>{});Q("resv/"+id,()=>db.doc("resv/"+id).delete()).then(()=>toast("ลบการจองแล้ว")).catch(fail)})})}
 function vResvList(){const all=(S.resv||[]).slice().sort((a,b)=>(a.time||"").localeCompare(b.time||"")),td=today(),d=S.rvd||td;
-  const stp=r=>rvSt(r)==='pend'?'<span class="pill warn">รอตรวจ</span>':rvSt(r)==='back'?'<span class="pill bad">ตีกลับ</span>':'';
+  const stp=r=>rvSt(r)==='pend'?'<span class="pill warn">รอตรวจ</span>'+ageTag(r):rvSt(r)==='back'?'<span class="pill bad">ตีกลับ</span>':'';
   const card=r=>'<button type="button" class="rvc'+(rvSt(r)!=='ok'?' rvpend':'')+'" data-act="rvedit" data-id="'+esc(r.id)+'"><span class="rvt num">'+esc(r.time||"–")+'</span><span class="rvm"><b>'+esc(r.name||"(ไม่มีชื่อ)")+(r.table?' · โต๊ะ '+esc(r.table):'')+'</b><small>'+[r.people?r.people+' คน':'',(r.ch||(r.line?'LINE':''))+(r.line?' '+esc(r.line):''),(r.taker||r.by)?'รับจองโดย '+esc(r.taker||r.by):'',(r.imgs&&r.imgs.length)?'📷 '+r.imgs.length:''].filter(Boolean).map(t=>t.replace(/^ /,'')).join(' · ')+'</small>'+(r.note?'<small class="rvnote">📝 '+esc(r.note)+'</small>':'')+'</span><span class="rvr">'+stp(r)+(r.dep?'<span class="pill good">มัดจำ '+money0(r.dep)+'</span>':'<span class="pill">ไม่มีมัดจำ</span>')+(r.phone?'<a class="rvtel" href="tel:'+esc(r.phone)+'" data-stop>📞 '+esc(r.phone)+'</a>':'')+'</span></button>';
-  const day=all.filter(r=>r.date===d),wt=day.filter(r=>rvSt(r)!=='ok'),ok=day.filter(r=>rvSt(r)==='ok');
-  const tb=S.rvs||(wt.length||!ok.length?'wait':'ok'),L=tb==='wait'?wt:ok;
+  const age=r=>r.at?(Date.now()-r.at)/864e5:0;
+  const ageTag=r=>{const a=age(r);return a>=2?' <span class="pill bad">รอมา '+Math.floor(a)+' วันแล้ว</span>':a>=1?' <span class="pill warn">รอมา 1 วัน · ใกล้ครบ 2 วัน</span>':''};
+  const wtAll=all.filter(r=>rvSt(r)!=='ok'),okAll=all.filter(r=>rvSt(r)==='ok'),late=wtAll.filter(r=>age(r)>=2),near=wtAll.filter(r=>age(r)>=1&&age(r)<2);
+  const md=S.rvmode||"day";
   const cnt={};all.forEach(r=>cnt[r.date]=(cnt[r.date]||0)+1);
+  let h='<div class="pyseg rtab" style="margin-bottom:10px"><button type="button" data-act="rvs" data-v="day" aria-pressed="'+(md==='day')+'">📅 รายวัน</button><button type="button" data-act="rvs" data-v="wait" aria-pressed="'+(md==='wait')+'">รอตรวจ ('+wtAll.length+')</button><button type="button" data-act="rvs" data-v="ok" aria-pressed="'+(md==='ok')+'">ตรวจแล้ว ('+okAll.length+')</button></div>';
+  if(late.length||near.length)h+='<button type="button" class="banner '+(late.length?'bad':'warn')+'" data-act="rvs" data-v="wait" style="width:100%;text-align:left;margin:0 0 10px">'+(late.length?'⚠ มี '+late.length+' รายการรอตรวจเกิน 2 วันแล้ว':'⏰ มี '+near.length+' รายการรอตรวจมาเกือบ 2 วันแล้ว')+(late.length&&near.length?' · อีก '+near.length+' รายการใกล้ครบ 2 วัน':'')+' · แตะเพื่อดู</button>';
+  if(md!=='day'){const L=md==='wait'?wtAll:okAll,g={};L.forEach(r=>(g[r.date]=g[r.date]||[]).push(r));
+    let ds=Object.keys(g);ds=md==='wait'?ds.sort((a,b)=>Math.min(...g[b].map(age).map(x=>-x))-Math.min(...g[a].map(age).map(x=>-x))||a.localeCompare(b)):ds.sort().reverse();
+    if(md==='wait')ds.sort((a,b)=>Math.max(...g[b].map(age))-Math.max(...g[a].map(age)));
+    h+='<div class="sub" style="margin:0 0 8px">'+(md==='wait'?'วันที่มีการจองรอตรวจ · แตะเพื่อเปิดดูและตรวจ':'วันที่ตรวจแล้ว (ย้อนหลัง 90 วัน) · แตะเพื่อเปิดดู')+'</div>';
+    h+=ds.length?'<div class="rvlist">'+ds.map(x=>{const a=Math.max(...g[x].map(age)),pp=g[x].reduce((q,r)=>q+(+r.people||0),0);
+      return '<button type="button" class="rvc rvday" data-act="rvopen" data-d="'+x+'"><span class="rvt num">'+(+x.slice(8))+'</span><span class="rvm"><b>'+(x===td?'วันนี้ · ':x===addD(td,1)?'พรุ่งนี้ · ':'')+esc(thD(x))+'</b><small>'+g[x].length+' โต๊ะ · '+pp+' คน</small></span><span class="rvr">'+(md==='wait'?(a>=2?'<span class="pill bad">รอมา '+Math.floor(a)+' วันแล้ว</span>':a>=1?'<span class="pill warn">ใกล้ครบ 2 วัน</span>':'<span class="pill warn">รอตรวจ</span>'):'<span class="pill good">ตรวจแล้ว</span>')+'</span></button>'}).join("")+'</div>':'<div class="empty">'+(md==='wait'?'ไม่มีรายการรอตรวจ เรียบร้อยดี':'ยังไม่มีรายการที่ตรวจแล้ว')+'</div>';
+    return h}
+  const day=all.filter(r=>r.date===d),wt=day.filter(r=>rvSt(r)!=='ok'),ok=day.filter(r=>rvSt(r)==='ok');
   const pp=ok.reduce((x,r)=>x+(+r.people||0),0),dp=ok.reduce((x,r)=>x+(+r.dep||0),0);
-  let h='<div class="datebar"><button class="iconbtn" data-act="rvprev" aria-label="วันก่อน">'+IC.prev+'</button><label class="datelabel num">'+esc(thD(d))+(d===td?' <small>วันนี้</small>':'')+'<input type="date" id="rvpick" value="'+d+'" aria-label="เลือกวันที่"></label><button class="iconbtn" data-act="rvnext" aria-label="วันถัดไป">'+IC.next+'</button></div>';
+  h+='<div class="datebar"><button class="iconbtn" data-act="rvprev" aria-label="วันก่อน">'+IC.prev+'</button><label class="datelabel num">'+esc(thD(d))+(d===td?' <small>วันนี้</small>':'')+'<input type="date" id="rvpick" value="'+d+'" aria-label="เลือกวันที่"></label><button class="iconbtn" data-act="rvnext" aria-label="วันถัดไป">'+IC.next+'</button></div>';
   h+='<div style="display:flex;gap:8px;margin:0 0 10px"><button type="button" class="btn sm" data-act="rvtoday"'+(d===td?' disabled':'')+'>วันนี้</button><button type="button" class="btn sm" data-act="rvcal" aria-pressed="'+!!S.rvcal+'">📆 ปฏิทิน'+(S.rvcal?' ▲':' ▼')+'</button></div>';
   if(S.rvcal){const m=S.rvm||d.slice(0,7),f=pd(m+"-01"),n=new Date(f.getFullYear(),f.getMonth()+1,0).getDate(),off=f.getDay();
     let g='';for(let i=0;i<off;i++)g+='<span></span>';
     for(let x=1;x<=n;x++){const ds=m+"-"+String(x).padStart(2,"0"),c=cnt[ds]||0;g+='<button type="button" class="rvd'+(ds===d?' sel':'')+(ds===td?' tdy':'')+'" data-act="rvgo" data-d="'+ds+'"><b>'+x+'</b><i>'+(c?c:'')+'</i></button>'}
     h+='<div class="rvcal"><div class="rvcalh"><button type="button" class="iconbtn" data-act="rvmon" data-n="-1">'+IC.prev+'</button><b>'+f.toLocaleDateString("th-TH",{month:"long",year:"numeric"})+'</b><button type="button" class="iconbtn" data-act="rvmon" data-n="1">'+IC.next+'</button></div><div class="rvcalg"><small>อา</small><small>จ</small><small>อ</small><small>พ</small><small>พฤ</small><small>ศ</small><small>ส</small>'+g+'</div><div class="sub" style="margin-top:6px">ตัวเลขใต้วัน = จำนวนโต๊ะที่จอง</div></div>'}
   h+='<button type="button" class="btn primary" data-act="rvnew" style="width:100%;margin-bottom:12px">+ จองโต๊ะ (วันที่ '+esc(thDs(d))+')</button>';
-  h+='<div class="pyseg rtab"><button type="button" data-act="rvs" data-v="wait" aria-pressed="'+(tb==='wait')+'">รอตรวจ ('+wt.length+')</button><button type="button" data-act="rvs" data-v="ok" aria-pressed="'+(tb==='ok')+'">ตรวจแล้ว ('+ok.length+')</button></div>';
-  if(tb==='ok'&&ok.length)h+='<div class="sub" style="margin:0 0 8px">'+ok.length+' โต๊ะ · '+pp+' คน'+(dp?' · มัดจำรวม '+money0(dp):'')+'</div>';
-  const oth=all.filter(r=>rvSt(r)!=='ok'&&r.date!==d&&r.date>=td).sort((a,b)=>a.date.localeCompare(b.date));
-  if(oth.length)h+='<button type="button" class="banner warn" data-act="rvgo" data-d="'+oth[0].date+'" style="width:100%;text-align:left;margin:0 0 10px">มีรอตรวจวันอื่นอีก '+oth.length+' รายการ · แตะเพื่อไปวันที่ '+esc(thDs(oth[0].date))+'</button>';
-  h+=L.length?'<div class="rvlist">'+L.map(card).join("")+'</div>':'<div class="empty">'+(tb==='wait'?'ไม่มีรายการรอตรวจของวันนี้':'ยังไม่มีการจองที่ตรวจแล้วของวันนี้')+'</div>';
+  h+='<div class="sub" style="margin:0 0 8px">'+day.length+' โต๊ะ · '+(wt.length?wt.length+' รอตรวจ · ':'')+pp+' คน (ตรวจแล้ว)'+(dp?' · มัดจำ '+money0(dp):'')+'</div>';
+  const L=wt.concat(ok);
+  h+=L.length?'<div class="rvlist">'+L.map(card).join("")+'</div>':'<div class="empty">ยังไม่มีการจองของวันนี้</div>';
   return h}
 /* ---- รอคิว: เลขคิวเรียงตามเวลาที่ลง เริ่ม 1 ใหม่ทุกวัน (ตัดวันตอน 6 โมงเช้า) ---- */
 function qList(){const it=(S.queue&&S.queue.items)||{};return Object.keys(it).map(id=>Object.assign({id},it[id])).filter(x=>x.at).sort((a,b)=>a.at-b.at||a.id.localeCompare(b.id)).map((x,i)=>Object.assign(x,{no:i+1}))}
@@ -2360,9 +2370,10 @@ function onClick(e){
   else if(a==="rvprev"||a==="rvnext"){S.rvd=addD(S.rvd||today(),a==="rvnext"?1:-1);S.rvm=null;render()}
   else if(a==="rvtoday"){S.rvd=null;S.rvm=null;render()}
   else if(a==="rvcal"){S.rvcal=!S.rvcal;S.rvm=null;render()}
-  else if(a==="rvgo"){S.rvd=el.dataset.d;S.rvm=null;render()}
+  else if(a==="rvgo"){S.rvd=el.dataset.d;S.rvm=null;S.rvmode="day";render()}
   else if(a==="rvmon"){const m=S.rvm||(S.rvd||today()).slice(0,7),f=pd(m+"-01");f.setMonth(f.getMonth()+(+el.dataset.n));S.rvm=ymd(f).slice(0,7);render()}
-  else if(a==="rvs"){S.rvs=el.dataset.v;render()}
+  else if(a==="rvs"){S.rvmode=el.dataset.v;render()}
+  else if(a==="rvopen"){S.rvd=el.dataset.d;S.rvm=null;S.rvmode="day";render();window.scrollTo(0,0)}
   else if(a==="rvedit"){if(e.target.closest("[data-stop]"))return;resvPop(el.dataset.id)}
   else if(a==="qadd")qAdd();
   else if(a==="qseat")qSet(el.dataset.id,{st:"seated",doneAt:Date.now()});

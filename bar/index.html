@@ -949,7 +949,7 @@ function resChip(r){
   if(Math.abs(k.diff)<1e-9)return'<span class="res ok">ตรง ✓</span>';
   return k.diff>0?'<span class="res short">ขาด '+show(k.diff)+"</span>":'<span class="res over">เกิน '+show(-k.diff)+"</span>";
 }
-const findBox=()=>'<div class="findbox"><input id="q-find" class="inp" type="search" placeholder="🔍 ค้นหาชื่อสินค้า เช่น โค" value="'+esc(S.find||"")+'" autocomplete="off" autocapitalize="off" enterkeyhint="search"></div>';
+const findBox=()=>'<div class="findbox"><input id="q-find" class="inp" type="search" placeholder="🔍 ค้นหาสินค้า" value="'+esc(S.find||"")+'" autocomplete="off" autocapitalize="off" enterkeyhint="search"></div>';
 function applyFind(){const q=(S.find||"").trim().toLowerCase(),v=document.getElementById("view");if(!v)return;
   const hit=el=>!q||(el.dataset.nm||el.textContent).toLowerCase().includes(q);
   v.querySelectorAll(".srow,.wli").forEach(e=>{e.hidden=!hit(e)});
