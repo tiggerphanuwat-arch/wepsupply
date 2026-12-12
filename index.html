@@ -609,7 +609,7 @@ const store={
     const old=(S.reqs[staff]||[]).find(x=>x.id===id);const date=old&&old.date;
     const log=S.role==="owner"&&old&&date<today()?reqChanges(old,patch):[];
     return Q("req/"+staff+"/"+id,()=>db.doc("requests/"+staff+"/items/"+id).update(patch)).then(()=>logEdits(date,log))},
-  setLockPublic(data){return Q("public/lock",()=>db.doc("public/lock").set(data))},
+  setLockPublic(data){return Q("public/lock",()=>db.doc("public/lock").set(Object.assign({pinV:S.lock.pinV||0},data)))},
   setLockOwner(data){return Q("settings/lock",()=>db.doc("settings/lock").set(data))}
 };
 function fail(e){if(e&&e.code==="quota_exceeded")toast("พื้นที่เก็บข้อมูลเต็ม");else if(e&&e.code==="invalid_argument")toast("บันทึกไม่ได้ บัญชีนี้ไม่มีสิทธิ์");else toast("บันทึกไม่สำเร็จ ลองอีกครั้ง")}
@@ -643,8 +643,8 @@ function subStaffView(){
 }
 function subMine(){un.mine&&un.mine();un.mine=db.collection("requests/"+S.me+"/items").where("date","==",S.date).onSnapshot(q=>{S.staff.mine=q.docs.map(d=>Object.assign({id:d.id},d.data()));if(!q.metadata.fromCache)ok();render()},err)}
 function subLock(){
-  un.lockp=db.doc("public/lock").onSnapshot(s=>{const d=s.exists?s.data():{};S.lock.enabled=!!d.enabled;S.lock.staffHash=d.staffHash||null;S.lock.salt=d.salt||null;S.lock.loaded=true;evalLock()},()=>{S.lock.loaded=true;evalLock()});
-  if(S.role==="owner")un.locko=db.doc("settings/lock").onSnapshot(s=>{S.lock.ownerHash=s.exists?(s.data().ownerHash||null):null;S.lock.oLoaded=true;evalLock()},()=>{S.lock.oLoaded=true;evalLock()});
+  un.lockp=db.doc("public/lock").onSnapshot(s=>{const d=s.exists?s.data():{};S.lock.enabled=!!d.enabled;S.lock.staffHash=d.staffHash||null;S.lock.salt=d.salt||null;S.lock.pinV=d.pinV||0;S.lock.loaded=true;evalLock();pinMig()},()=>{S.lock.loaded=true;evalLock()});
+  if(S.role==="owner")un.locko=db.doc("settings/lock").onSnapshot(s=>{S.lock.ownerHash=s.exists?(s.data().ownerHash||null):null;S.lock.oLoaded=true;evalLock();pinMig()},()=>{S.lock.oLoaded=true;evalLock()});
 }
 async function resolvePeople(){if(!USER)return;const ids=Object.keys(S.reqs);if(!ids.length)return;try{const ps=await USER.profiles(ids);let ch=false;ids.forEach(i=>{const n=ps[i]&&ps[i].name||"";if(S.people[i]!==n){S.people[i]=n;ch=true}});if(ch)render()}catch(e){}}
 const who=sid=>sid===S.me?"คุณ":(S.people[sid]||"พนักงาน");
@@ -742,6 +742,11 @@ document.getElementById("biobtn").addEventListener("click",()=>bioSettings());
 async function sha(s){try{const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s));return Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,"0")).join("")}catch(e){let h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;return "w"+h}}
 const pinHash=(pin,salt)=>sha((salt||"")+":"+pin);
 let unlockedOnce=false,hiddenAt=0;try{const t0=+sessionStorage.getItem("gft_unl");if(t0&&Date.now()-t0<10*60000)unlockedOnce=true;sessionStorage.removeItem("gft_unl")}catch(e){}   /* กลับมาจากหน้าบาร์/ครัวด้วยปุ่ม เมนูหลัก: ไม่ต้องใส่ PIN ซ้ำ */
+/* ---- รหัส 4 หลักทุกอย่าง = 9119 (ล็อกแอป: ตั้งโดยเครื่องเจ้าของครั้งเดียว · PIN เข้าระบบ: ตั้งด้วย setup-pin9119.sql) ---- */
+async function pinMig(){const L=S.lock;if(S.role!=="owner"||S.limited||S.asst||!L.loaded||!L.oLoaded||L.pinV===1||S.pinMig)return;S.pinMig=true;
+  try{const salt=L.salt||uid(),h=await pinHash("9119",salt);await store.setLockOwner({ownerHash:h});await store.setLockPublic({enabled:L.enabled,salt,staffHash:h,pinV:1});L.pinV=1;L.ownerHash=h;L.staffHash=h;L.salt=salt}catch(e){S.pinMig=false}}
+setInterval(()=>{try{if(S.mode!=="live"||S.lock.pinV!==1||S.lock.locked||localStorage.getItem("gft_pin9119"))return;const r=document.getElementById("poproot");if(!r||r.innerHTML)return;try{localStorage.setItem("gft_pin9119","1")}catch(e){}
+  pop('<h3>รหัส 4 หลักเปลี่ยนแล้ว</h3><div style="text-align:center;font-size:56px;font-weight:800;letter-spacing:6px;margin:18px 0" class="num">9119</div><div style="text-align:center;margin-bottom:14px">ตอนนี้รหัส 4 หลักทุกอย่างของทุกคนเปลี่ยนเป็น <b>9119</b> แล้ว<br>(PIN ล็อกแอป และ PIN ตอนเข้าสู่ระบบ)<br>ครั้งต่อไปที่ใส่รหัส ให้ใช้ 9119</div><div class="acts"><button class="btn primary" id="pn-ok" style="height:54px;font-size:18px">รับทราบ</button></div>',p=>{p.querySelector("#pn-ok").addEventListener("click",()=>{try{localStorage.setItem("gft_pin9119","1")}catch(e){}close()})})}catch(e){}},3000);
 function needHash(){return S.role==="owner"?S.lock.ownerHash:S.lock.staffHash}
 let splashGone=false;
 function hideSplash(){if(splashGone)return;splashGone=true;setTimeout(()=>requestAnimationFrame(()=>requestAnimationFrame(()=>{const e=document.getElementById("splash");if(!e)return;e.classList.add("out");setTimeout(()=>e.remove(),400)})),Math.max(0,3000-performance.now()))}   /* โชว์โลโก้อย่างน้อย 3 วินาที */
