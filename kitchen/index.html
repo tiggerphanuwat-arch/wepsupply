@@ -115,6 +115,7 @@ main{min-width:0}
 .ch{flex-wrap:wrap}.tag{max-width:100%;white-space:normal}
 .wrap{max-width:100%}
 input,textarea,.note{font-size:16px}
+.box.oth{margin-top:10px;background:var(--surface-2);border-color:var(--line)}.othrow{display:grid;gap:8px}.note.by{margin-top:0}
 .reset{margin-top:24px;border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:8px 14px;font-size:14px;color:var(--muted)}
 </style>
 <style>
@@ -222,15 +223,15 @@ function cold(d,n){
   const k="c"+d+"|"+n;if(memo[k])return memo[k];
   const r=(days[d]&&days[d].cold[n])||{},p=prevDay(d);
   const auto=p?cold(p,n).left:0,start=r.start!=null?r.start:auto;
-  const inn=v(r.in)||0,out=v(r.out)||0,sum=r2(start+inn);
-  return memo[k]={start,auto,hasPrev:!!p,fixed:r.start!=null,inn,out,sum,left:r2(sum-out),typed:r.in!=null||r.out!=null};
+  const inn=v(r.in)||0,out=v(r.out)||0,oth=v(r.oth)||0,sum=r2(start+inn);
+  return memo[k]={start,auto,hasPrev:!!p,fixed:r.start!=null,inn,out,oth,sum,left:r2(sum-out-oth),typed:r.in!=null||r.out!=null||r.oth!=null};
 }
 function front(d,f){
   const k="f"+d+"|"+f.n;if(memo[k])return memo[k];
   const r=(days[d]&&days[d].front[f.n])||{},p=prevDay(d);
   const auto=p?front(p,f).left:0,start=r.start!=null?r.start:auto;
-  const buy=f.from?cold(d,f.from).out:(v(r.buy)||0),sum=r2(start+buy),counted=v(r.left);
-  return memo[k]={start,auto,hasPrev:!!p,fixed:r.start!=null,buy,sum,counted,left:counted==null?sum:counted,sold:counted==null?null:r2(sum-counted)};
+  const buy=f.from?cold(d,f.from).out:(v(r.buy)||0),sum=r2(start+buy),counted=v(r.left),oth=v(r.oth)||0;
+  return memo[k]={start,auto,hasPrev:!!p,fixed:r.start!=null,buy,sum,counted,oth,left:counted==null?r2(sum-oth):counted,sold:counted==null?null:r2(sum-counted-oth)};
 }
 
 // ---------- แสดงผล ----------
@@ -245,6 +246,10 @@ function stepper(key,val,ph,st){const ro=!editable();st=st||1;
 const noteVal=k=>{const R=D(day);return (R.notes&&R.notes[k])||""};
 const noteBox=k=>editable()?'<input class="note" data-n="'+esc(k)+'" placeholder="หมายเหตุ (ถ้ามี)" value="'+esc(noteVal(k))+'" maxlength="120">':(noteVal(k)?'<div class="daynote">'+esc(noteVal(k))+'</div>':"");
 const dayNote=()=>{const R=D(day);return '<h2>หมายเหตุของวัน</h2>'+(editable()?'<textarea class="note" data-n="day" placeholder="เช่น ของมาไม่ครบ ปลาไม่สด ฝนตกคนน้อย" maxlength="400">'+esc(noteVal("day"))+'</textarea>':(noteVal("day")?'<div class="daynote">'+esc(noteVal("day"))+'</div>':'<div class="muted" style="color:var(--muted)">ไม่มี</div>'))};
+const othBox=(sh,n,r)=>{const k="by|"+sh+"|"+n,w=noteVal(k);
+  return '<div class="box oth"><div class="lab">เบิกโดยคนอื่น<span>ไม่นับเป็นร้านใช้</span></div><div class="othrow">'+stepper(sh+"|"+n+"|oth",r.oth)+
+    (editable()?'<input class="note by" data-n="'+esc(k)+'" placeholder="ใครเอาไป (เช่น เจ๊แก้ว)" value="'+esc(w)+'" maxlength="60">':(w?'<div class="daynote">'+esc(w)+'</div>':""))+'</div></div>'};
+const othTxt=(sh,n,c)=>c.oth?c.oth+(noteVal("by|"+sh+"|"+n)?" ("+esc(noteVal("by|"+sh+"|"+n))+")":""):"";
 function startLine(sheet,n,c,f){
   const can=editable()&&(boss||!c.hasPrev);
   return '<div class="start">ตั้งต้น <b class="num">'+fmt(c.start,f)+'</b>'+(can?'<button class="edit" data-start="'+sheet+'|'+esc(n)+'">แก้</button>':'')+
@@ -266,8 +271,8 @@ function render(){
       h+='<div class="card '+(bad?"err":c.typed?"done":"")+'"><div class="ch"><div class="nm">'+esc(n)+'</div>'+(CU[n]?'<span class="tag cold">นับเป็น '+CU[n]+'</span>':'')+'</div>'+startLine("cold",n,c,{u:CU[n]})+
       '<div class="ins"><div class="box cold"><div class="lab">นำเข้า<span>ของมาส่ง</span></div>'+stepper("cold|"+n+"|in",r.in)+'</div>'+
       '<div class="box front"><div class="lab">เบิก<span>ไปหน้าครัว</span></div>'+stepper("cold|"+n+"|out",r.out)+'</div></div>'+
-      '<div class="calc num"><div class="ln"><span>สรุป</span><b>'+c.sum+'</b><em>'+c.start+' + '+c.inn+'</em></div>'+
-      '<div class="ln u'+(bad?" bad":"")+'"><span>คงเหลือ</span><b>'+c.left+'</b><em>'+(bad?"เบิกเกินของที่มี":c.sum+' − '+c.out)+'</em></div></div>'+noteBox("cold|"+n)+'</div>'});
+      othBox("cold",n,r)+'<div class="calc num"><div class="ln"><span>สรุป</span><b>'+c.sum+'</b><em>'+c.start+' + '+c.inn+'</em></div>'+
+      '<div class="ln u'+(bad?" bad":"")+'"><span>คงเหลือ</span><b>'+c.left+'</b><em>'+(bad?"เบิกเกินของที่มี":c.sum+' − '+c.out+(c.oth?' − '+c.oth+' (คนอื่น)':''))+'</em></div></div>'+noteBox("cold|"+n)+'</div>'});
     h+='</div>'+dayNote();
   }
   if(tab==="front"){
@@ -281,8 +286,8 @@ function render(){
         (f.from?'<div class="box cold"><div class="lab">ซื้อเพิ่ม</div><div class="auto num">'+c.buy+'<small>มาจากเบิกห้องเย็น '+esc(f.from)+'</small></div></div>'
                :'<div class="box cold"><div class="lab">'+(f.make?"ทำเพิ่ม":"ซื้อเพิ่ม")+'<span>'+(f.u||"")+'</span></div>'+(f.crate?crateIn("buy",r.buy):stepper("front|"+f.n+"|buy",r.buy))+'</div>')+
         '<div class="box front"><div class="lab">คงเหลือ<span>นับจริง '+(f.u||"")+'</span></div>'+(f.crate?crateIn("left",r.left):stepper("front|"+f.n+"|left",r.left,"นับ"))+'</div></div>'+
-        '<div class="calc num"><div class="ln"><span>สรุปยอด</span><b>'+fmt(c.sum,f)+'</b><em>'+c.start+' + '+c.buy+'</em></div>'+
-        '<div class="ln u'+(bad?" bad":"")+'"><span>ขายออก</span><b>'+(c.sold==null?"–":fmt(c.sold,f))+'</b><em>'+(c.sold==null?"รอนับคงเหลือ":bad?"นับได้มากกว่าที่มี":c.sum+' − '+c.counted)+'</em></div></div>'+noteBox("front|"+f.n)+'</div>'});
+        othBox("front",f.n,r)+'<div class="calc num"><div class="ln"><span>สรุปยอด</span><b>'+fmt(c.sum,f)+'</b><em>'+c.start+' + '+c.buy+'</em></div>'+
+        '<div class="ln u'+(bad?" bad":"")+'"><span>ขายออก</span><b>'+(c.sold==null?"–":fmt(c.sold,f))+'</b><em>'+(c.sold==null?"รอนับคงเหลือ":bad?"นับได้มากกว่าที่มี":c.sum+' − '+c.counted+(c.oth?' − '+c.oth+' (คนอื่น)':''))+'</em></div></div>'+noteBox("front|"+f.n)+'</div>'});
     h+='</div>'+dayNote();
   }
   if(tab==="order"){
@@ -303,10 +308,10 @@ function render(){
         h+='<tr><td>'+esc(it.n)+'</td>'+c+'<td style="text-align:left">'+esc(nt)+'</td></tr>'});
       h+='</table></div>'});
     h+='<h2>หมายเหตุของวัน</h2><div class="daynote">'+(noteVal("day")?esc(noteVal("day")):"ไม่มี")+'</div>';
-    h+='<h2>หน้าครัว</h2><div class="wrap"><table><tr><th>ของ</th><th>ตั้งต้น</th><th>ซื้อเพิ่ม</th><th>สรุปยอด</th><th>ขายออก</th><th>คงเหลือ</th><th>หมายเหตุ</th></tr>';
-    FRONT.forEach(f=>{const c=front(day,f);h+='<tr class="num"><td>'+esc(f.n)+'</td><td>'+fmt(c.start,f)+'</td><td>'+fmt(c.buy,f)+'</td><td>'+fmt(c.sum,f)+'</td><td'+(c.sold!=null&&c.sold<0?' class="z"':'')+'>'+fmt(c.sold,f)+'</td><td'+(c.counted==null?' class="z"':'')+'>'+(c.counted==null?"ยังไม่นับ":fmt(c.counted,f))+'</td><td style="text-align:left">'+esc(noteVal("front|"+f.n))+'</td></tr>'});
-    h+='</table></div><h2>ห้องเย็น</h2><div class="wrap"><table><tr><th>ของ</th><th>ตั้งต้น</th><th>นำเข้า</th><th>สรุป</th><th>เบิก</th><th>คงเหลือ</th><th>หมายเหตุ</th></tr>';
-    COLD.forEach(n=>{const c=cold(day,n);h+='<tr class="num"><td>'+esc(n)+'</td><td>'+c.start+'</td><td>'+c.inn+'</td><td>'+c.sum+'</td><td>'+c.out+'</td><td'+(c.left<=0?' class="z"':'')+'>'+c.left+'</td><td style="text-align:left">'+esc(noteVal("cold|"+n))+'</td></tr>'});
+    h+='<h2>หน้าครัว</h2><div class="wrap"><table><tr><th>ของ</th><th>ตั้งต้น</th><th>ซื้อเพิ่ม</th><th>สรุปยอด</th><th>ขายออก</th><th>คงเหลือ</th><th>คนอื่นเอาไป</th><th>หมายเหตุ</th></tr>';
+    FRONT.forEach(f=>{const c=front(day,f);h+='<tr class="num"><td>'+esc(f.n)+'</td><td>'+fmt(c.start,f)+'</td><td>'+fmt(c.buy,f)+'</td><td>'+fmt(c.sum,f)+'</td><td'+(c.sold!=null&&c.sold<0?' class="z"':'')+'>'+fmt(c.sold,f)+'</td><td'+(c.counted==null?' class="z"':'')+'>'+(c.counted==null?"ยังไม่นับ":fmt(c.counted,f))+'</td><td>'+othTxt("front",f.n,c)+'</td><td style="text-align:left">'+esc(noteVal("front|"+f.n))+'</td></tr>'});
+    h+='</table></div><h2>ห้องเย็น</h2><div class="wrap"><table><tr><th>ของ</th><th>ตั้งต้น</th><th>นำเข้า</th><th>สรุป</th><th>เบิก</th><th>คงเหลือ</th><th>คนอื่นเอาไป</th><th>หมายเหตุ</th></tr>';
+    COLD.forEach(n=>{const c=cold(day,n);h+='<tr class="num"><td>'+esc(n)+'</td><td>'+c.start+'</td><td>'+c.inn+'</td><td>'+c.sum+'</td><td>'+c.out+'</td><td'+(c.left<=0?' class="z"':'')+'>'+c.left+'</td><td>'+othTxt("cold",n,c)+'</td><td style="text-align:left">'+esc(noteVal("cold|"+n))+'</td></tr>'});
     h+='</table></div>';
   }
   $("view").innerHTML=h;
