@@ -97,6 +97,13 @@ td.z{color:var(--bad);font-weight:700}
 .wrap{overflow-x:auto;margin-bottom:8px}
 @media (max-width:400px){.step button{width:32px}.box{padding:4px}.dnav .dl{font-size:15px}.tabs button{font-size:13px}.orow .step,.orow .auto{width:140px}}
 @media (max-width:340px){.ins{grid-template-columns:1fr}}
+.note{width:100%;margin-top:10px;border:1px dashed var(--line);background:var(--surface);border-radius:10px;padding:8px 10px;font-size:15px}
+.note:focus{outline:none;border-color:var(--ink);border-style:solid}
+textarea.note{min-height:72px;resize:vertical;display:block;margin:0 0 8px}
+.daynote{background:var(--surface-2);border-radius:12px;padding:10px 14px;font-size:15px;white-space:pre-wrap}
+.orow{flex-wrap:wrap}.orow .note{flex-basis:100%;margin-top:0}
+.nm small{display:block;font-size:12px;font-weight:500;color:var(--muted)}
+.tag.make{background:var(--good-soft);color:var(--good)}
 .reset{margin-top:24px;border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:8px 14px;font-size:14px;color:var(--muted)}
 </style>
 <style>
@@ -128,18 +135,20 @@ td.z{color:var(--bad);font-weight:700}
 // ---------- รายการของ (ตามใบกระดาษ) ----------
 const KITCHEN="fry";
 const COLD=["ขาหมู","เฟรนฟราย","ปลากระพง","ปลาช่อน","หอยจ๊อ","ปลากราย","กุ้งทอดมัน","มันหมู","ปูม้าส้มตำ","พริกแกง"];
-// หน้าครัว: from = ของในห้องเย็นที่ "เบิก" มาเป็น "ซื้อเพิ่ม" (ไม่มี = ของหน้าร้าน กรอกเอง)
+const CU={"ขาหมู":"ขา","ปลากระพง":"ตัว","ปลาช่อน":"ตัว","หอยจ๊อ":"แพ็ค"};   // หน่วยที่ระบุแล้ว (ที่เหลือยังไม่ระบุ)
+// หน้าครัว: from = เบิกมาจากห้องเย็น · make = ทำ/แล่จากของแถวอื่น (กรอก "ทำเพิ่ม" เอง) · ไม่มีทั้งคู่ = ของหน้าร้าน กรอกเอง
 const FRONT=[
-  {n:"ขาหมู",from:"ขาหมู"},{n:"เฟรนฟราย",from:"เฟรนฟราย"},{n:"ปลากระพง",from:"ปลากระพง"},{n:"ปลาช่อน",from:"ปลาช่อน"},
-  {n:"หอยจ๊อ",from:"หอยจ๊อ"},{n:"ทอดมันปลา"},{n:"ทอดมันกุ้ง"},{n:"มันหมู",from:"มันหมู"},{n:"ปูม้าส้มตำ",from:"ปูม้าส้มตำ"},
-  {n:"กะพงแร่"},{n:"อินทรีย์น้ำปลา"},{n:"ปลาทับทิมแกะ"},{n:"ปลาจาระเม็ด"},{n:"เนื้อปลากราย",from:"ปลากราย"},
-  {n:"น้ำมันพืช (ถัง)",u:"ถัง"},{n:"น้ำมันพืช (ลัง)",u:"ขวด",crate:12},{n:"เนื้อกุ้งทอดมัน",from:"กุ้งทอดมัน"},{n:"ปูอัด"}];
-// ใบสั่งของ: cold = ดึงจำนวนเหลือจากห้องเย็นให้เอง
+  {n:"ขาหมู",from:"ขาหมู",u:"ขา"},{n:"เฟรนฟราย",from:"เฟรนฟราย"},{n:"ปลากระพง",from:"ปลากระพง",u:"ตัว"},{n:"ปลาช่อน",from:"ปลาช่อน",u:"ตัว"},
+  {n:"หอยจ๊อ",from:"หอยจ๊อ",u:"แพ็ค"},{n:"ปลากราย",from:"ปลากราย"},{n:"พริกแกง",from:"พริกแกง"},{n:"กุ้งทอดมัน",from:"กุ้งทอดมัน"},{n:"มันหมู",from:"มันหมู"},
+  {n:"ปูม้าส้มตำ",from:"ปูม้าส้มตำ"},
+  {n:"กระพงแร่",make:"แล่จากปลากระพง"},{n:"ทอดมันปลากราย",make:"ปลากราย + พริกแกง"},{n:"ทอดมันกุ้ง",make:"กุ้งทอดมัน + มันหมู"},
+  {n:"อินทรีย์น้ำปลา"},{n:"ปลาทับทิมแกะ"},{n:"ปูอัด"},
+  {n:"น้ำมันพืช (ถัง)",u:"ถัง"},{n:"น้ำมันพืช (ลัง)",u:"ขวด",crate:12}];
+// ใบสั่งของ: buy = พนักงานใส่จำนวนที่จะสั่ง (step = กดทีละเท่าไหร่) · cold = เหลือจากห้องเย็น เจ้าของสั่งเอง
 const ORDER=[
-  {s:"เจ๊ยา",items:[{n:"ใบแมงลัก"},{n:"ผักทอง"},{n:"เห็ดเข็มทอง"},{n:"ข้าวโพดอ่อน"},{n:"คะน้าฮ่องกง"}]},
-  {s:"พี่ทอม",items:[{n:"เนื้อปลากราย",cold:"ปลากราย"},{n:"กุ้งทอดมัน",cold:"กุ้งทอดมัน"},{n:"ปลาช่อน",cold:"ปลาช่อน"},{n:"ปลากระพง",cold:"ปลากระพง"}]},
-  {s:"ลุงตือ",items:[{n:"พริกไทยเม็ด"},{n:"กะปิ"},{n:"โกกิ"},{n:"เกล็ดขนมปัง"},{n:"กระดาษโรตี"},{n:"สารส้ม"}]},
-  {s:"ตลาด",items:[{n:"เห็ดหอม"},{n:"หอยจ๊อ",cold:"หอยจ๊อ"},{n:"มันหมู",cold:"มันหมู"},{n:"ขาหมู",cold:"ขาหมู"}]}];
+  {s:"เจ๊ยา",items:[{n:"ใบแมงลัก",u:"กรัม",buy:1,step:100},{n:"ฟักทอง",u:"กก.",buy:1},{n:"เห็ดเข็มทอง",u:"กก.",buy:1},{n:"ข้าวโพดอ่อน",u:"กก.",buy:1},{n:"คะน้าฮ่องกง",u:"กก.",buy:1}]},
+  {s:"พี่ทอม",items:[{n:"เนื้อปลากราย",u:"กก.",buy:1,step:5},{n:"กุ้งทอดมัน",u:"กก.",buy:1,step:10},{n:"ปลาช่อน",u:"ตัว",cold:"ปลาช่อน"},{n:"ปลากระพง",u:"ตัว",cold:"ปลากระพง"}]},
+  {s:"ตลาด",items:[{n:"หอยจ๊อ",u:"แพ็ค",cold:"หอยจ๊อ"},{n:"มันหมู",u:"กก.",buy:1},{n:"ขาหมู",u:"ขา",cold:"ขาหมู"}]}];
 
 // ---------- เชื่อมฐานข้อมูล (บัญชีเดียวกับแอปหลัก) ----------
 const SUPA_URL="https://jjcpsanmkhgyeoxispio.supabase.co",SUPA_KEY="sb_publishable_Ug4gELdR-QrBfHDEbak7IQ_X7S1qAlW";
@@ -150,8 +159,12 @@ const iso=d=>d.toISOString().slice(0,10);
 const addDay=(s,n)=>{const d=new Date(s+"T12:00:00Z");d.setUTCDate(d.getUTCDate()+n);return iso(d)};
 const TODAY=()=>iso(new Date(Date.now()+7*3600e3));
 let days={},meta={},day=TODAY(),tab="cold";
-const D=d=>days[d]||(days[d]={cold:{},front:{},order:{}});
+const D=d=>days[d]||(days[d]={cold:{},front:{},order:{},notes:{}});
+const DK="kc-preview-v2";if(DEMO)try{const t=JSON.parse(localStorage.getItem(DK)||"null");if(t)days=t}catch(e){}
+const saveDemo=()=>{try{localStorage.setItem(DK,JSON.stringify(days))}catch(e){}};
 const v=x=>x===""||x==null?null:Number(x);
+const r2=x=>Math.round(x*100)/100;                                  // ทศนิยมไม่เกิน 2 ตำแหน่ง กันเลขเพี้ยน
+const num2=x=>{const n=parseFloat(String(x).replace(",","."));return isFinite(n)?r2(n):0};
 function sync(c,t){$("dot").className="dot "+c;$("st").textContent=t}
 let tt;function toast(t){const e=$("toast");e.textContent=t;e.hidden=false;clearTimeout(tt);tt=setTimeout(()=>e.hidden=true,2600)}
 function gate(h){$("gate").innerHTML='<div class="msg">'+h+'<a class="btn" href="../">‹ กลับเมนูหลัก</a></div>';$("app").hidden=true;sync("err","")}
@@ -161,7 +174,7 @@ async function load(){
   const rows=[];
   for(let f=0;;f+=1000){const r=await cl.from("kc_day").select("day,data,updated_at,updated_by").eq("kitchen",KITCHEN).order("day").range(f,f+999);
     if(r.error)throw r.error;rows.push(...r.data);if(r.data.length<1000)break}
-  const nd={},nm={};rows.forEach(r=>{nd[r.day]=Object.assign({cold:{},front:{},order:{}},r.data||{});nm[r.day]={at:r.updated_at,by:r.updated_by}});
+  const nd={},nm={};rows.forEach(r=>{nd[r.day]=Object.assign({cold:{},front:{},order:{},notes:{}},r.data||{});nm[r.day]={at:r.updated_at,by:r.updated_by}});
   days=nd;meta=nm;
 }
 async function boot(){
@@ -187,7 +200,7 @@ async function boot(){
 function start(){
   if(!canCount)tab="owner";
   $("app").hidden=false;render();
-  setInterval(async()=>{if(DEMO||document.hidden||busy)return;const a=document.activeElement;if(a&&a.tagName==="INPUT")return;
+  setInterval(async()=>{if(DEMO||document.hidden||busy)return;const a=document.activeElement;if(a&&(a.tagName==="INPUT"||a.tagName==="TEXTAREA"))return;
     try{await load();sync("","บันทึกแล้ว");render()}catch(e){sync("err","ออฟไลน์")}},20000);
   document.addEventListener("visibilitychange",async()=>{if(!document.hidden&&!DEMO&&!busy){const t=TODAY();if(day>t)day=t;try{await load();render()}catch(e){}}});
 }
@@ -199,15 +212,15 @@ function cold(d,n){
   const k="c"+d+"|"+n;if(memo[k])return memo[k];
   const r=(days[d]&&days[d].cold[n])||{},p=prevDay(d);
   const auto=p?cold(p,n).left:0,start=r.start!=null?r.start:auto;
-  const inn=v(r.in)||0,out=v(r.out)||0,sum=start+inn;
-  return memo[k]={start,auto,hasPrev:!!p,fixed:r.start!=null,inn,out,sum,left:sum-out,typed:r.in!=null||r.out!=null};
+  const inn=v(r.in)||0,out=v(r.out)||0,sum=r2(start+inn);
+  return memo[k]={start,auto,hasPrev:!!p,fixed:r.start!=null,inn,out,sum,left:r2(sum-out),typed:r.in!=null||r.out!=null};
 }
 function front(d,f){
   const k="f"+d+"|"+f.n;if(memo[k])return memo[k];
   const r=(days[d]&&days[d].front[f.n])||{},p=prevDay(d);
   const auto=p?front(p,f).left:0,start=r.start!=null?r.start:auto;
-  const buy=f.from?cold(d,f.from).out:(v(r.buy)||0),sum=start+buy,counted=v(r.left);
-  return memo[k]={start,auto,hasPrev:!!p,fixed:r.start!=null,buy,sum,counted,left:counted==null?sum:counted,sold:counted==null?null:sum-counted};
+  const buy=f.from?cold(d,f.from).out:(v(r.buy)||0),sum=r2(start+buy),counted=v(r.left);
+  return memo[k]={start,auto,hasPrev:!!p,fixed:r.start!=null,buy,sum,counted,left:counted==null?sum:counted,sold:counted==null?null:r2(sum-counted)};
 }
 
 // ---------- แสดงผล ----------
@@ -215,10 +228,13 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",
 const fmt=(n,f)=>{if(n==null)return"–";if(n<0)return"−"+fmt(-n,f);if(f&&f.crate){const c=Math.floor(n/f.crate),b=n%f.crate;return((c?c+" ลัง ":"")+(b||!c?b+" ขวด":"")).trim()}
   return String(n)+(f&&f.u?" "+f.u:"")};
 const editable=()=>canCount&&(boss||day>=addDay(TODAY(),-1));
-function stepper(key,val,ph){const ro=!editable();
-  return '<div class="step">'+(ro?'':'<button data-k="'+esc(key)+'" data-d="-1" aria-label="ลด">−</button>')+
-    '<input class="num" inputmode="numeric" pattern="[0-9]*" placeholder="'+(ph||"0")+'" value="'+(val==null?"":esc(val))+'" data-k="'+esc(key)+'"'+(ro?' readonly':'')+'>'+
-    (ro?'':'<button data-k="'+esc(key)+'" data-d="1" aria-label="เพิ่ม">+</button>')+'</div>'}
+function stepper(key,val,ph,st){const ro=!editable();st=st||1;
+  return '<div class="step">'+(ro?'':'<button data-k="'+esc(key)+'" data-d="-'+st+'" aria-label="ลด">−</button>')+
+    '<input class="num" inputmode="decimal" placeholder="'+(ph||"0")+'" value="'+(val==null?"":esc(val))+'" data-k="'+esc(key)+'"'+(ro?' readonly':'')+'>'+
+    (ro?'':'<button data-k="'+esc(key)+'" data-d="'+st+'" aria-label="เพิ่ม">+</button>')+'</div>'}
+const noteVal=k=>{const R=D(day);return (R.notes&&R.notes[k])||""};
+const noteBox=k=>editable()?'<input class="note" data-n="'+esc(k)+'" placeholder="หมายเหตุ (ถ้ามี)" value="'+esc(noteVal(k))+'" maxlength="120">':(noteVal(k)?'<div class="daynote">'+esc(noteVal(k))+'</div>':"");
+const dayNote=()=>{const R=D(day);return '<h2>หมายเหตุของวัน</h2>'+(editable()?'<textarea class="note" data-n="day" placeholder="เช่น ของมาไม่ครบ ปลาไม่สด ฝนตกคนน้อย" maxlength="400">'+esc(noteVal("day"))+'</textarea>':(noteVal("day")?'<div class="daynote">'+esc(noteVal("day"))+'</div>':'<div class="muted" style="color:var(--muted)">ไม่มี</div>'))};
 function startLine(sheet,n,c,f){
   const can=editable()&&(boss||!c.hasPrev);
   return '<div class="start">ตั้งต้น <b class="num">'+fmt(c.start,f)+'</b>'+(can?'<button class="edit" data-start="'+sheet+'|'+esc(n)+'">แก้</button>':'')+
@@ -237,12 +253,12 @@ function render(){
   if(tab==="cold"){
     h+='<div class="help"><b>ห้องเย็น</b> — ของมาส่งให้กรอก <b>นำเข้า</b> · หยิบไปหน้าครัวให้กรอก <b>เบิก</b><br>ตัวเลขเบิกจะไปขึ้นช่อง "ซื้อเพิ่ม" ของหน้าครัวเอง</div><div class="list">';
     COLD.forEach(n=>{const c=cold(day,n),r=R.cold[n]||{},bad=c.left<0;
-      h+='<div class="card '+(bad?"err":c.typed?"done":"")+'"><div class="ch"><div class="nm">'+esc(n)+'</div></div>'+startLine("cold",n,c)+
+      h+='<div class="card '+(bad?"err":c.typed?"done":"")+'"><div class="ch"><div class="nm">'+esc(n)+'</div>'+(CU[n]?'<span class="tag cold">นับเป็น '+CU[n]+'</span>':'')+'</div>'+startLine("cold",n,c,{u:CU[n]})+
       '<div class="ins"><div class="box cold"><div class="lab">นำเข้า<span>ของมาส่ง</span></div>'+stepper("cold|"+n+"|in",r.in)+'</div>'+
       '<div class="box front"><div class="lab">เบิก<span>ไปหน้าครัว</span></div>'+stepper("cold|"+n+"|out",r.out)+'</div></div>'+
       '<div class="calc num"><div class="ln"><span>สรุป</span><b>'+c.sum+'</b><em>'+c.start+' + '+c.inn+'</em></div>'+
-      '<div class="ln u'+(bad?" bad":"")+'"><span>คงเหลือ</span><b>'+c.left+'</b><em>'+(bad?"เบิกเกินของที่มี":c.sum+' − '+c.out)+'</em></div></div></div>'});
-    h+='</div>';
+      '<div class="ln u'+(bad?" bad":"")+'"><span>คงเหลือ</span><b>'+c.left+'</b><em>'+(bad?"เบิกเกินของที่มี":c.sum+' − '+c.out)+'</em></div>'+noteBox("cold|"+n)+'</div>'});
+    h+='</div>'+dayNote();
   }
   if(tab==="front"){
     h+='<div class="help"><b>หน้าครัว</b> — ตอนปิดครัว นับของที่เหลือ แล้วกรอก <b>คงเหลือ</b><br>แอปคิด <b>ขายออก</b> ให้เอง = สรุปยอด − คงเหลือ</div><div class="list">';
@@ -250,33 +266,37 @@ function render(){
       const crateIn=(field,val)=>{const n=v(val);const cr=n==null?"":Math.floor(n/12),bt=n==null?"":n%12;
         return '<div class="ins"><div><div class="sub">ลัง (12 ขวด)</div>'+stepper("frontc|"+f.n+"|"+field+"|c",cr)+'</div><div><div class="sub">ขวด</div>'+stepper("frontc|"+f.n+"|"+field+"|b",bt)+'</div></div>'};
       h+='<div class="card '+(bad?"err":c.counted!=null?"done":"")+'"><div class="ch"><div class="nm">'+esc(f.n)+'</div>'+
-        (f.from?'<span class="tag cold">เบิกจากห้องเย็น</span>':'<span class="tag front">ของหน้าร้าน</span>')+'</div>'+startLine("front",f.n,c,f)+
+        (f.from?'<span class="tag cold">เบิกจากห้องเย็น</span>':f.make?'<span class="tag make">'+esc(f.make)+'</span>':'<span class="tag front">ของหน้าร้าน</span>')+'</div>'+startLine("front",f.n,c,f)+
         '<div class="ins'+(f.crate?" one":"")+'">'+
         (f.from?'<div class="box cold"><div class="lab">ซื้อเพิ่ม</div><div class="auto num">'+c.buy+'<small>มาจากเบิกห้องเย็น '+esc(f.from)+'</small></div></div>'
-               :'<div class="box cold"><div class="lab">ซื้อเพิ่ม<span>'+(f.u||"")+'</span></div>'+(f.crate?crateIn("buy",r.buy):stepper("front|"+f.n+"|buy",r.buy))+'</div>')+
+               :'<div class="box cold"><div class="lab">'+(f.make?"ทำเพิ่ม":"ซื้อเพิ่ม")+'<span>'+(f.u||"")+'</span></div>'+(f.crate?crateIn("buy",r.buy):stepper("front|"+f.n+"|buy",r.buy))+'</div>')+
         '<div class="box front"><div class="lab">คงเหลือ<span>นับจริง '+(f.u||"")+'</span></div>'+(f.crate?crateIn("left",r.left):stepper("front|"+f.n+"|left",r.left,"นับ"))+'</div></div>'+
         '<div class="calc num"><div class="ln"><span>สรุปยอด</span><b>'+fmt(c.sum,f)+'</b><em>'+c.start+' + '+c.buy+'</em></div>'+
-        '<div class="ln u'+(bad?" bad":"")+'"><span>ขายออก</span><b>'+(c.sold==null?"–":fmt(c.sold,f))+'</b><em>'+(c.sold==null?"รอนับคงเหลือ":bad?"นับได้มากกว่าที่มี":c.sum+' − '+c.counted)+'</em></div></div></div>'});
-    h+='</div>';
+        '<div class="ln u'+(bad?" bad":"")+'"><span>ขายออก</span><b>'+(c.sold==null?"–":fmt(c.sold,f))+'</b><em>'+(c.sold==null?"รอนับคงเหลือ":bad?"นับได้มากกว่าที่มี":c.sum+' − '+c.counted)+'</em></div>'+noteBox("front|"+f.n)+'</div>'});
+    h+='</div>'+dayNote();
   }
   if(tab==="order"){
-    h+='<div class="help"><b>นับของสั่ง</b> — กรอกว่าแต่ละอย่าง<b>เหลือเท่าไหร่</b> เจ้าของจะดูแล้วสั่งเอง<br>ของที่อยู่ในห้องเย็น แอปเอาตัวเลขคงเหลือมาให้เอง</div>';
+    h+='<div class="help"><b>นับของสั่ง</b> — ของที่เขียนว่า <b>สั่ง</b> ใส่จำนวนที่จะสั่งได้เลย · ของที่เขียนว่า <b>เหลือ</b> เจ้าของร้านเป็นคนสั่งเอง (เอาตัวเลขจากห้องเย็นมาให้)</div>';
     ORDER.forEach(g=>{h+='<h2>'+esc(g.s)+'</h2>';
-      g.items.forEach(it=>{
-        if(it.cold){h+='<div class="orow done"><div class="nm">'+esc(it.n)+'</div><div class="auto num">'+cold(day,it.cold).left+'<small>จากห้องเย็น</small></div></div>';return}
+      g.items.forEach(it=>{const k="order|"+g.s+"/"+it.n;
+        if(it.cold){h+='<div class="orow done"><div class="nm">'+esc(it.n)+'<small>เหลือ '+esc(it.u)+' · เจ้าของสั่งเอง</small></div><div class="auto num">'+cold(day,it.cold).left+'<small>'+esc(it.u)+' จากห้องเย็น</small></div>'+noteBox(k)+'</div>';return}
         const r=R.order[g.s+"/"+it.n]||{};
-        h+='<div class="orow'+(r.x!=null?" done":"")+'"><div class="nm">'+esc(it.n)+'</div>'+stepper("order|"+g.s+"/"+it.n+"|x",r.x,"เหลือ")+'</div>'})});
+        h+='<div class="orow'+(r.x!=null?" done":"")+'"><div class="nm">'+esc(it.n)+'<small>สั่งเป็น '+esc(it.u)+(it.step&&it.step>1?" · กดทีละ "+it.step:"")+'</small></div>'+stepper("order|"+g.s+"/"+it.n+"|x",r.x,"สั่ง",it.step||1)+noteBox(k)+'</div>'})});
+    h+=dayNote();
   }
   if(tab==="owner"){
     h+='<div class="help"><b>สรุป</b> — ของเหลือแยกตามเจ้า ไว้สั่งของ · สีแดง = หมด / ยังไม่ได้นับ</div>';
-    ORDER.forEach(g=>{h+='<h2>สั่ง '+esc(g.s)+'</h2><div class="wrap"><table><tr><th>ของ</th><th>เหลือ</th></tr>';
-      g.items.forEach(it=>{const x=it.cold?cold(day,it.cold).left:v((R.order[g.s+"/"+it.n]||{}).x);
-        h+='<tr><td>'+esc(it.n)+'</td><td class="num'+(x==null||x<=0?" z":"")+'">'+(x==null?"ยังไม่นับ":x)+'</td></tr>'});
+    ORDER.forEach(g=>{h+='<h2>สั่ง '+esc(g.s)+'</h2><div class="wrap"><table><tr><th>ของ</th><th>ที่ต้องสั่ง / เหลือ</th><th>หมายเหตุ</th></tr>';
+      g.items.forEach(it=>{const nt=noteVal("order|"+g.s+"/"+it.n);let c;
+        if(it.cold){const x=cold(day,it.cold).left;c='<td class="num'+(x<=0?" z":"")+'">เหลือ '+x+' '+esc(it.u)+'</td>'}
+        else{const x=v((R.order[g.s+"/"+it.n]||{}).x);c='<td class="num'+(x==null?" z":"")+'">'+(x==null?"ยังไม่ใส่":"สั่ง "+x+" "+esc(it.u))+'</td>'}
+        h+='<tr><td>'+esc(it.n)+'</td>'+c+'<td style="text-align:left">'+esc(nt)+'</td></tr>'});
       h+='</table></div>'});
-    h+='<h2>หน้าครัว</h2><div class="wrap"><table><tr><th>ของ</th><th>ตั้งต้น</th><th>ซื้อเพิ่ม</th><th>สรุปยอด</th><th>ขายออก</th><th>คงเหลือ</th></tr>';
-    FRONT.forEach(f=>{const c=front(day,f);h+='<tr class="num"><td>'+esc(f.n)+'</td><td>'+fmt(c.start,f)+'</td><td>'+fmt(c.buy,f)+'</td><td>'+fmt(c.sum,f)+'</td><td'+(c.sold!=null&&c.sold<0?' class="z"':'')+'>'+fmt(c.sold,f)+'</td><td'+(c.counted==null?' class="z"':'')+'>'+(c.counted==null?"ยังไม่นับ":fmt(c.counted,f))+'</td></tr>'});
-    h+='</table></div><h2>ห้องเย็น</h2><div class="wrap"><table><tr><th>ของ</th><th>ตั้งต้น</th><th>นำเข้า</th><th>สรุป</th><th>เบิก</th><th>คงเหลือ</th></tr>';
-    COLD.forEach(n=>{const c=cold(day,n);h+='<tr class="num"><td>'+esc(n)+'</td><td>'+c.start+'</td><td>'+c.inn+'</td><td>'+c.sum+'</td><td>'+c.out+'</td><td'+(c.left<=0?' class="z"':'')+'>'+c.left+'</td></tr>'});
+    h+='<h2>หมายเหตุของวัน</h2><div class="daynote">'+(noteVal("day")?esc(noteVal("day")):"ไม่มี")+'</div>';
+    h+='<h2>หน้าครัว</h2><div class="wrap"><table><tr><th>ของ</th><th>ตั้งต้น</th><th>ซื้อเพิ่ม</th><th>สรุปยอด</th><th>ขายออก</th><th>คงเหลือ</th><th>หมายเหตุ</th></tr>';
+    FRONT.forEach(f=>{const c=front(day,f);h+='<tr class="num"><td>'+esc(f.n)+'</td><td>'+fmt(c.start,f)+'</td><td>'+fmt(c.buy,f)+'</td><td>'+fmt(c.sum,f)+'</td><td'+(c.sold!=null&&c.sold<0?' class="z"':'')+'>'+fmt(c.sold,f)+'</td><td'+(c.counted==null?' class="z"':'')+'>'+(c.counted==null?"ยังไม่นับ":fmt(c.counted,f))+'</td><td style="text-align:left">'+esc(noteVal("front|"+f.n))+'</td></tr>'});
+    h+='</table></div><h2>ห้องเย็น</h2><div class="wrap"><table><tr><th>ของ</th><th>ตั้งต้น</th><th>นำเข้า</th><th>สรุป</th><th>เบิก</th><th>คงเหลือ</th><th>หมายเหตุ</th></tr>';
+    COLD.forEach(n=>{const c=cold(day,n);h+='<tr class="num"><td>'+esc(n)+'</td><td>'+c.start+'</td><td>'+c.inn+'</td><td>'+c.sum+'</td><td>'+c.out+'</td><td'+(c.left<=0?' class="z"':'')+'>'+c.left+'</td><td style="text-align:left">'+esc(noteVal("cold|"+n))+'</td></tr>'});
     h+='</table></div>';
   }
   $("view").innerHTML=h;
@@ -287,7 +307,7 @@ let busy=0;
 async function put(sheet,item,field,val){
   const R=D(day);const o=R[sheet][item]||(R[sheet][item]={});
   if(val==null)delete o[field];else o[field]=val;
-  if(DEMO)return;
+  if(DEMO){saveDemo();return}
   busy++;sync("busy","กำลังบันทึก");
   const r=await cl.rpc("kc_set",{p_kitchen:KITCHEN,p_day:day,p_sheet:sheet,p_item:item,p_field:field,p_val:val});
   busy--;
@@ -296,7 +316,7 @@ async function put(sheet,item,field,val){
   if(!busy){sync("","บันทึกแล้ว");meta[day]={at:new Date().toISOString(),by:myName}}
 }
 function setVal(key,raw){
-  const p=key.split("|");let val=raw===""||raw==null?null:Math.min(100000,Math.max(0,parseInt(raw,10)||0));
+  const p=key.split("|");let val=raw===""||raw==null?null:Math.min(100000,Math.max(0,p[0]==="frontc"?(parseInt(raw,10)||0):num2(raw)));
   if(p[0]==="frontc"){const [,item,field,part]=p,o=(D(day).front[item]||{}),cur=v(o[field]);
     const cr=part==="c"?(val||0):Math.floor((cur||0)/12),bt=part==="b"?(val||0):(cur||0)%12;
     const tot=val==null&&cur==null?null:cr*12+bt;
@@ -306,14 +326,25 @@ function setVal(key,raw){
 }
 const V=$("view");
 V.addEventListener("change",e=>{const k=e.target.dataset.k;if(!k||e.target.readOnly)return;setVal(k,e.target.value);render()});
+async function putNote(k,t){
+  const R=D(day);R.notes=R.notes||{};if(t)R.notes[k]=t;else delete R.notes[k];
+  if(DEMO){saveDemo();toast("บันทึกหมายเหตุแล้ว");return}
+  busy++;sync("busy","กำลังบันทึก");
+  const r=await cl.rpc("kc_note",{p_kitchen:KITCHEN,p_day:day,p_key:k,p_text:t||null});
+  busy--;
+  if(r.error){sync("err","บันทึกไม่สำเร็จ");toast(/bad_day/.test(r.error.message)?"แก้ได้แค่วันนี้กับเมื่อวาน":/not_allowed/.test(r.error.message)?"ไม่มีสิทธิ์แก้":"บันทึกหมายเหตุไม่สำเร็จ ลองอีกครั้ง");
+    try{await load()}catch(e){}render();return}
+  if(!busy){sync("","บันทึกแล้ว");meta[day]={at:new Date().toISOString(),by:myName}}
+}
+V.addEventListener("change",e=>{const n=e.target.dataset.n;if(n==null||e.target.readOnly)return;putNote(n,e.target.value.trim())});
 V.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.tagName==="INPUT")e.target.blur()});
 V.addEventListener("click",e=>{
   const s=e.target.closest("[data-start]");
   if(s){const [sheet,n]=s.dataset.start.split("|");const f=sheet==="front"?FRONT.find(x=>x.n===n):null;const c=sheet==="cold"?cold(day,n):front(day,f);
     const a=prompt("ตั้งต้นของ "+n+(f&&f.crate?" (นับเป็นขวด)":f&&f.u?" ("+f.u+")":"")+"\nเว้นว่าง = ให้ระบบคิดจากเมื่อวาน",c.fixed?c.start:"");
-    if(a===null)return;const x=a.trim()===""?null:Math.max(0,parseInt(a,10)||0);put(sheet,n,"start",x).then(render);render();return}
+    if(a===null)return;const x=a.trim()===""?null:Math.max(0,num2(a));put(sheet,n,"start",x).then(render);render();return}
   const b=e.target.closest("button[data-d]");if(!b)return;
-  const inp=b.parentNode.querySelector("input");setVal(b.dataset.k,String(Math.max(0,(parseInt(inp.value,10)||0)+Number(b.dataset.d))));render()});
+  const inp=b.parentNode.querySelector("input");setVal(b.dataset.k,String(Math.max(0,r2(num2(inp.value)+Number(b.dataset.d)))));render()});
 $("tabs").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;tab=b.dataset.t;render();scrollTo(0,0)});
 $("prev").onclick=()=>{day=addDay(day,-1);render()};
 $("next").onclick=()=>{if(day<TODAY()){day=addDay(day,1);render()}};
