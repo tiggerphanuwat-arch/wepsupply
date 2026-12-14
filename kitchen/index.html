@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#1C1716">
 <title>ครัวปลาทอด — Guide Focus Tigger</title>
 <link rel="manifest" href="../manifest.webmanifest">
@@ -104,6 +104,17 @@ textarea.note{min-height:72px;resize:vertical;display:block;margin:0 0 8px}
 .orow{flex-wrap:wrap}.orow .note{flex-basis:100%;margin-top:0}
 .nm small{display:block;font-size:12px;font-weight:500;color:var(--muted)}
 .tag.make{background:var(--good-soft);color:var(--good)}
+html,body{max-width:100%;overflow-x:hidden;touch-action:pan-y}
+main{min-width:0}
+.list{grid-template-columns:minmax(0,1fr)}
+@media (min-width:760px){.list{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.card,.orow,.box,.start,.calc,.ch{min-width:0;max-width:100%}
+.ins{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.ins.one{grid-template-columns:minmax(0,1fr)}.ins>*{min-width:0}
+.step{min-width:0}.step input{min-width:0;width:100%}
+.nm{min-width:0;overflow-wrap:anywhere}
+.ch{flex-wrap:wrap}.tag{max-width:100%;white-space:normal}
+.wrap{max-width:100%}
+input,textarea,.note{font-size:16px}
 .reset{margin-top:24px;border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:8px 14px;font-size:14px;color:var(--muted)}
 </style>
 <style>
@@ -257,7 +268,7 @@ function render(){
       '<div class="ins"><div class="box cold"><div class="lab">นำเข้า<span>ของมาส่ง</span></div>'+stepper("cold|"+n+"|in",r.in)+'</div>'+
       '<div class="box front"><div class="lab">เบิก<span>ไปหน้าครัว</span></div>'+stepper("cold|"+n+"|out",r.out)+'</div></div>'+
       '<div class="calc num"><div class="ln"><span>สรุป</span><b>'+c.sum+'</b><em>'+c.start+' + '+c.inn+'</em></div>'+
-      '<div class="ln u'+(bad?" bad":"")+'"><span>คงเหลือ</span><b>'+c.left+'</b><em>'+(bad?"เบิกเกินของที่มี":c.sum+' − '+c.out)+'</em></div>'+noteBox("cold|"+n)+'</div>'});
+      '<div class="ln u'+(bad?" bad":"")+'"><span>คงเหลือ</span><b>'+c.left+'</b><em>'+(bad?"เบิกเกินของที่มี":c.sum+' − '+c.out)+'</em></div></div>'+noteBox("cold|"+n)+'</div>'});
     h+='</div>'+dayNote();
   }
   if(tab==="front"){
@@ -272,7 +283,7 @@ function render(){
                :'<div class="box cold"><div class="lab">'+(f.make?"ทำเพิ่ม":"ซื้อเพิ่ม")+'<span>'+(f.u||"")+'</span></div>'+(f.crate?crateIn("buy",r.buy):stepper("front|"+f.n+"|buy",r.buy))+'</div>')+
         '<div class="box front"><div class="lab">คงเหลือ<span>นับจริง '+(f.u||"")+'</span></div>'+(f.crate?crateIn("left",r.left):stepper("front|"+f.n+"|left",r.left,"นับ"))+'</div></div>'+
         '<div class="calc num"><div class="ln"><span>สรุปยอด</span><b>'+fmt(c.sum,f)+'</b><em>'+c.start+' + '+c.buy+'</em></div>'+
-        '<div class="ln u'+(bad?" bad":"")+'"><span>ขายออก</span><b>'+(c.sold==null?"–":fmt(c.sold,f))+'</b><em>'+(c.sold==null?"รอนับคงเหลือ":bad?"นับได้มากกว่าที่มี":c.sum+' − '+c.counted)+'</em></div>'+noteBox("front|"+f.n)+'</div>'});
+        '<div class="ln u'+(bad?" bad":"")+'"><span>ขายออก</span><b>'+(c.sold==null?"–":fmt(c.sold,f))+'</b><em>'+(c.sold==null?"รอนับคงเหลือ":bad?"นับได้มากกว่าที่มี":c.sum+' − '+c.counted)+'</em></div></div>'+noteBox("front|"+f.n)+'</div>'});
     h+='</div>'+dayNote();
   }
   if(tab==="order"){
@@ -350,5 +361,6 @@ $("prev").onclick=()=>{day=addDay(day,-1);render()};
 $("next").onclick=()=>{if(day<TODAY()){day=addDay(day,1);render()}};
 boot().catch(e=>gate("<b>เกิดข้อผิดพลาด</b><div>"+esc(e.message||e)+"</div>"));
 </script>
+<script>document.addEventListener("gesturestart",e=>e.preventDefault());document.addEventListener("touchmove",e=>{if(e.touches.length>1)e.preventDefault()},{passive:false})</script>
 </body>
 </html>
