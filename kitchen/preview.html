@@ -115,6 +115,7 @@ main{min-width:0}
 .ch{flex-wrap:wrap}.tag{max-width:100%;white-space:normal}
 .wrap{max-width:100%}
 input,textarea,.note{font-size:16px}
+.othbtn{display:block;margin-top:10px;border:1px dashed var(--line);background:none;border-radius:10px;padding:6px 12px;font-size:14px;color:var(--muted)}
 .box.oth{margin-top:10px;background:var(--surface-2);border-color:var(--line)}.othrow{display:grid;gap:8px}.note.by{margin-top:0}
 .reset{margin-top:24px;border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:8px 14px;font-size:14px;color:var(--muted)}
 </style>
@@ -246,7 +247,9 @@ function stepper(key,val,ph,st){const ro=!editable();st=st||1;
 const noteVal=k=>{const R=D(day);return (R.notes&&R.notes[k])||""};
 const noteBox=k=>editable()?'<input class="note" data-n="'+esc(k)+'" placeholder="หมายเหตุ (ถ้ามี)" value="'+esc(noteVal(k))+'" maxlength="120">':(noteVal(k)?'<div class="daynote">'+esc(noteVal(k))+'</div>':"");
 const dayNote=()=>{const R=D(day);return '<h2>หมายเหตุของวัน</h2>'+(editable()?'<textarea class="note" data-n="day" placeholder="เช่น ของมาไม่ครบ ปลาไม่สด ฝนตกคนน้อย" maxlength="400">'+esc(noteVal("day"))+'</textarea>':(noteVal("day")?'<div class="daynote">'+esc(noteVal("day"))+'</div>':'<div class="muted" style="color:var(--muted)">ไม่มี</div>'))};
-const othBox=(sh,n,r)=>{const k="by|"+sh+"|"+n,w=noteVal(k);
+const othOpen=new Set();
+const othBox=(sh,n,r)=>{const k="by|"+sh+"|"+n,w=noteVal(k),has=r.oth!=null||w;
+  if(!has&&!othOpen.has(k))return editable()?'<button class="othbtn" data-oth="'+esc(k)+'">+ เบิกโดยคนอื่น</button>':"";
   return '<div class="box oth"><div class="lab">เบิกโดยคนอื่น<span>ไม่นับเป็นร้านใช้</span></div><div class="othrow">'+stepper(sh+"|"+n+"|oth",r.oth)+
     (editable()?'<input class="note by" data-n="'+esc(k)+'" placeholder="ใครเอาไป (เช่น เจ๊แก้ว)" value="'+esc(w)+'" maxlength="60">':(w?'<div class="daynote">'+esc(w)+'</div>':""))+'</div></div>'};
 const othTxt=(sh,n,c)=>c.oth?c.oth+(noteVal("by|"+sh+"|"+n)?" ("+esc(noteVal("by|"+sh+"|"+n))+")":""):"";
@@ -354,6 +357,8 @@ async function putNote(k,t){
 V.addEventListener("change",e=>{const n=e.target.dataset.n;if(n==null||e.target.readOnly)return;putNote(n,e.target.value.trim())});
 V.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.tagName==="INPUT")e.target.blur()});
 V.addEventListener("click",e=>{
+  const ob=e.target.closest("[data-oth]");
+  if(ob){othOpen.add(ob.dataset.oth);render();const inp=document.querySelector('[data-k="'+ob.dataset.oth.replace(/^by\|/,"").replace(/^(cold|front)\|(.*)$/,"$1|$2")+'|oth"]');if(inp)inp.focus();return}
   const s=e.target.closest("[data-start]");
   if(s){const [sheet,n]=s.dataset.start.split("|");const f=sheet==="front"?FRONT.find(x=>x.n===n):null;const c=sheet==="cold"?cold(day,n):front(day,f);
     const a=prompt("ตั้งต้นของ "+n+(f&&f.crate?" (นับเป็นขวด)":f&&f.u?" ("+f.u+")":"")+"\nเว้นว่าง = ให้ระบบคิดจากเมื่อวาน",c.fixed?c.start:"");
