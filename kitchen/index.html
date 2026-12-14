@@ -245,7 +245,7 @@ function render(){
   $("dl").textContent=th+(day===TODAY()?" (วันนี้)":"");
   $("next").disabled=day>=TODAY();
   $("prev").disabled=!boss&&!canSum&&day<=addDay(TODAY(),-1);
-  const T=[];if(canCount)T.push(["cold","ห้องเย็น","รับเข้า / เบิก"],["front","หน้าครัว","นับที่เหลือ"],["order","นับของสั่ง","4 เจ้า"]);if(canSum)T.push(["owner","สรุป","ของเหลือ / ขายออก"]);
+  const T=[];if(canCount)T.push(["cold","ห้องเย็น","รับเข้า / เบิก"],["front","หน้าครัว","นับที่เหลือ"],["order","นับของสั่ง","3 เจ้า"]);if(canSum)T.push(["owner","สรุป","ของเหลือ / ขายออก"]);
   $("tabs").style.gridTemplateColumns="repeat("+T.length+",1fr)";
   $("tabs").innerHTML=T.map(([k,l,s])=>'<button data-t="'+k+'" aria-pressed="'+(tab===k)+'">'+l+'<small>'+s+'</small></button>').join("");
   const m=meta[day];$("who").textContent=m&&m.by?"แก้ล่าสุด "+m.by+" · "+new Date(m.at).toLocaleTimeString("th-TH",{hour:"2-digit",minute:"2-digit"})+" น.":"";
