@@ -22,7 +22,7 @@
 :root{
   --bg:#FBF7F5; --surface:#FFFFFF; --surface-2:#F6ECE9; --line:#EADBD6;
   --ink:#1C1716; --muted:#6E625F; --accent:#C62828; --brand:#1C1716; --accent-ink:#FFFFFF; --accent-soft:#FDE8E6;
-  --sup:#806000; --market:#B4570B; --supply:#5B4FC4; --personal:#B83280; --office:#2B6CB0; --repair:#7A4A2A; --welfare:#0E7490; --benefit:#7C3AED;
+  --sup:#806000; --market:#B4570B; --supply:#5B4FC4; --personal:#B83280; --office:#2B6CB0; --repair:#7A4A2A; --welfare:#0E7490; --benefit:#7C3AED;--merit:#C2410C;
   --good:#167A3E; --good-soft:#DCF3E4; --bad:#B42318; --bad-soft:#FBE1DE; --warn:#B45309; --warn-soft:#FDEBD3; --blue:#1D4ED8;
   --font:"IBM Plex Sans Thai",-apple-system,"Sukhumvit Set","Thonburi",system-ui,sans-serif;
 
@@ -329,6 +329,7 @@ img.mark{object-fit:contain;background:none;border-radius:0}
 .rvlb{position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.88);display:grid;place-items:center;padding:16px;overflow:auto}.rvlb img{max-width:100%;max-height:calc(100vh - 80px);border-radius:8px}.rvlb button{position:fixed;top:calc(12px + env(safe-area-inset-top));right:12px}
 .rvt{font-size:22px;font-weight:700;line-height:1.1}.rvm b{font-size:16px}.rvm{display:grid;min-width:0}.rvm small{color:var(--muted);font-size:12px}.rvr{display:grid;gap:4px;justify-items:end}.rvtel{font-size:13px;font-weight:600;color:var(--accent)}
 .qform{display:grid;grid-template-columns:90px 1fr 1fr auto;gap:8px;margin-bottom:10px}@media (max-width:600px){.qform{grid-template-columns:90px 1fr}.qform .btn{grid-column:1/-1}}
+.mrpay{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:4px 0 10px}.mrpay button{min-height:40px;padding:4px 2px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-size:13px;font-weight:600;font-family:inherit}.mrpay button[aria-pressed=true]{background:var(--merit);border-color:var(--merit);color:#fff}
 .qaddbtn{width:100%;height:68px;border-radius:16px;border:0;background:var(--good);color:#fff;font-size:26px;font-weight:800;font-family:inherit;margin-bottom:12px;touch-action:manipulation}.qaddbtn:active{filter:brightness(.9)}
 .qchips{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:8px}.qchips button{height:56px;border-radius:14px;border:2px solid var(--line);background:var(--surface);color:var(--ink);font-size:24px;font-weight:700;font-family:inherit}.qchips button[aria-pressed=true]{background:var(--good);color:#fff;border-color:var(--good)}
 .qcall{grid-column:1/-1;display:flex;align-items:center;justify-content:center;height:46px;border-radius:14px;border:2px solid var(--good);color:var(--good);font-size:18px;font-weight:800;text-decoration:none}.qc .qcall+.qseat.half{margin-top:0}
@@ -433,7 +434,8 @@ const GROUPS={
   office:{t:"สำนักงาน",s:"ค่าใช้จ่ายอื่น",c:"#2B6CB0"},
   repair:{t:"ซ่อมแซม",s:"ค่าใช้จ่ายอื่น",c:"#8A5A00"},
   welfare:{t:"ค่าอาหารพนักงาน",s:"ค่าใช้จ่ายอื่น",c:"#0E7490"},
-  benefit:{t:"สวัสดิการ",s:"ค่าใช้จ่ายอื่น",c:"#7C3AED"}
+  benefit:{t:"สวัสดิการ",s:"ค่าใช้จ่ายอื่น",c:"#7C3AED"},
+  merit:{t:"ทำบุญ",s:"ค่าใช้จ่ายอื่น",c:"#C2410C"}
 };
 const CASHG=["market","supply","personal","office","repair","welfare","benefit"];
 const OTHERG=["personal","office","repair","welfare","benefit"];
@@ -815,7 +817,8 @@ function reqsAll(date){const out=[];for(const k in S.reqs)S.reqs[k].forEach(r=>{
 const reqsG=(date,g)=>reqsAll(date).filter(r=>gOf(r)===g);
 const CORE_NAMES=["ค่าวิน"];const coreByName=(g,n)=>g==="supply"&&CORE_NAMES.includes((n||"").trim());
 function totals(day,date){
-  const E=(day&&day.entries)||{};const t={sup:0,supPaid:0,supPend:0,payT:0,payC:0,coreT:0,coreC:0,drawer:0,supC:0,mktX:0,win:0,till:0,tillL:[]};CASHG.forEach(g=>t[g]=0);
+  const E=(day&&day.entries)||{};const t={sup:0,supPaid:0,supPend:0,payT:0,payC:0,coreT:0,coreC:0,drawer:0,supC:0,mktX:0,win:0,till:0,tillL:[],merit:0};CASHG.forEach(g=>t[g]=0);
+  Object.values((day&&day.sales&&day.sales.mr)||{}).forEach(x=>{if(x&&!x.deleted&&x.p==="till"&&Number(x.a)){t.till+=Number(x.a);t.tillL.push({n:x.n||"ทำบุญ",a:Number(x.a),by:x.by||""})}});
   const add=(g,a,p,nm)=>{t[g]+=a;if(p==="transfer")t.payT+=a;else t.payC+=a;const cn=coreByName(g,nm);if(cn)t.win+=a;if(GROUPS[g].core||cn){if(p==="transfer")t.coreT+=a;else t.coreC+=a}if(p==="cash"&&(g==="sup"||g==="market"||g==="supply"))t.drawer+=a;if(p==="cash"&&g==="sup")t.supC+=a};
   for(const id in E){const e=E[id];if(!e||e.deleted||e.amount==null||t[e.group]==null||e.group==="sup")continue;if(isTill(e.group,payE(e),e)){t.till+=e.amount;t.tillL.push({n:e.name||"",a:e.amount,by:e.by||""});continue}add(e.group,e.amount,payE(e),e.name);if(e.mkt&&OTHERG.includes(e.group)&&payE(e)==="cash")t.mktX+=e.amount}
   reqsAll(date).forEach(r=>{const g=gOf(r),a=r.amount||0,p=payR(r);if(isTill(g,p,r)){t.till+=a;t.tillL.push({n:r.name||"",a:a,by:r.staff?who(r.staff):""});return}add(g,a,p,r.name);if(r.mkt&&OTHERG.includes(g)&&p==="cash")t.mktX+=a;if(g==="sup"&&p==="transfer"){if(r.status==="paid")t.supPaid+=a;else t.supPend+=a}});
@@ -1665,8 +1668,8 @@ function salesCalc(day,date){
   const v=(day&&day.sales)||{},n=k=>Number(v[k])||0;
   const t=totals(day,date);
   const net=r2(n("sale")-n("shrimp")-n("glass")-n("squid"));
-  const lst=k=>Object.entries(v[k]||{}).filter(([i,x])=>x&&!x.deleted).map(([i,x])=>({id:i,n:x.n||"",a:Number(x.a)||0,by:x.by||"",mkt:!!x.mkt}));
-  const xo=lst("xo"),mr=lst("mr"),mrSum=r2(mr.reduce((s,x)=>s+x.a,0)),wf=lst("wf"),wfSum=r2(wf.reduce((s,x)=>s+x.a,0)),dr=lst("dr");const pool=dr.map(x=>({n:String(x.n||"").trim(),a:x.a})),drAuto=[];(t.tillL||[]).forEach((x,i)=>{const k=pool.findIndex(q=>q.n===String(x.n||"").trim()&&q.a===x.a);if(k>=0)pool.splice(k,1);else drAuto.push({id:"t"+i,n:x.n,a:x.a,by:x.by})});const drSum=r2(dr.reduce((s,x)=>s+x.a,0)+drAuto.reduce((s,x)=>s+x.a,0)+n("drw"));
+  const lst=k=>Object.entries(v[k]||{}).filter(([i,x])=>x&&!x.deleted).map(([i,x])=>({id:i,n:x.n||"",a:Number(x.a)||0,by:x.by||"",mkt:!!x.mkt,p:x.p||"cash"}));
+  const xo=lst("xo"),mr=lst("mr"),mrSum=r2(mr.reduce((s,x)=>s+(x.p==="till"?0:x.a),0)+(t.merit||0)),wf=lst("wf"),wfSum=r2(wf.reduce((s,x)=>s+x.a,0)),dr=lst("dr");const pool=dr.map(x=>({n:String(x.n||"").trim(),a:x.a})),drAuto=[];(t.tillL||[]).forEach((x,i)=>{const k=pool.findIndex(q=>q.n===String(x.n||"").trim()&&q.a===x.a);if(k>=0)pool.splice(k,1);else drAuto.push({id:"t"+i,n:x.n,a:x.a,by:x.by})});const drSum=r2(dr.reduce((s,x)=>s+x.a,0)+drAuto.reduce((s,x)=>s+x.a,0)+n("drw"));
   const oth=r2(xo.reduce((s,x)=>s+x.a,0)+n("other"));
   const B=othVal(day,date,"welfare"),D=r2(t.welfare+wfSum),W=Math.max(B,D);   // งบกับข้าวพนักงาน: รายละเอียดอยู่ในงบ ไม่บวกเพิ่ม (เกินงบจึงนับตามจริง)
   const oF=r2(othFixed(day,date)-B),othAll=r2(oF+oth+(t.other-t.welfare)+mrSum+W);
@@ -1678,14 +1681,24 @@ const RV_REQ=["sale","shrimp","glass","squid","cash","co","pe","card"];
 const rvMissing=day=>S.date>today()?[]:RV_REQ.filter(k=>!day||!day.sales||day.sales[k]==null);
 const rvIn=(k,l,v)=>(v!=null||S.date>today())?'<div class="morow"><label for="rv-'+k+'">'+l+byTag(((S.day&&S.day.by)||{})["s_"+k])+'</label><input class="inp num rv" id="rv-'+k+'" data-k="'+k+'" inputmode="decimal" placeholder="ไม่มี" value="'+(v?v:"")+'"><span></span></div>'
   :'<div class="morow miss"><label for="rv-'+k+'">'+l+'<small>ยังไม่ได้กรอก</small></label><input class="inp num rv" id="rv-'+k+'" data-k="'+k+'" inputmode="decimal" placeholder="ใส่ยอด" value=""><button type="button" class="btn sm" data-act="rvnone" data-k="'+k+'">ไม่มี</button></div>';
+const MR_PAY=[["cash","เงินสด"],["till","เงินในเก๊ะ"],["done","โอนแล้ว"],["transfer","รอโอน"]];
+function mrPay(id,v){const date=S.date,g=k=>document.getElementById("xo-"+id+"-"+k),cur=(((S.day&&S.day.sales)||{}).mr||{})[id]||{};
+  const n=((g("n")||{}).value||cur.n||"").trim(),a=num((g("a")||{}).value);
+  if(v!=="transfer"){store.patchDay(date,{sales:{mr:{[id]:{n,a,p:v}}}}).catch(fail);return}
+  if(!(a>0)){toast("ใส่ยอดก่อน แล้วค่อยเลือกรอโอน");return}
+  const d=S.dir.find(x=>x.name===n);
+  store.sendReq(reqBody("transfer",{group:"merit",date,supId:d?d.id:null,name:n||"ทำบุญ",amount:a,note:"",createdAt:Date.now()}))
+    .then(()=>store.patchDay(date,{sales:{mr:{[id]:{deleted:true}}}})).then(()=>toast("ย้ายไป “รอโอน” แล้ว")).catch(fail)}
 function xoHTML(c,key){
   const dr=key==="dr",mr=key==="mr",wf=key==="wf",list=c[key],sum=dr?c.drSum:mr?c.mrSum:wf?c.wfSum:c.oth,legacy=dr?c.v.drw:c.v.other;
   let h='<div class="xohd"><b>'+(dr?"เงินลิ้นชักที่ใช้ไป":mr?"ทำบุญ":wf?"กับข้าวพนักงาน (เพิ่มเติม)":"เพิ่มเอง")+'</b><span class="sub">'+(mr?"ไม่ต้องใส่ก็ได้ · แยกจากส่วนตัว":wf?"เพิ่มจากค่าอาหาร 1,500 ได้ ใส่ชื่อกับยอด":"ใส่ชื่อด้วย จะได้รู้ว่าคืออะไร")+'</span></div>';
   if(legacy!=null&&legacy!=="")h+='<div class="line"><span>'+(dr?"ยอดเดิม":"อื่นๆ (ยอดเดิม")+(dr?"":" ไม่มีชื่อ)")+'</span><span class="num">'+money(legacy)+'</span></div>';
   if(dr&&c.drAuto&&c.drAuto.length)h+=c.drAuto.map(x=>'<div class="xorow"><input class="inp" value="'+esc(x.n)+'" disabled aria-label="ชื่อรายการ"><input class="inp num" value="'+money0(x.a)+'" disabled aria-label="ยอด"><span></span></div><div class="by" style="margin:-4px 0 4px 4px"><span class="pill info" style="white-space:nowrap">เงินในเก๊ะ</span>'+(x.by?' โดย '+esc(x.by):'')+'</div>').join("");
-  h+=list.map(x=>'<div class="xorow"><input class="inp xo" id="xo-'+x.id+'-n" data-k="'+key+'" data-id="'+x.id+'" data-f="n" placeholder="ชื่อรายการ" value="'+esc(x.n)+'"><input class="inp num xo" id="xo-'+x.id+'-a" data-k="'+key+'" data-id="'+x.id+'" data-f="a" inputmode="decimal" placeholder="0" value="'+(x.a?x.a:"")+'"><button type="button" class="iconbtn" data-act="xodel" data-k="'+key+'" data-id="'+x.id+'" aria-label="ลบรายการนี้">✕</button></div>'+(wf?'<button type="button" class="chkrow" data-act="wfmkt" data-id="'+x.id+'" aria-pressed="'+!!x.mkt+'" style="margin:2px 0 4px"><i>✓</i><span>ใช้เงินตลาดจ่าย</span></button>':'')+(x.by?'<div class="by" style="margin:-4px 0 4px 4px">โดย '+esc(x.by)+'</div>':'')).join("");
+  h+=list.map(x=>'<div class="xorow"><input class="inp xo" id="xo-'+x.id+'-n" data-k="'+key+'" data-id="'+x.id+'" data-f="n" placeholder="ชื่อรายการ" value="'+esc(x.n)+'"><input class="inp num xo" id="xo-'+x.id+'-a" data-k="'+key+'" data-id="'+x.id+'" data-f="a" inputmode="decimal" placeholder="0" value="'+(x.a?x.a:"")+'"><button type="button" class="iconbtn" data-act="xodel" data-k="'+key+'" data-id="'+x.id+'" aria-label="ลบรายการนี้">✕</button></div>'+(mr?'<div class="mrpay">'+MR_PAY.map(([v,l])=>'<button type="button" data-act="mrpay" data-id="'+x.id+'" data-p="'+v+'" aria-pressed="'+(x.p===v)+'">'+l+'</button>').join("")+'</div>':'')+(wf?'<button type="button" class="chkrow" data-act="wfmkt" data-id="'+x.id+'" aria-pressed="'+!!x.mkt+'" style="margin:2px 0 4px"><i>✓</i><span>ใช้เงินตลาดจ่าย</span></button>':'')+(x.by?'<div class="by" style="margin:-4px 0 4px 4px">โดย '+esc(x.by)+'</div>':'')).join("");
+  const mq=mr?reqsG(S.date,"merit"):[];
+  h+=mq.map(r=>'<div class="req click" data-act="pay" data-staff="'+r.staff+'" data-id="'+r.id+'"><div class="nm">'+esc(r.name)+'</div><div class="amtv num">'+money(r.amount)+'</div><div class="meta">โอน</div>'+statusPill(r)+'</div>').join("");
   h+='<button type="button" class="btn sm" data-act="xoadd" data-k="'+key+'">+ เพิ่มรายการ'+(dr?"ที่ใช้ไป":mr?"ทำบุญ":wf?"กับข้าว":"อื่นๆ")+'</button>';
-  if(list.length||(dr&&c.drAuto&&c.drAuto.length))h+='<div class="line"><span>'+(dr?"รวมเงินลิ้นชักที่ใช้ไป":mr?"รวมทำบุญ":wf?"รวมกับข้าวเพิ่มเติม":"รวมอื่นๆ")+'</span><span class="num">'+money(sum)+'</span></div>';
+  if(list.length||mq.length||(dr&&c.drAuto&&c.drAuto.length))h+='<div class="line"><span>'+(dr?"รวมเงินลิ้นชักที่ใช้ไป":mr?"รวมทำบุญ":wf?"รวมกับข้าวเพิ่มเติม":"รวมอื่นๆ")+'</span><span class="num">'+money(sum)+'</span></div>';
   return h}
 function vRev(){
   const c=salesCalc(S.day,S.date),v=c.v,t=c.t,isT=S.date===today();
@@ -1713,7 +1726,7 @@ function salesMonth(per){
     if(c.diff<0){a.short-=c.diff;a.nS++}else if(c.diff>0){a.over+=c.diff;a.nO++}});
   for(const k in a)a[k]=r2(a[k]);return a}
 function meritMonth(){
-  const L=[];S.mdays.forEach(day=>{const sa=day.sales||{};Object.values(sa.mr||{}).forEach(x=>{if(x&&!x.deleted&&Number(x.a))L.push({d:day.date,n:x.n||"",a:Number(x.a)})});const o=day.oth&&day.oth.merit;if(o&&Number(o.a))L.push({d:day.date,n:"",a:Number(o.a)})});
+  const L=[];S.mdays.forEach(day=>{const sa=day.sales||{};reqsG(day.date,"merit").forEach(r=>{if(r.amount)L.push({d:day.date,n:r.name||"",a:r.amount})});Object.values(sa.mr||{}).forEach(x=>{if(x&&!x.deleted&&x.p!=="till"&&Number(x.a))L.push({d:day.date,n:x.n||"",a:Number(x.a)})});const o=day.oth&&day.oth.merit;if(o&&Number(o.a))L.push({d:day.date,n:"",a:Number(o.a)})});
   L.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0);return {L,total:r2(L.reduce((s,x)=>s+x.a,0))}}
 function meritSumHTML(){
   const m=meritMonth();if(!m.L.length)return"";
@@ -2411,7 +2424,7 @@ function onClick(e){
   else if(a==="moadd")store.patchMonth(S.month,{x:{[uid()]:{g:el.dataset.g,n:"",a:null}}}).catch(fail);
   else if(a==="model")store.patchMonth(S.month,{x:{[el.dataset.id]:{g:el.dataset.g,deleted:true}}}).catch(fail);
   else if(a==="mopaid"){const mc=monCalc(),id=el.dataset.id,k=el.dataset.k;if(id){const it=mc.groups.flatMap(g=>g.extras).find(z=>z.id===id);if(it)store.patchMonth(S.month,{x:{[id]:{g:it.g,n:it.n,a:it.a,paid:!it.paid,paidAt:Date.now()}}}).catch(fail)}else{const it=mc.groups.flatMap(g=>g.rows).find(z=>z.k===k);if(it)store.patchMonth(S.month,{v:{[k]:{a:it.a,paid:!it.paid,paidAt:Date.now()}}}).catch(fail)}}
-  else if(a==="xoadd")store.patchDay(S.date,{sales:{[el.dataset.k]:{[uid()]:Object.assign({n:"",a:null},el.dataset.k==="wf"?{mkt:true}:{})}}}).catch(fail);else if(a==="xodel")store.patchDay(S.date,{sales:{[el.dataset.k]:{[el.dataset.id]:{deleted:true}}}}).catch(fail);else if(a==="dprev")setDate(addD(S.date,-1));else if(a==="dnext")setDate(addD(S.date,1));
+  else if(a==="xoadd")store.patchDay(S.date,{sales:{[el.dataset.k]:{[uid()]:Object.assign({n:"",a:null},el.dataset.k==="wf"?{mkt:true}:{})}}}).catch(fail);else if(a==="xodel")store.patchDay(S.date,{sales:{[el.dataset.k]:{[el.dataset.id]:{deleted:true}}}}).catch(fail);else if(a==="mrpay")mrPay(el.dataset.id,el.dataset.p);else if(a==="dprev")setDate(addD(S.date,-1));else if(a==="dnext")setDate(addD(S.date,1));
   else if(a==="pyhol"){if(S.limited)return;const d=el.dataset.d,on=pyHol().includes(+d);pyPatch("payroll/m-"+S.month,{none:false,hol:{[d]:!on}}).catch(fail)}
   else if(a==="pynone"){if(S.limited)return;const on=!(S.pyCfg&&S.pyCfg.none),h={};if(on)for(let d=1;d<=pyDim(S.month);d++)h[d]=false;pyPatch("payroll/m-"+S.month,on?{none:true,hol:h}:{none:false}).catch(fail)}
   else if(a==="pyopen"){S.pyOpen=S.pyOpen||{};S.pyOpen[el.dataset.no]=!el.parentElement.open}
