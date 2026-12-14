@@ -1,7 +1,7 @@
 -- =====================================================================
 --  Guide Focus Tigger — สต็อกครัว (ครัวปลาทอด)  · รันต่อจาก setup-staff.sql · รันซ้ำได้
 --  1 แถว = 1 ครัว 1 วัน  data = {"cold":{"ขาหมู":{"in":5,"out":4}}, "front":{...}, "order":{...}}
---  สิทธิ์พนักงาน: perms.kitchen = ["count"] กรอกสต็อก (วันนี้ / เมื่อวาน) · ["sum"] ดูหน้าเจ้าของ
+--  สิทธิ์พนักงาน: perms.kitchen (ครัวปลาทอด) / perms.wok (ครัวผัด) = ["count"] กรอกสต็อก (วันนี้ / เมื่อวาน) · ["sum"] ดูหน้าเจ้าของ
 -- =====================================================================
 create table if not exists public.kc_day (
   kitchen    text not null default 'fry',
@@ -17,21 +17,23 @@ grant select on public.kc_day to authenticated;
 
 create or replace function public.kc_can() returns boolean
 language sql stable security definer set search_path = public as $$
-  select public.is_owner() or public.gft_can('kitchen','count') or public.gft_can('kitchen','sum')
+  select public.is_owner() or public.gft_can('kitchen','count') or public.gft_can('kitchen','sum') or public.gft_can('wok','count') or public.gft_can('wok','sum')
 $$;
 
 drop policy if exists kc_day_read on public.kc_day;
-create policy kc_day_read on public.kc_day for select to authenticated using (public.kc_can());
+create policy kc_day_read on public.kc_day for select to authenticated using (
+  public.is_owner() or public.gft_can(case kitchen when 'wok' then 'wok' else 'kitchen' end,'count') or public.gft_can(case kitchen when 'wok' then 'wok' else 'kitchen' end,'sum'));
 
 -- กรอกทีละช่อง (ไม่ทับกันเมื่อหลายคนกรอกพร้อมกัน) · p_val = null คือลบช่องนั้น
+-- 2026-12-15: เพิ่มครัวผัด (kitchen='wok', สิทธิ์ perms.wok = count / sum)
 -- 2026-12-14: ตัวเลขใส่ทศนิยมได้ (เช่น 5.7 กก.) จึงเปลี่ยนจาก integer เป็น numeric
 drop function if exists public.kc_set(text,date,text,text,text,integer);
 create or replace function public.kc_set(p_kitchen text, p_day date, p_sheet text, p_item text, p_field text, p_val numeric) returns void
 language plpgsql volatile security definer set search_path = public as $$
 declare nm text; boss boolean := public.is_owner(); today date := (now() at time zone 'Asia/Bangkok')::date;
 begin
-  if not (boss or public.gft_can('kitchen','count')) then raise exception 'not_allowed'; end if;
-  if p_kitchen not in ('fry') then raise exception 'bad_kitchen'; end if;
+  if p_kitchen not in ('fry','wok') then raise exception 'bad_kitchen'; end if;
+  if not (boss or public.gft_can(case p_kitchen when 'wok' then 'wok' else 'kitchen' end,'count')) then raise exception 'not_allowed'; end if;
   if p_sheet not in ('cold','front','order') or p_field not in ('in','out','buy','left','start','x','oth') then raise exception 'bad_field'; end if;
   if p_item is null or length(p_item) not between 1 and 60 then raise exception 'bad_item'; end if;
   if p_val is not null and (p_val < 0 or p_val > 100000) then raise exception 'bad_val'; end if;
@@ -57,8 +59,8 @@ create or replace function public.kc_note(p_kitchen text, p_day date, p_key text
 language plpgsql volatile security definer set search_path = public as $$
 declare nm text; boss boolean := public.is_owner(); today date := (now() at time zone 'Asia/Bangkok')::date; t text := nullif(btrim(coalesce(p_text,'')),'');
 begin
-  if not (boss or public.gft_can('kitchen','count')) then raise exception 'not_allowed'; end if;
-  if p_kitchen not in ('fry') then raise exception 'bad_kitchen'; end if;
+  if p_kitchen not in ('fry','wok') then raise exception 'bad_kitchen'; end if;
+  if not (boss or public.gft_can(case p_kitchen when 'wok' then 'wok' else 'kitchen' end,'count')) then raise exception 'not_allowed'; end if;
   if p_key is null or length(p_key) not between 1 and 80 then raise exception 'bad_item'; end if;
   if t is not null and length(t) > 400 then raise exception 'bad_val'; end if;
   if p_day > today or (not boss and p_day < today - 1) then raise exception 'bad_day'; end if;
