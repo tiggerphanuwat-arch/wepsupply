@@ -32,7 +32,7 @@ declare nm text; boss boolean := public.is_owner(); today date := (now() at time
 begin
   if not (boss or public.gft_can('kitchen','count')) then raise exception 'not_allowed'; end if;
   if p_kitchen not in ('fry') then raise exception 'bad_kitchen'; end if;
-  if p_sheet not in ('cold','front','order') or p_field not in ('in','out','buy','left','start','x') then raise exception 'bad_field'; end if;
+  if p_sheet not in ('cold','front','order') or p_field not in ('in','out','buy','left','start','x','oth') then raise exception 'bad_field'; end if;
   if p_item is null or length(p_item) not between 1 and 60 then raise exception 'bad_item'; end if;
   if p_val is not null and (p_val < 0 or p_val > 100000) then raise exception 'bad_val'; end if;
   if p_day > today or (not boss and p_day < today - 1) then raise exception 'bad_day'; end if;
