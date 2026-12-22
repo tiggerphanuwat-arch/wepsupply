@@ -1214,7 +1214,7 @@ function plHTML(){
     line("กำไรขั้นต้น",c.gross,"ยอดขายร้าน − ต้นทุนวัตถุดิบจริง",1)+
     c.exp.map(x=>line(x[0],x[1],x[2])).join("")+
     line("รวมค่าใช้จ่ายทั้งหมด",c.total,"",1)+
-    '<div class="plnet'+(c.net<0?' neg':'')+'"><span>กำไรสุทธิทั้งหมด</span><b class="num">'+money(c.net)+'</b></div><button type="button" class="btn block" data-act="mpdf" style="margin-top:10px">'+IC.pdf+'PDF สรุปเดือน</button></div></div>'}
+    '<div class="plnet'+(c.net<0?' neg':'')+'"><span>กำไรสุทธิทั้งหมด</span><b class="num">'+money(c.net)+'</b></div><button type="button" class="btn block" data-act="mpdf" style="margin-top:10px">'+IC.pdf+'PDF สรุปเดือน</button><button type="button" class="btn block" data-act="mimg" style="margin-top:8px">🖼 บันทึกเป็นรูปภาพ</button></div></div>'}
 function vMon(){
   const m=fxCalc(),due=S.month<=today().slice(0,7);
   let h='<div class="datebar"><button class="iconbtn" data-act="mprev" aria-label="เดือนก่อน">'+IC.prev+'</button><div class="datelabel">'+esc(thM(S.month))+'</div><button class="iconbtn" data-act="mnext" aria-label="เดือนถัดไป">'+IC.next+'</button></div>';
@@ -1918,7 +1918,7 @@ function vSum(){
     if(sc){const rows=Object.values(by).filter(r=>r.g===sc.g).sort((a,b)=>b.a-a.a);const top=rows.length?rows[0].a:0;
       h+='<div class="sec g-'+sc.g+'"><div class="sec-h"><div><h2>'+esc(GROUPS[sc.g].t)+'</h2><div class="sub">'+rows.length+' รายชื่อ · เรียงจากจ่ายมากสุด</div></div><div class="tot num">'+money(sc.a)+'</div></div>'+(rows.length?'<div class="tw"><table><thead><tr><th>รายชื่อ</th><th class="tr">ครั้ง</th><th class="tr">บาท</th></tr></thead><tbody>'+rows.map(r=>'<tr><td style="white-space:normal">'+esc(r.n)+'<div class="hb"><i style="width:'+(top?r.a/top*100:0)+'%;background:'+gvar(r.g)+'"></i></div></td><td class="tr num">'+r.c+'</td><td class="tr num">'+money(r.a)+'</td></tr>').join("")+'</tbody></table></div>':'<div class="empty">ไม่มีรายการ</div>')+'</div>'}
   }
-  return h+'<div class="two"><button class="btn" data-act="copym">คัดลอกสรุปเดือนนี้</button>'+(S.limited||S.asst?'':'<button class="btn" data-act="mpdf">'+IC.pdf+'PDF สรุปเดือน</button>')+'</div></div></div>';
+  return h+'<div class="two"><button class="btn" data-act="copym">คัดลอกสรุปเดือนนี้</button>'+(S.limited||S.asst?'':'<button class="btn" data-act="mpdf">'+IC.pdf+'PDF สรุปเดือน</button><button class="btn" data-act="mimg">🖼 รูปสรุปเดือน</button>')+'</div></div></div>';
 }
 
 /* popups */
@@ -2511,7 +2511,7 @@ async function makePdf(){
   const url=c.toDataURL("image/jpeg",.9);
   pop('<h3>ใบค่าใช้จ่ายวันนี้</h3><div class="popsub">บันทึกไฟล์ไม่ได้ในหน้าจอนี้ กดค้างที่รูปเพื่อบันทึก แล้วสั่งปริ้นจากแอปรูปภาพ</div><img src="'+url+'" alt="ใบค่าใช้จ่าย" style="width:100%;border:1px solid var(--line);border-radius:8px"><button class="btn block" id="x">ปิด</button>',p=>p.querySelector("#x").addEventListener("click",close));
 }
-async function makeMonthPdf(){
+async function makeMonthPdf(fmt){
   if(S.limited||S.asst)return;toast("กำลังสร้าง PDF…");
   try{await document.fonts.ready}catch(e){}
   const W=1240,H=1754,M=56,RH=34,F=(w,z)=>w+" "+z+'px "IBM Plex Sans Thai","Thonburi",sans-serif',pages=[];
@@ -2579,8 +2579,9 @@ async function makeMonthPdf(){
   {const pp=plPay();table("เงินเดือนที่ต้องจ่าย",[{h:"ชื่อ",w:4,l:1},{h:"เบิกเงิน/เสื้อ",w:1.6},{h:"จ่ายสุทธิ",w:1.6}],(pp.list||[]).sort((a,b)=>b.net-a.net).map(r=>[r.name,nz(r.adv),nz(r.net)]),["รวม",nz(r2(pp.adv)),nz(r2(pp.net))]);
    if(pp.todo){x.fillStyle="#B3261E";x.font=F(500,18);x.fillText("⚠ ยังคิดเงินไม่ครบ "+pp.todo+" คน",M,y);y+=30}}
   pages.forEach((q,i)=>{const g=q.getContext("2d");g.fillStyle="#6F6647";g.font=F(400,14);g.textBaseline="middle";g.textAlign="left";g.fillText("Guide Focus Tigger · พิมพ์เมื่อ "+new Date().toLocaleString("th-TH"),M,H-M/2);g.textAlign="right";g.fillText("หน้า "+(i+1)+"/"+pages.length,W-M,H-M/2)});
-  const blob=jpegPdf(pages),fname="สรุปเดือน-"+S.month+".pdf";
-  if(DL){try{await DL.save({filename:fname,data:blob});toast("บันทึก PDF แล้ว ("+pages.length+" หน้า)");return}catch(e){if(e&&e.code==="declined")return}}
+  if(fmt==="img"&&DL){try{for(let i=0;i<pages.length;i++){const b=await new Promise(r=>pages[i].toBlob(r,"image/jpeg",.92));await DL.save({filename:"สรุปเดือน-"+S.month+"-หน้า"+(i+1)+".jpg",data:b})}toast("บันทึกรูปแล้ว "+pages.length+" รูป");return}catch(e){if(e&&e.code==="declined")return}}
+  const blob=fmt==="img"?null:jpegPdf(pages),fname="สรุปเดือน-"+S.month+".pdf";
+  if(DL&&blob){try{await DL.save({filename:fname,data:blob});toast("บันทึก PDF แล้ว ("+pages.length+" หน้า)");return}catch(e){if(e&&e.code==="declined")return}}
   pop('<h3>สรุปรายเดือน · '+pages.length+' หน้า</h3><div class="popsub">บันทึกไฟล์ไม่ได้ในหน้าจอนี้ กดค้างที่รูปแต่ละหน้าเพื่อบันทึก</div>'+pages.map((q,i)=>'<img src="'+q.toDataURL("image/jpeg",.85)+'" alt="หน้า '+(i+1)+'" style="width:100%;border:1px solid var(--line);border-radius:8px;margin-bottom:8px">').join("")+'<button class="btn block" id="x">ปิด</button>',pp=>pp.querySelector("#x").addEventListener("click",close))}
 function jpegPdf(canvas){
   const cvs=Array.isArray(canvas)?canvas:[canvas],N=cvs.length;
@@ -2705,7 +2706,7 @@ function onClick(e){
   else if(a==="dnew")editPop(null);
   else if(a==="cat"){S.cat=S.cat===el.dataset.g?null:el.dataset.g;render()}else if(a==="goto"){S.tab="day";setDate(el.dataset.date);window.scrollTo(0,0)}
   else if(a==="copy")copy(dayText());else if(a==="copym")copy(monthText());
-  else if(a==="pdf")makePdf();else if(a==="mpdf")makeMonthPdf();
+  else if(a==="pdf")makePdf();else if(a==="mpdf")makeMonthPdf();else if(a==="mimg")makeMonthPdf("img");
   else if(a==="mine")minePop(id);
   else if(a==="splitreq")splitReqPop(el.dataset.sp);
   else if(a==="splitmine")splitMinePop(el.dataset.sp);
