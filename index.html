@@ -1190,6 +1190,38 @@ function cat2HTML(){
     '<tr style="font-weight:700"><td>รวม</td>'+c.tot.map(v=>'<td class="tr num">'+money(v)+'</td>').join("")+'</tr></tbody></table></div></div>'+
     '<div class="sec"><div class="sec-h"><div><h2>รายการประจำเดือน</h2><div class="sub">ค่าเช่า · ครอบครัว · ค่าน้ำไฟ · ค่าแชร์ · หนี้สิน · ภาษี · เงินเดือนลูกน้อง</div></div></div><div class="tw"><table><thead><tr><th>หมวด</th><th>รายการ</th><th class="tr">บาท</th></tr></thead><tbody>'+
     (f.out.length?f.out.map(x=>'<tr><td>'+esc(x.g)+'</td><td style="white-space:normal">'+esc(x.n)+'</td><td class="tr num">'+money(x.a)+'</td></tr>').join("")+f.order.filter(g=>f.tot[g]).map(g=>'<tr style="font-weight:700"><td colspan="2">รวม'+esc(g)+'</td><td class="tr num">'+money(f.tot[g])+'</td></tr>').join(""):'<tr><td colspan="3" class="empty">ยังไม่มีรายการ</td></tr>')+'</tbody></table></div></div>'}
+/* ใบสรุปแบบตารางกระดาษ 3 ใบ (เส้นตารางครบ · เลขชิดขวาตรงหัวคอลัมน์) ใช้ทั้งบันทึกรูปและ PDF */
+function catSheets(){
+  const W=1240,H=1754,M=44,F=(w,z)=>w+" "+z+'px "IBM Plex Sans Thai","Thonburi",sans-serif',out=[];
+  const nz=v=>v?money0(v):"",dim=pyDim(S.month),dd=i=>S.month+"-"+pad(i);
+  const sheet=(no,title,cols,rows,foot,boldRows)=>{
+    const cv=document.createElement("canvas");cv.width=W;cv.height=H;cv._t="2."+no;const x=cv.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,W,H);x.textBaseline="middle";
+    x.fillStyle="#2A2410";x.font=F(700,34);x.fillText(title,M,M+18);x.font=F(500,22);x.fillStyle="#6F6647";x.fillText(thM(S.month)+" · ใบที่ "+no+"/3",M,M+58);
+    const top=M+92,tw=W-M*2,sw=cols.reduce((a,c)=>a+c.w,0),cx=[M];cols.forEach(c=>cx.push(cx[cx.length-1]+tw*c.w/sw));
+    const n=rows.length+(foot?1:0)+1,avail=H-top-70,rh=Math.max(26,Math.min(48,Math.floor(avail/n))),hh=Math.min(rh*1.5,64),fz=rh>=40?21:rh>=32?18:15;
+    const fit=(t,w,z,b)=>{let q=z;x.font=F(b?700:400,q);while(q>12&&x.measureText(t).width>w){q--;x.font=F(b?700:400,q)}return t};
+    const put=(i,t,y,h,b)=>{t=String(t==null?"":t);if(!t)return;const w=cx[i+1]-cx[i]-16;fit(t,w,fz,b);if(cols[i].l){x.textAlign="left";x.fillText(t,cx[i]+8,y+h/2)}else{x.textAlign="right";x.fillText(t,cx[i+1]-8,y+h/2)}x.textAlign="left"};
+    /* หัวตาราง 2 บรรทัดถ้ายาว */
+    x.fillStyle="#9CCB5E";x.fillRect(M,top,tw,hh);x.fillStyle="#1F2A10";
+    cols.forEach((c,i)=>{const w=cx[i+1]-cx[i]-12;x.font=F(700,fz+1);const parts=x.measureText(c.h).width>w&&c.h.includes(" ")?c.h.split(" "):[c.h];
+      parts.forEach((t,k)=>{fit(t,w,fz+1,true);x.textAlign="center";x.fillText(t,(cx[i]+cx[i+1])/2,top+hh*(parts.length===1?.5:(k?.72:.28)));x.textAlign="left"})});
+    let y=top+hh;
+    rows.forEach((r,ri)=>{const b=boldRows&&boldRows.has(ri);x.fillStyle=b?"#EFE8CC":ri%2?"#F7F3E4":"#fff";x.fillRect(M,y,tw,rh);x.fillStyle="#2A2410";r.forEach((t,i)=>put(i,t,y,rh,b));y+=rh});
+    if(foot){x.fillStyle="#D9E8C0";x.fillRect(M,y,tw,rh);x.fillStyle="#1F2A10";foot.forEach((t,i)=>put(i,t,y,rh,true));y+=rh}
+    /* เส้นตาราง */
+    x.strokeStyle="#6F6A55";x.lineWidth=1.5;x.beginPath();
+    let yy=top;const ys=[top,top+hh];for(let k=0;k<n-1;k++)ys.push(top+hh+rh*(k+1));
+    ys.forEach(v=>{x.moveTo(M,v);x.lineTo(M+tw,v)});cx.forEach(v=>{x.moveTo(v,top);x.lineTo(v,y)});x.stroke();
+    x.lineWidth=2.5;x.strokeRect(M,top,tw,y-top);x.lineWidth=1;
+    out.push(cv)};
+  const c1=catDays(),c2=catDays2(),m1=new Map(c1.rows.map(r=>[r.date,r])),m2=new Map(c2.rows.map(r=>[r.date,r]));
+  const R1=[],R2=[];for(let i=1;i<=dim;i++){const d=dd(i),a=m1.get(d),b=m2.get(d);R1.push([i,a?nz(a.raw):"",a?nz(a.gas):"",a?nz(a.mkt):"",a?nz(a.rep):""]);R2.push([i,...(b?b.v.map(nz):["","","","","",""])])}
+  sheet(1,"สรุปรายวัน: วัตถุดิบ · แก๊ส · การตลาด · ซ่อมแซม",[{h:"วันที่",w:1,l:1},{h:"วัตถุดิบ",w:2},{h:"แก๊ส",w:1.5},{h:"การตลาด",w:1.5},{h:"ซ่อมแซม",w:1.5}],R1,["รวม",nz(c1.tot.raw),nz(c1.tot.gas),nz(c1.tot.mkt),nz(c1.tot.rep)]);
+  sheet(2,"สรุปรายวัน: ส่วนตัว · แม่บ้าน · นักดนตรี · สำนักงาน · ทำบุญ · สวัสดิการ",[{h:"วันที่",w:1,l:1},{h:"ส่วนตัว",w:1.4},{h:"แม่บ้าน",w:1.3},{h:"นักดนตรี",w:1.4},{h:"สำนักงาน",w:1.4},{h:"ทำบุญ",w:1.3},{h:"สวัสดิการ",w:1.4}],R2,["รวม",...c2.tot.map(nz)]);
+  const f=catFix(),R3=[],B=new Set();let all=0;
+  f.order.forEach(g=>{const it=f.out.filter(z=>z.g===g);if(!it.length)return;it.forEach(z=>R3.push([g,z.n,nz(z.a)]));B.add(R3.length);R3.push(["รวม"+g,"",nz(f.tot[g])]);all+=f.tot[g]});
+  sheet(3,"รายการประจำเดือน: ค่าเช่า · ครอบครัว · น้ำไฟ · แชร์ · หนี้สิน · ภาษี · เงินเดือน",[{h:"หมวด",w:1.6,l:1},{h:"รายการ",w:3.4,l:1},{h:"บาท",w:1.6}],R3,["รวมทั้งหมด","",nz(r2(all))],B);
+  return out}
 function catHTML(){
   if(S.limited||S.asst)return"";
   const c=catDays(),nz=v=>v?money(v):"";
@@ -2578,7 +2610,7 @@ async function makeMonthPdf(fmt,only){
   page("7. เงินเดือนลูกน้อง (หน้าเงินเดือน)");
   {const pp=plPay();table("เงินเดือนที่ต้องจ่าย",[{h:"ชื่อ",w:4,l:1},{h:"เบิกเงิน/เสื้อ",w:1.6},{h:"จ่ายสุทธิ",w:1.6}],(pp.list||[]).sort((a,b)=>b.net-a.net).map(r=>[r.name,nz(r.adv),nz(r.net)]),["รวม",nz(r2(pp.adv)),nz(r2(pp.net))]);
    if(pp.todo){x.fillStyle="#B3261E";x.font=F(500,18);x.fillText("⚠ ยังคิดเงินไม่ครบ "+pp.todo+" คน",M,y);y+=30}}
-  if(only==="cat"){const k=pages.filter(q=>/^2\.[12]/.test(q._t));pages.length=0;k.forEach(q=>pages.push(q))}
+  {const sh=catSheets();if(only==="cat"){pages.length=0;sh.forEach(q=>pages.push(q))}else{const i=pages.findIndex(q=>/^2\.[12]/.test(q._t));if(i>=0){for(let k=pages.length-1;k>=0;k--)if(/^2\.[12]/.test(pages[k]._t))pages.splice(k,1);pages.splice(i,0,...sh)}}}
   const tag=only==="cat"?"-รายวันแยกหมวด":"";
   pages.forEach((q,i)=>{const g=q.getContext("2d");g.fillStyle="#6F6647";g.font=F(400,14);g.textBaseline="middle";g.textAlign="left";g.fillText("Guide Focus Tigger · พิมพ์เมื่อ "+new Date().toLocaleString("th-TH"),M,H-M/2);g.textAlign="right";g.fillText("หน้า "+(i+1)+"/"+pages.length,W-M,H-M/2)});
   if(fmt==="img"&&DL){try{for(let i=0;i<pages.length;i++){const b=await new Promise(r=>pages[i].toBlob(r,"image/jpeg",.92));await DL.save({filename:"สรุปเดือน-"+S.month+tag+"-หน้า"+(i+1)+".jpg",data:b})}toast("บันทึกรูปแล้ว "+pages.length+" รูป");return}catch(e){if(e&&e.code==="declined")return}}
