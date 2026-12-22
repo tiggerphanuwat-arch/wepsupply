@@ -1196,7 +1196,7 @@ function catSheets(){
   const nz=v=>v?money0(v):"",dim=pyDim(S.month),dd=i=>S.month+"-"+pad(i);
   const sheet=(no,title,cols,rows,foot,boldRows)=>{
     const cv=document.createElement("canvas");cv.width=W;cv.height=H;cv._t="2."+no;const x=cv.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,W,H);x.textBaseline="middle";
-    x.fillStyle="#2A2410";x.font=F(700,34);x.fillText(title,M,M+18);x.font=F(500,22);x.fillStyle="#6F6647";x.fillText(thM(S.month)+" · ใบที่ "+no+"/3",M,M+58);
+    x.fillStyle="#2A2410";x.font=F(700,34);x.fillText(title,M,M+18);x.font=F(500,22);x.fillStyle="#6F6647";x.fillText(thM(S.month)+" · ใบที่ "+no+"/4",M,M+58);
     const top=M+92,tw=W-M*2,sw=cols.reduce((a,c)=>a+c.w,0),cx=[M];cols.forEach(c=>cx.push(cx[cx.length-1]+tw*c.w/sw));
     const n=rows.length+(foot?1:0)+1,avail=H-top-70,rh=Math.max(26,Math.min(48,Math.floor(avail/n))),hh=Math.min(rh*1.5,64),fz=rh>=40?21:rh>=32?18:15;
     const fit=(t,w,z,b)=>{let q=z;x.font=F(b?700:400,q);while(q>12&&x.measureText(t).width>w){q--;x.font=F(b?700:400,q)}return t};
@@ -1218,9 +1218,11 @@ function catSheets(){
   const R1=[],R2=[];for(let i=1;i<=dim;i++){const d=dd(i),a=m1.get(d),b=m2.get(d);R1.push([i,a?nz(a.raw):"",a?nz(a.gas):"",a?nz(a.mkt):"",a?nz(a.rep):""]);R2.push([i,...(b?b.v.map(nz):["","","","","",""])])}
   sheet(1,"สรุปรายวัน: วัตถุดิบ · แก๊ส · การตลาด · ซ่อมแซม",[{h:"วันที่",w:1,l:1},{h:"วัตถุดิบ",w:2},{h:"แก๊ส",w:1.5},{h:"การตลาด",w:1.5},{h:"ซ่อมแซม",w:1.5}],R1,["รวม",nz(c1.tot.raw),nz(c1.tot.gas),nz(c1.tot.mkt),nz(c1.tot.rep)]);
   sheet(2,"สรุปรายวัน: ส่วนตัว · แม่บ้าน · นักดนตรี · สำนักงาน · ทำบุญ · สวัสดิการ",[{h:"วันที่",w:1,l:1},{h:"ส่วนตัว",w:1.4},{h:"แม่บ้าน",w:1.3},{h:"นักดนตรี",w:1.4},{h:"สำนักงาน",w:1.4},{h:"ทำบุญ",w:1.3},{h:"สวัสดิการ",w:1.4}],R2,["รวม",...c2.tot.map(nz)]);
-  const f=catFix(),R3=[],B=new Set();let all=0;
-  f.order.forEach(g=>{const it=f.out.filter(z=>z.g===g);if(!it.length)return;it.forEach(z=>R3.push([g,z.n,nz(z.a)]));B.add(R3.length);R3.push(["รวม"+g,"",nz(f.tot[g])]);all+=f.tot[g]});
-  sheet(3,"รายการประจำเดือน: ค่าเช่า · ครอบครัว · น้ำไฟ · แชร์ · หนี้สิน · ภาษี · เงินเดือน",[{h:"หมวด",w:1.6,l:1},{h:"รายการ",w:3.4,l:1},{h:"บาท",w:1.6}],R3,["รวมทั้งหมด","",nz(r2(all))],B);
+  const f=catFix();let all=0;f.order.forEach(g=>all+=f.tot[g]||0);
+  const part=(no,title,gs,last)=>{const R=[],B=new Set();let sub=0;gs.forEach(g=>{const it=f.out.filter(z=>z.g===g);if(!it.length)return;it.forEach(z=>R.push([g,z.n,nz(z.a)]));B.add(R.length);R.push(["รวม"+g,"",nz(f.tot[g])]);sub+=f.tot[g]});
+    sheet(no,title,[{h:"หมวด",w:1.6,l:1},{h:"รายการ",w:3.4,l:1},{h:"บาท",w:1.6}],R,[last?"รวมทั้งหมด (ใบที่ 3+4)":"รวมใบนี้","",nz(r2(last?all:sub))],B)};
+  part(3,"รายการประจำเดือน (1): ค่าเช่า · ครอบครัว · ค่าน้ำไฟ",["ค่าเช่า","ครอบครัว","ค่าน้ำไฟ"],false);
+  part(4,"รายการประจำเดือน (2): ค่าแชร์ · หนี้สิน · ภาษี · เงินเดือนลูกน้อง",["ค่าแชร์","หนี้สิน","ภาษี","เงินเดือนลูกน้อง"],true);
   return out}
 function catHTML(){
   if(S.limited||S.asst)return"";
@@ -2610,7 +2612,7 @@ async function makeMonthPdf(fmt,only){
   page("7. เงินเดือนลูกน้อง (หน้าเงินเดือน)");
   {const pp=plPay();table("เงินเดือนที่ต้องจ่าย",[{h:"ชื่อ",w:4,l:1},{h:"เบิกเงิน/เสื้อ",w:1.6},{h:"จ่ายสุทธิ",w:1.6}],(pp.list||[]).sort((a,b)=>b.net-a.net).map(r=>[r.name,nz(r.adv),nz(r.net)]),["รวม",nz(r2(pp.adv)),nz(r2(pp.net))]);
    if(pp.todo){x.fillStyle="#B3261E";x.font=F(500,18);x.fillText("⚠ ยังคิดเงินไม่ครบ "+pp.todo+" คน",M,y);y+=30}}
-  {const sh=catSheets();if(only==="cat"){pages.length=0;sh.forEach(q=>pages.push(q))}else{const i=pages.findIndex(q=>/^2\.[12]/.test(q._t));if(i>=0){for(let k=pages.length-1;k>=0;k--)if(/^2\.[12]/.test(pages[k]._t))pages.splice(k,1);pages.splice(i,0,...sh)}}}
+  {const sh=catSheets();if(only==="cat"){pages.length=0;sh.forEach(q=>pages.push(q))}else{const i=pages.findIndex(q=>/^2\.[1-4]/.test(q._t));if(i>=0){for(let k=pages.length-1;k>=0;k--)if(/^2\.[1-4]/.test(pages[k]._t))pages.splice(k,1);pages.splice(i,0,...sh)}}}
   const tag=only==="cat"?"-รายวันแยกหมวด":"";
   pages.forEach((q,i)=>{const g=q.getContext("2d");g.fillStyle="#6F6647";g.font=F(400,14);g.textBaseline="middle";g.textAlign="left";g.fillText("Guide Focus Tigger · พิมพ์เมื่อ "+new Date().toLocaleString("th-TH"),M,H-M/2);g.textAlign="right";g.fillText("หน้า "+(i+1)+"/"+pages.length,W-M,H-M/2)});
   if(fmt==="img"){const L=[];for(let i=0;i<pages.length;i++){const b=await new Promise(r=>pages[i].toBlob(r,"image/jpeg",.92));L.push({filename:"สรุปเดือน-"+S.month+tag+"-หน้า"+(i+1)+".jpg",data:b,url:URL.createObjectURL(b)})}
