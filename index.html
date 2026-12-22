@@ -1118,9 +1118,9 @@ const PL_AUTO_FROM="2026-12";
 const PL_SALES=[["sale","ยอดขายทั้งหมด"],["shrimp","ยอดขายร้านค้าหนม"],["glass","ยอดขายร้านผลไม้"],["squid","ยอดขายร้านหมึกบด"]];
 function plPay(){
   const att=S.pyAtt,hol=pyHol(),emps=pyEmps(),out={net:0,adv:0,todo:0,n:0,wait:S.pyAtt===undefined||S.pyCfg===undefined};if(out.wait)return out;
-  const add=(r,ok)=>{out.n++;if(!ok){out.todo++;return}out.net+=r.net;out.adv+=r.adv||0};
-  if(att)Object.keys(emps).forEach(no=>{const e=emps[no],a=att.emps&&att.emps[no];if(!a)return;const pt=e.type==="pt",ex=pyEx(no),c=pt?pyCardPT(no,e,a,ex,"",hol):pyCardFT(no,e,a,hol,ex,"");add(c.r,c.r&&(!pt||c.r.ready))});
-  pyMen().forEach(mm=>{const c=pyCardMan(mm,"");add(c.r,c.r.ready)});
+  out.list=[];const add=(r,ok,nm)=>{out.n++;if(!ok){out.todo++;return}out.net+=r.net;out.adv+=r.adv||0;out.list.push({name:nm||"",net:r.net,adv:r.adv||0})};
+  if(att)Object.keys(emps).forEach(no=>{const e=emps[no],a=att.emps&&att.emps[no];if(!a)return;const pt=e.type==="pt",ex=pyEx(no),c=pt?pyCardPT(no,e,a,ex,"",hol):pyCardFT(no,e,a,hol,ex,"");add(c.r,c.r&&(!pt||c.r.ready),a.name)});
+  pyMen().forEach(mm=>{const c=pyCardMan(mm,"");add(c.r,c.r.ready,mm.name)});
   return out}
 function plCalc(){
   const m=S.month,pl=(S.mon&&S.mon.pl)||{},auto=m>=PL_AUTO_FROM,sales={};let saleDays=0;
@@ -2478,45 +2478,84 @@ async function makePdf(){
 async function makeMonthPdf(){
   if(S.limited||S.asst)return;toast("กำลังสร้าง PDF…");
   try{await document.fonts.ready}catch(e){}
-  const W=1240,H=1754,M=56;const cv=document.createElement("canvas");cv.width=W;cv.height=H;const x=cv.getContext("2d");
-  const F=(w,z)=>w+" "+z+'px "IBM Plex Sans Thai","Thonburi",sans-serif';
-  x.fillStyle="#fff";x.fillRect(0,0,W,H);x.textBaseline="middle";
+  const W=1240,H=1754,M=56,RH=34,F=(w,z)=>w+" "+z+'px "IBM Plex Sans Thai","Thonburi",sans-serif',pages=[];
+  let cv,x,y;
+  const page=sub=>{cv=document.createElement("canvas");cv.width=W;cv.height=H;x=cv.getContext("2d");pages.push(cv);x.fillStyle="#fff";x.fillRect(0,0,W,H);x.textBaseline="middle";
+    x.fillStyle="#2A2410";x.font=F(700,34);x.fillText("สรุปรายเดือน "+thM(S.month),M,M+20);x.font=F(500,22);x.fillStyle="#806000";x.fillText(sub||"",M,M+62);x.fillStyle="#2A2410";y=M+110};
+  const sec=t=>{if(y>H-M-RH*3)page("(ต่อ)");x.fillStyle="#806000";x.fillRect(M,y,W-M*2,5);x.fillStyle="#2A2410";x.font=F(700,24);x.fillText(t,M,y+30);y+=58};
+  /* ตาราง: cols=[{h,w(ส่วน),l(ชิดซ้าย)}] */
+  const table=(title,cols,rows,foot)=>{sec(title);const tw=W-M*2,sw=cols.reduce((a,c)=>a+c.w,0),cx=[];let ax=M;cols.forEach(c=>{cx.push(ax);ax+=tw*c.w/sw});cx.push(M+tw);
+    const cell=(i,t,bold)=>{x.font=F(bold?700:400,16);const w=cx[i+1]-cx[i]-12;let tx=String(t==null?"":t);while(tx.length>1&&x.measureText(tx).width>w)tx=tx.slice(0,-1);if(cols[i].l){x.textAlign="left";x.fillText(tx,cx[i]+6,y+RH/2)}else{x.textAlign="right";x.fillText(tx,cx[i+1]-6,y+RH/2)}x.textAlign="left"};
+    const head=()=>{x.fillStyle="#F3EEDC";x.fillRect(M,y,tw,RH);x.fillStyle="#2A2410";cols.forEach((c,i)=>cell(i,c.h,true));y+=RH};
+    head();rows.forEach((r,ri)=>{if(y>H-M-RH*2){page("(ต่อ)");head()}if(ri%2){x.fillStyle="#FAF7EC";x.fillRect(M,y,tw,RH)}x.fillStyle="#2A2410";r.forEach((t,i)=>cell(i,t,false));y+=RH});
+    if(foot){if(y>H-M-RH*2){page("(ต่อ)");head()}x.fillStyle="#EFE8CC";x.fillRect(M,y,tw,RH);x.fillStyle="#2A2410";foot.forEach((t,i)=>cell(i,t,true));y+=RH}
+    if(!rows.length){x.fillStyle="#6F6647";x.font=F(400,16);x.fillText("ไม่มีข้อมูล",M+6,y+RH/2);y+=RH}
+    y+=26};
+  const nz=v=>v?money0(v):"–";
   const c=plCalc(),A=monthAgg(),T=A.tot,cs=A.cs;
-  x.fillStyle="#2A2410";x.font=F(700,38);x.fillText("สรุปรายเดือน "+thM(S.month),M,M+22);
-  x.font=F(400,16);x.fillStyle="#6F6647";x.textAlign="right";x.fillText("พิมพ์เมื่อ "+new Date().toLocaleString("th-TH"),W-M,M+22);x.textAlign="left";
-  const colW=(W-M*2-40)/2,lx=M,rx=M+colW+40;
-  const col=(X,Y,title,rows)=>{x.fillStyle="#806000";x.fillRect(X,Y,colW,6);x.fillStyle="#2A2410";x.font=F(700,26);x.fillText(title,X,Y+34);let y=Y+72;
-    rows.forEach(r=>{if(r==="-"){x.strokeStyle="#D9D2B8";x.beginPath();x.moveTo(X,y-16);x.lineTo(X+colW,y-16);x.stroke();return}
-      const [l,v,o]=r,b=o&&o.b,sub=o&&o.s;x.fillStyle=o&&o.c||"#2A2410";x.font=F(b?700:400,b?21:19);x.fillText(l,X+(sub?18:0),y);x.textAlign="right";x.fillText(v==null?"":money(v),X+colW,y);x.textAlign="left";
-      if(sub){x.font=F(400,14);x.fillStyle="#6F6647"}y+=b?40:34});return y};
+  /* หน้า 1: สรุป */
+  page("1. สรุปเดือนและงบกำไรสุทธิ");
+  const colW=(W-M*2-40)/2,lx=M,rx=M+colW+40,y0=y;
+  const col=(X,Y,title,rows)=>{x.fillStyle="#806000";x.fillRect(X,Y,colW,6);x.fillStyle="#2A2410";x.font=F(700,26);x.fillText(title,X,Y+34);let yy=Y+72;
+    rows.forEach(r=>{if(r==="-"){x.strokeStyle="#D9D2B8";x.beginPath();x.moveTo(X,yy-16);x.lineTo(X+colW,yy-16);x.stroke();return}
+      const [l,v,o]=r,b=o&&o.b;x.fillStyle=o&&o.c||"#2A2410";x.font=F(b?700:400,b?21:19);x.fillText(l,X,yy);x.textAlign="right";x.fillText(v==null?"":money(v),X+colW,yy);x.textAlign="left";yy+=b?40:34});return yy};
   const L=[];PL_SALES.forEach(([k,l],i)=>L.push([(i?"− ":"")+l,c.sales[k]]));
   L.push("-",["ยอดขายร้าน",c.shop,{b:1}],["ค่าวัตถุดิบรายวัน (ซัพ+ตลาด+ค่าวิน)",c.buy],["− ต้นทุนสินค้าคงเหลือในสต๊อก",c.stock],["รวมต้นทุนวัตถุดิบจริง",c.cost,{b:1}],"-",["กำไรขั้นต้น",c.gross,{b:1}],"-");
   c.exp.forEach(r=>L.push([r[0],r[1]]));
   L.push("-",["รวมค่าใช้จ่ายทั้งหมด",c.total,{b:1}],"-",["กำไรสุทธิทั้งหมด",c.net,{b:1,c:c.net<0?"#B3261E":"#1B7F3B"}]);
-  const yL=col(lx,M+70,"งบกำไรสุทธิ",L);
+  const yl=col(lx,y0,"งบกำไรสุทธิ",L);
   const R=["sup",...CASHG].filter(g=>T[g]).map(g=>[GROUPS[g].t,T[g]]);
   R.push("-",["รวมทุกอย่าง",T.all,{b:1}],["จ่ายโดยโอน",T.payT],["จ่ายเงินสด",T.payC],["ค่าใช้จ่ายร้าน (ซัพ+ตลาด+ค่าวิน)",T.core]);
   if(T.till)R.push(["เงินในเก๊ะ (แยกต่างหาก)",T.till]);
   if(cs.counted)R.push("-",["เงินหายรวม",cs.short,{c:cs.short?"#B3261E":null}],["เงินเกินรวม",cs.over]);
-  col(rx,M+70,"ค่าใช้จ่ายแยกตามหมวด (จากรายวัน)",R);
-  x.fillStyle="#6F6647";x.font=F(400,14);x.fillText("Guide Focus Tigger",M,H-M/2);
-  const blob=jpegPdf(cv),fname="สรุปเดือน-"+S.month+".pdf";
-  if(DL){try{await DL.save({filename:fname,data:blob});toast("บันทึก PDF แล้ว");return}catch(e){if(e&&e.code==="declined")return}}
-  const url=cv.toDataURL("image/jpeg",.9);
-  pop('<h3>สรุปรายเดือน</h3><div class="popsub">บันทึกไฟล์ไม่ได้ในหน้าจอนี้ กดค้างที่รูปเพื่อบันทึก</div><img src="'+url+'" alt="สรุปรายเดือน" style="width:100%;border-radius:8px"><button class="btn block" id="x">ปิด</button>',p=>p.querySelector("#x").addEventListener("click",close))}
+  const yr=col(rx,y0,"ค่าใช้จ่ายแยกตามหมวด (จากรายวัน)",R);y=Math.max(yl,yr)+10;
+  /* 2. รายวัน */
+  const dates=Object.keys(A.per).sort();
+  const sum=(k)=>r2(dates.reduce((a,d)=>a+(A.per[d][k]||0),0));
+  page("2. ค่าใช้จ่ายรายวัน (หน้ารายวัน)");
+  table("ค่าใช้จ่ายรายวัน",[{h:"วันที่",w:1.2,l:1},{h:"ซัพ",w:1.3},{h:"ตลาด",w:1.3},{h:"วัสดุ",w:1.2},{h:"อื่นๆ",w:1.2},{h:"รวม",w:1.4},{h:"โอน",w:1.3},{h:"เงินสด",w:1.3}],
+    dates.map(d=>{const t=A.per[d];return [thDs(d),nz(t.sup),nz(t.market),nz(t.supply),nz(t.other),nz(t.all),nz(t.payT),nz(t.payC)]}),["รวม",nz(sum("sup")),nz(sum("market")),nz(sum("supply")),nz(sum("other")),nz(sum("all")),nz(sum("payT")),nz(sum("payC"))]);
+  /* 3. ยอดขาย */
+  const sd=S.mdays.filter(d=>d.sales&&d.sales.sale!=null).sort((a,b)=>a.date<b.date?-1:1);
+  page("3. ยอดขายรายวัน (หน้ายอดขาย)");
+  {const rows=sd.map(d=>{const q=salesCalc(d,d.date),v=q.v;return [thDs(d.date),nz(q.sale),nz(v.shrimp),nz(v.glass),nz(v.squid),nz(q.net),nz(v.cash),nz(v.co),nz(v.pe),nz(v.card),nz(v.dep),q.diff==null?"–":(q.diff===0?"ตรง":money0(q.diff))]});
+   const sm=k=>r2(sd.reduce((a,d)=>a+(Number((d.sales||{})[k])||0),0));
+   table("ยอดขายและการรับเงิน",[{h:"วันที่",w:1.1,l:1},{h:"ยอดขาย",w:1.3},{h:"กุ้ง",w:1},{h:"แก้ว",w:1},{h:"หมึกบด",w:1},{h:"สุทธิ",w:1.3},{h:"เงินสด",w:1.2},{h:"โอน บ.",w:1.2},{h:"โอน บุคคล",w:1.3},{h:"บัตร",w:1.1},{h:"มัดจำ",w:1.1},{h:"เกิน/ขาด",w:1.2}],rows,["รวม",nz(sm("sale")),nz(sm("shrimp")),nz(sm("glass")),nz(sm("squid")),nz(r2(sm("sale")-sm("shrimp")-sm("glass")-sm("squid"))),nz(sm("cash")),nz(sm("co")),nz(sm("pe")),nz(sm("card")),nz(sm("dep")),""])}
+  /* 4. ค่าใช้จ่ายอื่นๆ รายวัน */
+  page("4. ค่าใช้จ่ายอื่นๆ รายวัน");
+  {const od=dates.map(d=>{const q=salesCalc(S.mdays.find(z=>z.date===d),d);return {d,v:[q.W,q.mrSum,q.oth,q.wk,q.othAll].map(r2)}});
+   table("ค่าใช้จ่ายอื่นๆ รายวัน",[{h:"วันที่",w:1.1,l:1},{h:"ค่าอาหารพนง.",w:1.4},{h:"ทำบุญ",w:1.1},{h:"หน้ายอดขาย",w:1.3},{h:"พนง.รายวัน",w:1.3},{h:"รวมอื่นๆ",w:1.3}],
+    od.map(o=>[thDs(o.d),...o.v.map(nz)]),["รวม",...[0,1,2,3,4].map(i=>nz(r2(od.reduce((a,o)=>a+o.v[i],0))))])}
+  /* 5. ประจำเดือน */
+  page("5. ค่าใช้จ่ายประจำเดือน (หน้าประจำเดือน)");
+  {const fx=fxCalc();fx.groups.forEach(g=>{table(g.t,[{h:"รายการ",w:4,l:1},{h:"ยอด",w:1.5},{h:"สถานะ",w:1.5}],g.rows.filter(r=>r.a||r.label).map(r=>[r.label||"(ไม่มีชื่อ)",nz(r.a),r.paid?"จ่ายแล้ว":"ยังไม่จ่าย"]),["รวม",nz(g.sub),""])});
+   table("รวมค่าใช้จ่ายประจำเดือนทั้งหมด",[{h:"",w:4,l:1},{h:"ยอด",w:1.5},{h:"",w:1.5}],[["จ่ายแล้ว",nz(fx.paidSum),""],["ยังไม่จ่าย",nz(fx.unpaid),""]],["รวม",nz(fx.total),""])}
+  /* 6. รายชื่อทั้งเดือน */
+  page("6. ยอดแยกตามรายชื่อทั้งเดือน");
+  ["sup","market","supply",...OTHERG].forEach(g=>{const rows=Object.values(A.by).filter(r=>r.g===g).sort((a,b)=>b.a-a.a);if(!rows.length)return;table(GROUPS[g].t,[{h:"ชื่อ",w:4,l:1},{h:"ครั้ง",w:1},{h:"ยอดรวม",w:2}],rows.map(r=>[r.n||"(ไม่มีชื่อ)",r.c,money0(r2(r.a))]),["รวม",rows.reduce((a,r)=>a+r.c,0),money0(r2(rows.reduce((a,r)=>a+r.a,0)))])});
+  /* 7. เงินเดือนลูกน้อง */
+  page("7. เงินเดือนลูกน้อง (หน้าเงินเดือน)");
+  {const pp=plPay();table("เงินเดือนที่ต้องจ่าย",[{h:"ชื่อ",w:4,l:1},{h:"เบิกเงิน/เสื้อ",w:1.6},{h:"จ่ายสุทธิ",w:1.6}],(pp.list||[]).sort((a,b)=>b.net-a.net).map(r=>[r.name,nz(r.adv),nz(r.net)]),["รวม",nz(r2(pp.adv)),nz(r2(pp.net))]);
+   if(pp.todo){x.fillStyle="#B3261E";x.font=F(500,18);x.fillText("⚠ ยังคิดเงินไม่ครบ "+pp.todo+" คน",M,y);y+=30}}
+  pages.forEach((q,i)=>{const g=q.getContext("2d");g.fillStyle="#6F6647";g.font=F(400,14);g.textBaseline="middle";g.textAlign="left";g.fillText("Guide Focus Tigger · พิมพ์เมื่อ "+new Date().toLocaleString("th-TH"),M,H-M/2);g.textAlign="right";g.fillText("หน้า "+(i+1)+"/"+pages.length,W-M,H-M/2)});
+  const blob=jpegPdf(pages),fname="สรุปเดือน-"+S.month+".pdf";
+  if(DL){try{await DL.save({filename:fname,data:blob});toast("บันทึก PDF แล้ว ("+pages.length+" หน้า)");return}catch(e){if(e&&e.code==="declined")return}}
+  pop('<h3>สรุปรายเดือน · '+pages.length+' หน้า</h3><div class="popsub">บันทึกไฟล์ไม่ได้ในหน้าจอนี้ กดค้างที่รูปแต่ละหน้าเพื่อบันทึก</div>'+pages.map((q,i)=>'<img src="'+q.toDataURL("image/jpeg",.85)+'" alt="หน้า '+(i+1)+'" style="width:100%;border:1px solid var(--line);border-radius:8px;margin-bottom:8px">').join("")+'<button class="btn block" id="x">ปิด</button>',pp=>pp.querySelector("#x").addEventListener("click",close))}
 function jpegPdf(canvas){
-  const b64=canvas.toDataURL("image/jpeg",.9).split(",")[1];const bin=atob(b64);const img=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)img[i]=bin.charCodeAt(i);
+  const cvs=Array.isArray(canvas)?canvas:[canvas],N=cvs.length;
   const enc=s=>{const u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i)&255;return u};
   const parts=[],offs=[];let len=0;const put=u=>{parts.push(u);len+=u.length};
   const obj=(n,body)=>{offs[n]=len;put(enc(n+" 0 obj\n"+body+"\nendobj\n"))};
   put(enc("%PDF-1.4\n%\xE2\xE3\xCF\xD3\n"));
   obj(1,"<< /Type /Catalog /Pages 2 0 R >>");
-  obj(2,"<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
-  obj(3,"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>");
-  offs[4]=len;put(enc("4 0 obj\n<< /Type /XObject /Subtype /Image /Width "+canvas.width+" /Height "+canvas.height+" /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length "+img.length+" >>\nstream\n"));put(img);put(enc("\nendstream\nendobj\n"));
-  const cs="q 571.28 0 0 807.95 12 16.97 cm /Im0 Do Q";   /* เว้นขอบกระดาษเพิ่ม เครื่องพิมพ์ไม่ตัดขอบ */obj(5,"<< /Length "+cs.length+" >>\nstream\n"+cs+"\nendstream");
-  const xref=len;let xr="xref\n0 6\n0000000000 65535 f \n";for(let i=1;i<=5;i++)xr+=String(offs[i]).padStart(10,"0")+" 00000 n \n";
-  put(enc(xr+"trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n"+xref+"\n%%EOF\n"));
+  obj(2,"<< /Type /Pages /Kids ["+cvs.map((_,i)=>(3+i*3)+" 0 R").join(" ")+"] /Count "+N+" >>");
+  cvs.forEach((cn,i)=>{const b64=cn.toDataURL("image/jpeg",.9).split(",")[1],bin=atob(b64),img=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)img[k]=bin.charCodeAt(k);
+    const pg=3+i*3,im=pg+1,ct=pg+2;
+    obj(pg,"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /XObject << /Im0 "+im+" 0 R >> >> /Contents "+ct+" 0 R >>");
+    offs[im]=len;put(enc(im+" 0 obj\n<< /Type /XObject /Subtype /Image /Width "+cn.width+" /Height "+cn.height+" /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length "+img.length+" >>\nstream\n"));put(img);put(enc("\nendstream\nendobj\n"));
+    const cs="q 571.28 0 0 807.95 12 16.97 cm /Im0 Do Q";   /* เว้นขอบกระดาษเพิ่ม เครื่องพิมพ์ไม่ตัดขอบ */obj(ct,"<< /Length "+cs.length+" >>\nstream\n"+cs+"\nendstream")});
+  const tot=3+N*3,xref=len;let xr="xref\n0 "+tot+"\n0000000000 65535 f \n";for(let i=1;i<tot;i++)xr+=String(offs[i]).padStart(10,"0")+" 00000 n \n";
+  put(enc(xr+"trailer\n<< /Size "+tot+" /Root 1 0 R >>\nstartxref\n"+xref+"\n%%EOF\n"));
   return new Blob(parts,{type:"application/pdf"});
 }
 
