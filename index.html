@@ -1188,10 +1188,10 @@ function catGrid(){
   const dim=pyDim(S.month),c2=catDays2(),f=catFix(),m2=new Map(c2.rows.map(r=>[r.date,r]));
   const stack=g=>f.out.filter(z=>z.g===g).map(z=>z.a);
   const mk=defs=>{const cols=defs.map(([h,t,k])=>{const v=[];
-      if(t==="d"){for(let i=1;i<=dim;i++){const r=m2.get(S.month+"-"+pad(i));v.push(r?r.v[k]:0)}}else{const st=stack(k);for(let i=0;i<dim;i++)v.push(st[i]||0)}
+      if(t==="p"){const pp=plPay();for(let i=0;i<dim;i++)v.push(i===0?r2((pp.net||0)+(pp.adv||0)):0)}else if(t==="d"){for(let i=1;i<=dim;i++){const r=m2.get(S.month+"-"+pad(i));v.push(r?r.v[k]:0)}}else{const st=stack(k);for(let i=0;i<dim;i++)v.push(st[i]||0)}
       return {h,v,tot:r2(v.reduce((a,x)=>a+x,0))}});
     return cols};
-  return {a:mk([["ส่วนตัว","d",0],["แม่บ้าน","d",1],["นักดนตรี","d",2],["สำนักงาน","d",3],["ทำบุญ","d",4],["สวัสดิการ","d",5]]),dim}}
+  return {a:mk([["ส่วนตัว","d",0],["แม่บ้าน","d",1],["นักดนตรี","d",2],["สำนักงาน","d",3],["ทำบุญ","d",4],["เงินเดือนลูกน้อง","p"],["สวัสดิการ","d",5]]),dim}}
 function cat2HTML(){
   const G=catGrid(),nz=v=>v?money(v):"";
   const tbl=(cols,t)=>'<div class="sec"><div class="sec-h"><div><h2>'+t+'</h2><div class="sub">วันที่ 1–'+G.dim+'</div></div></div><div class="tw"><table><thead><tr><th>วันที่</th>'+cols.map(c=>'<th class="tr">'+esc(c.h)+'</th>').join("")+'</tr></thead><tbody>'+
@@ -1226,7 +1226,7 @@ function catSheets(){
   sheet(1,"สรุปรายวัน: วัตถุดิบ · แก๊ส · การตลาด · ซ่อมแซม",[{h:"วันที่",w:1,l:1},{h:"วัตถุดิบ",w:2},{h:"แก๊ส",w:1.5},{h:"การตลาด",w:1.5},{h:"ซ่อมแซม",w:1.5}],R1,["รวม",nz(c1.tot.raw),nz(c1.tot.gas),nz(c1.tot.mkt),nz(c1.tot.rep)]);
   const G=catGrid(),sh=(no,title,cols)=>{const rows=Array.from({length:dim},(_,i)=>[i+1,...cols.map(c=>nz(c.v[i]))]);
     sheet(no,title,[{h:"วันที่",w:1,l:1},...cols.map(c=>({h:c.h,w:1.4}))],rows,["รวม",...cols.map(c=>nz(c.tot))])};
-  sh(2,"สรุปรายวัน: ส่วนตัว · แม่บ้าน · นักดนตรี · สำนักงาน · ทำบุญ · สวัสดิการ",G.a);
+  sh(2,"สรุปรายวัน: ส่วนตัว · แม่บ้าน · นักดนตรี · สำนักงาน · ทำบุญ · เงินเดือน · สวัสดิการ",G.a);
   return out}
 function catHTML(){
   if(S.limited||S.asst)return"";
