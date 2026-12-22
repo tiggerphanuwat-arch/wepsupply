@@ -1179,7 +1179,7 @@ function catDays2(){
   return {rows,tot}}
 function catFix(){
   const fx=fxCalc(),want=[["rent","ค่าเช่า"],["fam","ครอบครัว"],["k_king","ครอบครัว"],["k_guide","ครอบครัว"],["k_focus","ครอบครัว"],["k_tigger","ครอบครัว"],["k_fresh","ครอบครัว"],["util","ค่าน้ำไฟ"],["share","ค่าแชร์"],["debt","หนี้สิน"],["tax","ภาษี"]],out=[];
-  want.forEach(([k,t])=>{const g=fx.groups.find(z=>z.k===k);if(!g)return;g.rows.forEach(r=>{if(r.a)out.push({g:t,n:(k.startsWith("k_")?g.t+" ":"")+(r.label||"(ไม่มีชื่อ)"),a:r.a})})});
+  want.forEach(([k,t])=>{const g=fx.groups.find(z=>z.k===k);if(!g)return;g.rows.forEach(r=>{if(r.a){const ts=r.paid&&r.paidAt?r.paidAt:r.at,dt=ts?ymd(new Date(ts)):"";out.push({g:t,n:(k.startsWith("k_")?g.t+" ":"")+(r.label||"(ไม่มีชื่อ)"),a:r.a,day:dt.slice(0,7)===S.month?+dt.slice(8,10):1})}})});
   {const pp=plPay();(pp.list||[]).forEach(r=>{const a=r2(r.net+r.adv);if(a)out.push({g:"เงินเดือนลูกน้อง",n:r.name||"(ไม่มีชื่อ)",a})})}
   const order=["ค่าเช่า","ครอบครัว","ค่าน้ำไฟ","ค่าแชร์","หนี้สิน","ภาษี","เงินเดือนลูกน้อง"],tot={};out.forEach(x=>tot[x.g]=r2((tot[x.g]||0)+x.a));
   out.sort((a,b)=>order.indexOf(a.g)-order.indexOf(b.g));return {out,tot,order}}
@@ -1188,22 +1188,23 @@ function catGrid(){
   const dim=pyDim(S.month),c2=catDays2(),f=catFix(),m2=new Map(c2.rows.map(r=>[r.date,r]));
   const stack=g=>f.out.filter(z=>z.g===g).map(z=>z.a);
   const mk=defs=>{const cols=defs.map(([h,t,k])=>{const v=[];
-      if(t==="p"){const pp=plPay();for(let i=0;i<dim;i++)v.push(i===0?r2((pp.net||0)+(pp.adv||0)):0)}else if(t==="d"){for(let i=1;i<=dim;i++){const r=m2.get(S.month+"-"+pad(i));v.push(r?r.v[k]:0)}}else{const st=stack(k);for(let i=0;i<dim;i++)v.push(st[i]||0)}
+      if(t==="p"){const pp=plPay();for(let i=0;i<dim;i++)v.push(i===0?r2((pp.net||0)+(pp.adv||0)):0)}else if(t==="d"){for(let i=1;i<=dim;i++){const r=m2.get(S.month+"-"+pad(i));v.push(r?r.v[k]:0)}}else{for(let i=1;i<=dim;i++)v.push(r2(f.out.filter(z=>z.g===k&&Math.min(z.day,dim)===i).reduce((a,z)=>a+z.a,0)))}
       return {h,v,tot:r2(v.reduce((a,x)=>a+x,0))}});
     return cols};
-  return {a:mk([["ส่วนตัว","d",0],["แม่บ้าน","d",1],["นักดนตรี","d",2],["สำนักงาน","d",3],["ทำบุญ","d",4],["เงินเดือนลูกน้อง","p"],["สวัสดิการ","d",5]]),dim}}
+  return {a:mk([["ส่วนตัว","d",0],["ค่าเช่า","s","ค่าเช่า"],["แม่บ้าน","d",1],["นักดนตรี","d",2],["สำนักงาน","d",3],["ครอบครัว","s","ครอบครัว"],["ภาษี","s","ภาษี"]]),
+    b:mk([["ทำบุญ","d",4],["ค่าน้ำไฟ","s","ค่าน้ำไฟ"],["เงินเดือนลูกน้อง","p"],["ค่าแชร์","s","ค่าแชร์"],["หนี้สิน","s","หนี้สิน"],["สวัสดิการ","d",5]]),dim}}
 function cat2HTML(){
   const G=catGrid(),nz=v=>v?money(v):"";
   const tbl=(cols,t)=>'<div class="sec"><div class="sec-h"><div><h2>'+t+'</h2><div class="sub">วันที่ 1–'+G.dim+'</div></div></div><div class="tw"><table><thead><tr><th>วันที่</th>'+cols.map(c=>'<th class="tr">'+esc(c.h)+'</th>').join("")+'</tr></thead><tbody>'+
     Array.from({length:G.dim},(_,i)=>'<tr><td>'+(i+1)+'</td>'+cols.map(c=>'<td class="tr num">'+nz(c.v[i])+'</td>').join("")+'</tr>').join("")+
     '<tr style="font-weight:700"><td>รวม</td>'+cols.map(c=>'<td class="tr num">'+money(c.tot)+'</td>').join("")+'</tr></tbody></table></div></div>';
-  return tbl(G.a,"สรุปรายวัน · ส่วนตัว / แม่บ้าน / นักดนตรี / สำนักงาน / ทำบุญ / สวัสดิการ")}
+  return tbl(G.a,"สรุปใบที่ 2 · ส่วนตัว / ค่าเช่า / แม่บ้าน / นักดนตรี / สำนักงาน / ครอบครัว / ภาษี")+tbl(G.b,"สรุปใบที่ 3 · ทำบุญ / ค่าน้ำไฟ / เงินเดือน / ค่าแชร์ / หนี้สิน / สวัสดิการ")}
 function catSheets(){
   const W=1240,H=1754,M=44,F=(w,z)=>w+" "+z+'px "IBM Plex Sans Thai","Thonburi",sans-serif',out=[];
   const nz=v=>v?money0(v):"",dim=pyDim(S.month),dd=i=>S.month+"-"+pad(i);
   const sheet=(no,title,cols,rows,foot,boldRows)=>{
     const cv=document.createElement("canvas");cv.width=W;cv.height=H;cv._t="2."+no;const x=cv.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,W,H);x.textBaseline="middle";
-    x.fillStyle="#2A2410";x.font=F(700,34);x.fillText(title,M,M+18);x.font=F(500,22);x.fillStyle="#6F6647";x.fillText(thM(S.month)+" · ใบที่ "+no+"/2",M,M+58);
+    x.fillStyle="#2A2410";x.font=F(700,34);x.fillText(title,M,M+18);x.font=F(500,22);x.fillStyle="#6F6647";x.fillText(thM(S.month)+" · ใบที่ "+no+"/3",M,M+58);
     const top=M+92,tw=W-M*2,sw=cols.reduce((a,c)=>a+c.w,0),cx=[M];cols.forEach(c=>cx.push(cx[cx.length-1]+tw*c.w/sw));
     const n=rows.length+(foot?1:0)+1,avail=H-top-70,rh=Math.max(26,Math.min(48,Math.floor(avail/n))),hh=Math.min(rh*1.5,64),fz=rh>=40?21:rh>=32?18:15;
     const fit=(t,w,z,b)=>{let q=z;x.font=F(b?700:400,q);while(q>12&&x.measureText(t).width>w){q--;x.font=F(b?700:400,q)}return t};
@@ -1226,7 +1227,8 @@ function catSheets(){
   sheet(1,"สรุปรายวัน: วัตถุดิบ · แก๊ส · การตลาด · ซ่อมแซม",[{h:"วันที่",w:1,l:1},{h:"วัตถุดิบ",w:2},{h:"แก๊ส",w:1.5},{h:"การตลาด",w:1.5},{h:"ซ่อมแซม",w:1.5}],R1,["รวม",nz(c1.tot.raw),nz(c1.tot.gas),nz(c1.tot.mkt),nz(c1.tot.rep)]);
   const G=catGrid(),sh=(no,title,cols)=>{const rows=Array.from({length:dim},(_,i)=>[i+1,...cols.map(c=>nz(c.v[i]))]);
     sheet(no,title,[{h:"วันที่",w:1,l:1},...cols.map(c=>({h:c.h,w:1.4}))],rows,["รวม",...cols.map(c=>nz(c.tot))])};
-  sh(2,"สรุปรายวัน: ส่วนตัว · แม่บ้าน · นักดนตรี · สำนักงาน · ทำบุญ · เงินเดือน · สวัสดิการ",G.a);
+  sh(2,"สรุปรายวัน: ส่วนตัว · ค่าเช่า · แม่บ้าน · นักดนตรี · สำนักงาน · ครอบครัว · ภาษี",G.a);
+  sh(3,"สรุปรายวัน: ทำบุญ · ค่าน้ำไฟ · เงินเดือน · ค่าแชร์ · หนี้สิน · สวัสดิการ",G.b);
   return out}
 function catHTML(){
   if(S.limited||S.asst)return"";
@@ -2616,7 +2618,7 @@ async function makeMonthPdf(fmt,only){
   page("7. เงินเดือนลูกน้อง (หน้าเงินเดือน)");
   {const pp=plPay();table("เงินเดือนที่ต้องจ่าย",[{h:"ชื่อ",w:4,l:1},{h:"เบิกเงิน/เสื้อ",w:1.6},{h:"จ่ายสุทธิ",w:1.6}],(pp.list||[]).sort((a,b)=>b.net-a.net).map(r=>[r.name,nz(r.adv),nz(r.net)]),["รวม",nz(r2(pp.adv)),nz(r2(pp.net))]);
    if(pp.todo){x.fillStyle="#B3261E";x.font=F(500,18);x.fillText("⚠ ยังคิดเงินไม่ครบ "+pp.todo+" คน",M,y);y+=30}}
-  {const sh=catSheets();if(only==="cat"){pages.length=0;sh.forEach(q=>pages.push(q))}else{const i=pages.findIndex(q=>/^2\.[1-2]/.test(q._t));if(i>=0){for(let k=pages.length-1;k>=0;k--)if(/^2\.[1-2]/.test(pages[k]._t))pages.splice(k,1);pages.splice(i,0,...sh)}}}
+  {const sh=catSheets();if(only==="cat"){pages.length=0;sh.forEach(q=>pages.push(q))}else{const i=pages.findIndex(q=>/^2\.[1-3]/.test(q._t));if(i>=0){for(let k=pages.length-1;k>=0;k--)if(/^2\.[1-3]/.test(pages[k]._t))pages.splice(k,1);pages.splice(i,0,...sh)}}}
   const tag=only==="cat"?"-รายวันแยกหมวด":"";
   pages.forEach((q,i)=>{const g=q.getContext("2d");g.fillStyle="#6F6647";g.font=F(400,14);g.textBaseline="middle";g.textAlign="left";g.fillText("Guide Focus Tigger · พิมพ์เมื่อ "+new Date().toLocaleString("th-TH"),M,H-M/2);g.textAlign="right";g.fillText("หน้า "+(i+1)+"/"+pages.length,W-M,H-M/2)});
   if(fmt==="img"){const L=[];for(let i=0;i<pages.length;i++){const b=await new Promise(r=>pages[i].toBlob(r,"image/jpeg",.92));L.push({filename:"สรุปเดือน-"+S.month+tag+"-หน้า"+(i+1)+".jpg",data:b,url:URL.createObjectURL(b)})}
