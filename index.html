@@ -1178,16 +1178,17 @@ function catDays2(){
   const tot=[0,1,2,3,4,5].map(i=>r2(rows.reduce((a,r)=>a+r.v[i],0)));
   return {rows,tot}}
 function catFix(){
-  const fx=fxCalc(),want=[["rent","ค่าเช่า"],["fam","ครอบครัว"],["k_king","ครอบครัว"],["k_guide","ครอบครัว"],["k_focus","ครอบครัว"],["k_tigger","ครอบครัว"],["k_fresh","ครอบครัว"],["util","ค่าน้ำไฟ"],["share","ค่าแชร์"],["debt","หนี้สิน"]],out=[];
+  const fx=fxCalc(),want=[["rent","ค่าเช่า"],["fam","ครอบครัว"],["k_king","ครอบครัว"],["k_guide","ครอบครัว"],["k_focus","ครอบครัว"],["k_tigger","ครอบครัว"],["k_fresh","ครอบครัว"],["util","ค่าน้ำไฟ"],["share","ค่าแชร์"],["debt","หนี้สิน"],["tax","ภาษี"]],out=[];
   want.forEach(([k,t])=>{const g=fx.groups.find(z=>z.k===k);if(!g)return;g.rows.forEach(r=>{if(r.a)out.push({g:t,n:(k.startsWith("k_")?g.t+" ":"")+(r.label||"(ไม่มีชื่อ)"),a:r.a})})});
-  const order=["ค่าเช่า","ครอบครัว","ค่าน้ำไฟ","ค่าแชร์","หนี้สิน"],tot={};out.forEach(x=>tot[x.g]=r2((tot[x.g]||0)+x.a));
+  {const pp=plPay();(pp.list||[]).forEach(r=>{const a=r2(r.net+r.adv);if(a)out.push({g:"เงินเดือนลูกน้อง",n:r.name||"(ไม่มีชื่อ)",a})})}
+  const order=["ค่าเช่า","ครอบครัว","ค่าน้ำไฟ","ค่าแชร์","หนี้สิน","ภาษี","เงินเดือนลูกน้อง"],tot={};out.forEach(x=>tot[x.g]=r2((tot[x.g]||0)+x.a));
   out.sort((a,b)=>order.indexOf(a.g)-order.indexOf(b.g));return {out,tot,order}}
 function cat2HTML(){
   const c=catDays2(),nz=v=>v?money(v):"",H=["ส่วนตัว","แม่บ้าน","นักดนตรี","สำนักงาน","ทำบุญ","สวัสดิการ"],f=catFix();
   return '<div class="sec"><div class="sec-h"><div><h2>สรุปรายวัน · ส่วนตัว / แม่บ้าน / นักดนตรี ...</h2><div class="sub">ดึงจากรายวัน</div></div></div><div class="tw"><table><thead><tr><th>วันที่</th>'+H.map(h=>'<th class="tr">'+h+'</th>').join("")+'</tr></thead><tbody>'+
     c.rows.map(r=>'<tr><td>'+esc(thDs(r.date))+'</td>'+r.v.map(v=>'<td class="tr num">'+nz(v)+'</td>').join("")+'</tr>').join("")+
     '<tr style="font-weight:700"><td>รวม</td>'+c.tot.map(v=>'<td class="tr num">'+money(v)+'</td>').join("")+'</tr></tbody></table></div></div>'+
-    '<div class="sec"><div class="sec-h"><div><h2>รายการประจำเดือน</h2><div class="sub">ค่าเช่า · ครอบครัว · ค่าน้ำไฟ · ค่าแชร์ · หนี้สิน</div></div></div><div class="tw"><table><thead><tr><th>หมวด</th><th>รายการ</th><th class="tr">บาท</th></tr></thead><tbody>'+
+    '<div class="sec"><div class="sec-h"><div><h2>รายการประจำเดือน</h2><div class="sub">ค่าเช่า · ครอบครัว · ค่าน้ำไฟ · ค่าแชร์ · หนี้สิน · ภาษี · เงินเดือนลูกน้อง</div></div></div><div class="tw"><table><thead><tr><th>หมวด</th><th>รายการ</th><th class="tr">บาท</th></tr></thead><tbody>'+
     (f.out.length?f.out.map(x=>'<tr><td>'+esc(x.g)+'</td><td style="white-space:normal">'+esc(x.n)+'</td><td class="tr num">'+money(x.a)+'</td></tr>').join("")+f.order.filter(g=>f.tot[g]).map(g=>'<tr style="font-weight:700"><td colspan="2">รวม'+esc(g)+'</td><td class="tr num">'+money(f.tot[g])+'</td></tr>').join(""):'<tr><td colspan="3" class="empty">ยังไม่มีรายการ</td></tr>')+'</tbody></table></div></div>'}
 function catHTML(){
   if(S.limited||S.asst)return"";
