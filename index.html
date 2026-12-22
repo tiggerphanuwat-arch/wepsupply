@@ -1973,7 +1973,7 @@ let enterAfter=0;const guard=ms=>{enterAfter=Date.now()+ms};
 const dirEntry=r=>S.dir.find(x=>x.id===r.supId)||S.dir.find(x=>x.name===r.name&&x.group===gOf(r));
 const listPos=r=>{const d=dirEntry(r)||(S.names||[]).find(x=>x.id===r.supId);return [Object.keys(GROUPS).indexOf(gOf(r)),d?(d.order||0):1e9]};
 function byList(a,b){const x=listPos(a),y=listPos(b);return x[0]-y[0]||x[1]-y[1]||String(a.name).localeCompare(String(b.name),"th")||(a.createdAt||0)-(b.createdAt||0)}
-const payKey=r=>gOf(r)+"|"+(r.supId||r.name);
+const payKey=r=>gOf(r)+"|"+(r.supId||r.name)+(isHold(r)?"|"+dueStart(r):"");   /* โอนอีก 3–5 วัน: แยกตามวันกำหนดโอน บิลคนละวันไม่รวมกัน */
 const paySum=rs=>r2(rs.reduce((s,r)=>s+(r.amount||0),0));
 function groupPay(rs){const m=new Map();rs.slice().sort(byList).forEach(r=>{const k=payKey(r);if(!m.has(k))m.set(k,{key:k,name:r.name,g:gOf(r),rs:[]});m.get(k).rs.push(r)});const out=[...m.values()];out.forEach(x=>x.sum=paySum(x.rs));return out}
 const billText=rs=>(rs.length>1?rs.length+" บิล: "+rs.map(r=>money(r.amount)).join(" + "):"1 บิล")+" · "+[...new Set(rs.map(r=>esc(who(r.staff))))].join(", ")+(rs.some(r=>r.date!==today())?" · "+[...new Set(rs.map(r=>esc(thDs(r.date))))].join(", "):"");
