@@ -2613,7 +2613,7 @@ async function makeMonthPdf(fmt,only){
   {const sh=catSheets();if(only==="cat"){pages.length=0;sh.forEach(q=>pages.push(q))}else{const i=pages.findIndex(q=>/^2\.[12]/.test(q._t));if(i>=0){for(let k=pages.length-1;k>=0;k--)if(/^2\.[12]/.test(pages[k]._t))pages.splice(k,1);pages.splice(i,0,...sh)}}}
   const tag=only==="cat"?"-รายวันแยกหมวด":"";
   pages.forEach((q,i)=>{const g=q.getContext("2d");g.fillStyle="#6F6647";g.font=F(400,14);g.textBaseline="middle";g.textAlign="left";g.fillText("Guide Focus Tigger · พิมพ์เมื่อ "+new Date().toLocaleString("th-TH"),M,H-M/2);g.textAlign="right";g.fillText("หน้า "+(i+1)+"/"+pages.length,W-M,H-M/2)});
-  if(fmt==="img"&&DL){try{for(let i=0;i<pages.length;i++){const b=await new Promise(r=>pages[i].toBlob(r,"image/jpeg",.92));await DL.save({filename:"สรุปเดือน-"+S.month+tag+"-หน้า"+(i+1)+".jpg",data:b})}toast("บันทึกรูปแล้ว "+pages.length+" รูป");return}catch(e){if(e&&e.code==="declined")return}}
+  if(fmt==="img"&&DL){try{const L=[];for(let i=0;i<pages.length;i++){const b=await new Promise(r=>pages[i].toBlob(r,"image/jpeg",.92));L.push({filename:"สรุปเดือน-"+S.month+tag+"-หน้า"+(i+1)+".jpg",data:b})}if(DL.saveMany)await DL.saveMany(L);else for(const it of L)await DL.save(it);toast("บันทึกรูปแล้ว "+pages.length+" รูป");return}catch(e){if(e&&e.code==="declined")return}}
   const blob=fmt==="img"?null:jpegPdf(pages),fname="สรุปเดือน-"+S.month+tag+".pdf";
   if(DL&&blob){try{await DL.save({filename:fname,data:blob});toast("บันทึก PDF แล้ว ("+pages.length+" หน้า)");return}catch(e){if(e&&e.code==="declined")return}}
   pop('<h3>สรุปรายเดือน · '+pages.length+' หน้า</h3><div class="popsub">บันทึกไฟล์ไม่ได้ในหน้าจอนี้ กดค้างที่รูปแต่ละหน้าเพื่อบันทึก</div>'+pages.map((q,i)=>'<img src="'+q.toDataURL("image/jpeg",.85)+'" alt="หน้า '+(i+1)+'" style="width:100%;border:1px solid var(--line);border-radius:8px;margin-bottom:8px">').join("")+'<button class="btn block" id="x">ปิด</button>',pp=>pp.querySelector("#x").addEventListener("click",close))}
@@ -2884,6 +2884,10 @@ const SB=(()=>{
     try{const f=new File([data],filename,{type:data.type||"application/octet-stream"});
       if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]});return}catch(e){if(e&&e.name==="AbortError"){const x=new Error("declined");x.code="declined";throw x}}}}catch(e){if(e&&e.code==="declined")throw e}
     const u=URL.createObjectURL(data),a=document.createElement("a");a.href=u;a.download=filename;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(u);a.remove()},4000)}};
+  dl.saveMany=async list=>{   /* หลายไฟล์: แชร์ครั้งเดียวทุกไฟล์ (มือถือ/iPad) · ไม่ได้ก็ดาวน์โหลดทีละไฟล์ */
+    try{const fs=list.map(({filename,data})=>new File([data],filename,{type:data.type||"application/octet-stream"}));
+      if(navigator.canShare&&navigator.canShare({files:fs})){try{await navigator.share({files:fs});return}catch(e){if(e&&e.name==="AbortError"){const x=new Error("declined");x.code="declined";throw x}}}}catch(e){if(e&&e.code==="declined")throw e}
+    for(const it of list){const u=URL.createObjectURL(it.data),a=document.createElement("a");a.href=u;a.download=it.filename;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(u);a.remove()},4000);await new Promise(r=>setTimeout(r,500))}};
   return{cl,db,user,dl,mkErr,
     async session(){try{return(await cl.auth.getSession()).data.session}catch(e){return null}},
     async profile(id){try{const{data,error}=await cl.from("profiles").select("name,role").eq("id",id).maybeSingle();if(error)return{_err:true};return data}catch(e){return{_err:true}}}};
