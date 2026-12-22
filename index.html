@@ -2023,7 +2023,7 @@ function bulkDraw(){
   const revLabel=()=>{const n=bkItems().length;return "✓ ตรวจยอด"+(n?" ("+n+" ราย)":"")};
   const locked=had.yes&&!(BK.open2&&BK.open2[d.id])&&!bkSum(d.id)&&!BK.fix;
   const many=rec.bills.length>1,hasT=!locked&&rec.bills.some(b=>b.p==="transfer");
-  const bill=(b,i)=>'<div class="fld">'+(many?'<div class="lnkrow" style="align-items:center"><label for="bk-a'+i+'">บิล '+(i+1)+'</label><button type="button" class="btn sm danger" data-del="'+i+'">✕ ลบบิลนี้</button></div>':'')+'<input class="inp bigamt num" id="bk-a'+i+'" data-i="'+i+'" inputmode="decimal" enterkeyhint="next" placeholder="'+(had.yes?"กรอกไปแล้ว":"ใส่ยอด")+'" aria-label="ยอดบิล '+(i+1)+(had.yes?" กรอกไปแล้ว":"")+'" value="'+esc(b.a)+'"><div class="paypick p3">'+bkWays.map(([v,l])=>'<button type="button" data-way="'+v+'" data-i="'+i+'" aria-pressed="'+(b.p===v)+'">'+l+'</button>').join("")+'</div>'+(b.p==="cash"?'<button type="button" class="chkrow" data-till="'+i+'" aria-pressed="'+!!b.till+'"><i>✓</i><span>'+TILL_L+'</span></button>':'')+'<input class="inp" id="bk-n'+i+'" data-n="'+i+'" placeholder="หมายเหตุ (ถ้ามี)" aria-label="หมายเหตุบิล '+(i+1)+'" value="'+esc(b.n||"")+'" enterkeyhint="next" autocomplete="off"></div>';
+  const bill=(b,i)=>'<div class="fld">'+(many?'<div class="lnkrow" style="align-items:center"><label for="bk-a'+i+'">บิล '+(i+1)+'</label><button type="button" class="btn sm danger" data-del="'+i+'">✕ ลบบิลนี้</button></div>':'')+'<input class="inp bigamt num" id="bk-a'+i+'" data-i="'+i+'" inputmode="decimal" enterkeyhint="next" placeholder="'+(had.yes?"กรอกไปแล้ว":"ใส่ยอด")+'" aria-label="ยอดบิล '+(i+1)+(had.yes?" กรอกไปแล้ว":"")+'" value="'+esc(b.a)+'"><div class="paypick p3">'+bkWays.map(([v,l])=>'<button type="button" data-way="'+v+'" data-i="'+i+'" aria-pressed="'+(b.p===v)+'">'+l+'</button>').join("")+'</div>'+(b.p==="cash"?'<button type="button" class="chkrow" data-till="'+i+'" aria-pressed="'+!!b.till+'"><i>✓</i><span>'+TILL_L+'</span></button>':'')+'<input class="inp num" id="bk-f'+i+'" data-food="'+i+'" inputmode="decimal" placeholder="🍚 กับข้าวพนักงานในบิลนี้ (ถ้ามี)" aria-label="กับข้าวพนักงานในบิล '+(i+1)+'" value="'+esc(b.food||"")+'" autocomplete="off"><input class="inp" id="bk-n'+i+'" data-n="'+i+'" placeholder="หมายเหตุ (ถ้ามี)" aria-label="หมายเหตุบิล '+(i+1)+'" value="'+esc(b.n||"")+'" enterkeyhint="next" autocomplete="off"></div>';
   pop('<div class="lnkrow" style="align-items:center"><span class="popsub" style="margin:0">ขั้น 1 จาก '+bkSteps()+' · คนที่ '+(BK.i+1)+' / '+L.length+(BK.date!==today()?' · '+esc(thDs(BK.date)):'')+'</span><button type="button" class="lnk" id="x">หน้าแรก</button></div><div style="'+BIG+'">'+esc(d.name)+'</div>'+(had.yes?'<div class="donebox" role="alert"><b>⛔ กรอกไปแล้ว</b>฿'+money(had.sum)+(had.bills>1?' ('+had.bills+' บิล)':'')+'</div>':'')+
     (locked?'<button type="button" class="btn block review" id="bk-edit">✎ แก้ไข</button>':rec.bills.map(bill).join(""))+(!locked&&many?'<div style="display:flex;justify-content:space-between;font-weight:700;font-size:20px"><span>รวม</span><span class="num" id="bk-sum">'+money(bkSum(d.id))+'</span></div>':'')+
     
@@ -2036,6 +2036,7 @@ function bulkDraw(){
     inputs.forEach(inp=>{
       inp.addEventListener("input",()=>{rec.bills[+inp.dataset.i].a=inp.value;const t=p.querySelector("#bk-sum");if(t)t.textContent=money(bkSum(d.id));p.querySelector("#bk-next").textContent=nextLabel();p.querySelector("#bk-rev").textContent=revLabel();bkSave()});
       inp.addEventListener("keydown",e=>{if(e.key!=="Enter")return;e.preventDefault();if(e.repeat||Date.now()<enterAfter)return;guard(250);const nx=inputs[+inp.dataset.i+1];if(nx)nx.focus();else bkGo(BK.i+1)})});
+    p.querySelectorAll("input[data-food]").forEach(inp=>inp.addEventListener("input",()=>{rec.bills[+inp.dataset.food].food=inp.value;bkSave()}));
     p.querySelectorAll("input[data-n]").forEach(inp=>{
       inp.addEventListener("input",()=>{rec.bills[+inp.dataset.n].n=inp.value;bkSave()});
       inp.addEventListener("keydown",e=>{if(e.key!=="Enter"||e.isComposing)return;e.preventDefault();if(e.repeat||Date.now()<enterAfter)return;guard(250);const nx=inputs[+inp.dataset.n+1];if(nx)nx.focus();else bkGo(BK.i+1)})});
@@ -2109,6 +2110,7 @@ async function bulkSend(x){
   try{
     for(const b of x.bills.slice()){
       const body=reqBody(b.p,Object.assign({group:x.g,date,supId:x.d.id,name:x.d.name,amount:num(b.a),note:(b.n||"").trim(),createdAt:t0+(n++)},sp?{sp}:{},b.p==="cash"?{till:!!b.till}:{}));
+      {const fv=num(b.food);if(fv>0&&fv<num(b.a))body.food=fv}
       if(b.p==="done")delete body.selfPaid;if(b.p==="done"&&S.role==="staff")body.selfPaid=true;
       if(b.p==="transfer"&&S.role==="owner")body.hold=!!x.hold;else if(b.p==="transfer"&&x.hold)body.hold=true;
       await store.sendReq(body);
