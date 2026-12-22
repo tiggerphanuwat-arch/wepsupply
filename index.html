@@ -1170,13 +1170,32 @@ function catDays(){
     return {date,raw:r2(t.sup),gas:r2(gas),mkt:r2(ov("mus1")+ov("mus2")+ov("sound")),rep:r2(t.repair+ov("repair"))}});
   const tot={raw:0,gas:0,mkt:0,rep:0};rows.forEach(r=>{for(const k in tot)tot[k]+=r[k]});for(const k in tot)tot[k]=r2(tot[k]);
   return {rows,tot}}
+/* ใบที่ 2: รายวัน ส่วนตัว/แม่บ้าน/นักดนตรี/สำนักงาน/ทำบุญ/สวัสดิการ + ใบที่ 3: รายการประจำเดือน */
+function catDays2(){
+  const dates=new Set(S.mdays.map(d=>d.date));for(const k in S.reqs)S.reqs[k].forEach(r=>{if(r.date&&r.date.slice(0,7)===S.month)dates.add(r.date)});
+  const rows=[...dates].sort().map(date=>{const day=S.mdays.find(d=>d.date===date),q=salesCalc(day,date),t=q.t,ov=k=>othVal(day,date,k);
+    return {date,v:[t.personal+ov("personal"),ov("maid"),ov("mus1")+ov("mus2"),t.office+ov("office"),q.mrSum+ov("merit"),t.benefit+ov("benefit")].map(r2)}});
+  const tot=[0,1,2,3,4,5].map(i=>r2(rows.reduce((a,r)=>a+r.v[i],0)));
+  return {rows,tot}}
+function catFix(){
+  const fx=fxCalc(),want=[["rent","ค่าเช่า"],["fam","ครอบครัว"],["k_king","ครอบครัว"],["k_guide","ครอบครัว"],["k_focus","ครอบครัว"],["k_tigger","ครอบครัว"],["k_fresh","ครอบครัว"],["util","ค่าน้ำไฟ"],["share","ค่าแชร์"],["debt","หนี้สิน"]],out=[];
+  want.forEach(([k,t])=>{const g=fx.groups.find(z=>z.k===k);if(!g)return;g.rows.forEach(r=>{if(r.a)out.push({g:t,n:(k.startsWith("k_")?g.t+" ":"")+(r.label||"(ไม่มีชื่อ)"),a:r.a})})});
+  const order=["ค่าเช่า","ครอบครัว","ค่าน้ำไฟ","ค่าแชร์","หนี้สิน"],tot={};out.forEach(x=>tot[x.g]=r2((tot[x.g]||0)+x.a));
+  out.sort((a,b)=>order.indexOf(a.g)-order.indexOf(b.g));return {out,tot,order}}
+function cat2HTML(){
+  const c=catDays2(),nz=v=>v?money(v):"",H=["ส่วนตัว","แม่บ้าน","นักดนตรี","สำนักงาน","ทำบุญ","สวัสดิการ"],f=catFix();
+  return '<div class="sec"><div class="sec-h"><div><h2>สรุปรายวัน · ส่วนตัว / แม่บ้าน / นักดนตรี ...</h2><div class="sub">ดึงจากรายวัน</div></div></div><div class="tw"><table><thead><tr><th>วันที่</th>'+H.map(h=>'<th class="tr">'+h+'</th>').join("")+'</tr></thead><tbody>'+
+    c.rows.map(r=>'<tr><td>'+esc(thDs(r.date))+'</td>'+r.v.map(v=>'<td class="tr num">'+nz(v)+'</td>').join("")+'</tr>').join("")+
+    '<tr style="font-weight:700"><td>รวม</td>'+c.tot.map(v=>'<td class="tr num">'+money(v)+'</td>').join("")+'</tr></tbody></table></div></div>'+
+    '<div class="sec"><div class="sec-h"><div><h2>รายการประจำเดือน</h2><div class="sub">ค่าเช่า · ครอบครัว · ค่าน้ำไฟ · ค่าแชร์ · หนี้สิน</div></div></div><div class="tw"><table><thead><tr><th>หมวด</th><th>รายการ</th><th class="tr">บาท</th></tr></thead><tbody>'+
+    (f.out.length?f.out.map(x=>'<tr><td>'+esc(x.g)+'</td><td style="white-space:normal">'+esc(x.n)+'</td><td class="tr num">'+money(x.a)+'</td></tr>').join("")+f.order.filter(g=>f.tot[g]).map(g=>'<tr style="font-weight:700"><td colspan="2">รวม'+esc(g)+'</td><td class="tr num">'+money(f.tot[g])+'</td></tr>').join(""):'<tr><td colspan="3" class="empty">ยังไม่มีรายการ</td></tr>')+'</tbody></table></div></div>'}
 function catHTML(){
   if(S.limited||S.asst)return"";
   const c=catDays(),nz=v=>v?money(v):"";
   return '<div class="sec"><div class="sec-h"><div><h2>สรุปรายวันแยกหมวด</h2><div class="sub">วัตถุดิบ (ซัพอย่างเดียว) · แก๊ส · การตลาด · ซ่อมแซม</div></div></div>'+
     '<div class="tw"><table><thead><tr><th>วันที่</th><th class="tr">วัตถุดิบ</th><th class="tr">แก๊ส</th><th class="tr">การตลาด</th><th class="tr">ซ่อมแซม</th></tr></thead><tbody>'+
     c.rows.map(r=>'<tr><td>'+esc(thDs(r.date))+'</td><td class="tr num">'+nz(r.raw)+'</td><td class="tr num">'+nz(r.gas)+'</td><td class="tr num">'+nz(r.mkt)+'</td><td class="tr num">'+nz(r.rep)+'</td></tr>').join("")+
-    '<tr style="font-weight:700"><td>รวม</td><td class="tr num">'+money(c.tot.raw)+'</td><td class="tr num">'+money(c.tot.gas)+'</td><td class="tr num">'+money(c.tot.mkt)+'</td><td class="tr num">'+money(c.tot.rep)+'</td></tr></tbody></table></div></div>'}
+    '<tr style="font-weight:700"><td>รวม</td><td class="tr num">'+money(c.tot.raw)+'</td><td class="tr num">'+money(c.tot.gas)+'</td><td class="tr num">'+money(c.tot.mkt)+'</td><td class="tr num">'+money(c.tot.rep)+'</td></tr></tbody></table></div></div>'+cat2HTML()}
 function plHTML(){
   if(S.limited||S.asst)return"";
   const c=plCalc(),pl=(S.mon&&S.mon.pl)||{};
@@ -2533,6 +2552,9 @@ async function makeMonthPdf(){
     dates.map(d=>{const t=A.per[d];return [thDs(d),nz(t.sup),nz(t.market),nz(t.supply),nz(t.other),nz(t.all),nz(t.payT),nz(t.payC)]}),["รวม",nz(sum("sup")),nz(sum("market")),nz(sum("supply")),nz(sum("other")),nz(sum("all")),nz(sum("payT")),nz(sum("payC"))]);
   page("2.1 สรุปรายวันแยกหมวด");
   {const cd=catDays();table("วัตถุดิบ · แก๊ส · การตลาด · ซ่อมแซม",[{h:"วันที่",w:1.2,l:1},{h:"วัตถุดิบ",w:1.6},{h:"แก๊ส",w:1.2},{h:"การตลาด",w:1.2},{h:"ซ่อมแซม",w:1.2}],cd.rows.map(r=>[thDs(r.date),nz(r.raw),nz(r.gas),nz(r.mkt),nz(r.rep)]),["รวม",nz(cd.tot.raw),nz(cd.tot.gas),nz(cd.tot.mkt),nz(cd.tot.rep)])}
+  page("2.2 ส่วนตัว / แม่บ้าน / นักดนตรี / สำนักงาน / ทำบุญ / สวัสดิการ");
+  {const c2=catDays2();table("สรุปรายวัน",[{h:"วันที่",w:1.1,l:1},{h:"ส่วนตัว",w:1.2},{h:"แม่บ้าน",w:1.1},{h:"นักดนตรี",w:1.2},{h:"สำนักงาน",w:1.2},{h:"ทำบุญ",w:1.1},{h:"สวัสดิการ",w:1.2}],c2.rows.map(r=>[thDs(r.date),...r.v.map(nz)]),["รวม",...c2.tot.map(nz)]);
+   const f=catFix();table("รายการประจำเดือน",[{h:"หมวด",w:1.5,l:1},{h:"รายการ",w:3.5,l:1},{h:"บาท",w:1.5}],f.out.map(x=>[x.g,x.n,nz(x.a)]),["รวม","",nz(r2(f.out.reduce((a,x)=>a+x.a,0)))])}
   /* 3. ยอดขาย */
   const sd=S.mdays.filter(d=>d.sales&&d.sales.sale!=null).sort((a,b)=>a.date<b.date?-1:1);
   page("3. ยอดขายรายวัน (หน้ายอดขาย)");
