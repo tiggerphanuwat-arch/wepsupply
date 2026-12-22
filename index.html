@@ -1178,7 +1178,7 @@ function plHTML(){
     line("กำไรขั้นต้น",c.gross,"ยอดขายร้าน − ต้นทุนวัตถุดิบจริง",1)+
     c.exp.map(x=>line(x[0],x[1],x[2])).join("")+
     line("รวมค่าใช้จ่ายทั้งหมด",c.total,"",1)+
-    '<div class="plnet'+(c.net<0?' neg':'')+'"><span>กำไรสุทธิทั้งหมด</span><b class="num">'+money(c.net)+'</b></div></div></div>'}
+    '<div class="plnet'+(c.net<0?' neg':'')+'"><span>กำไรสุทธิทั้งหมด</span><b class="num">'+money(c.net)+'</b></div><button type="button" class="btn block" data-act="mpdf" style="margin-top:10px">'+IC.pdf+'PDF สรุปเดือน</button></div></div>'}
 function vMon(){
   const m=fxCalc(),due=S.month<=today().slice(0,7);
   let h='<div class="datebar"><button class="iconbtn" data-act="mprev" aria-label="เดือนก่อน">'+IC.prev+'</button><div class="datelabel">'+esc(thM(S.month))+'</div><button class="iconbtn" data-act="mnext" aria-label="เดือนถัดไป">'+IC.next+'</button></div>';
@@ -1882,7 +1882,7 @@ function vSum(){
     if(sc){const rows=Object.values(by).filter(r=>r.g===sc.g).sort((a,b)=>b.a-a.a);const top=rows.length?rows[0].a:0;
       h+='<div class="sec g-'+sc.g+'"><div class="sec-h"><div><h2>'+esc(GROUPS[sc.g].t)+'</h2><div class="sub">'+rows.length+' รายชื่อ · เรียงจากจ่ายมากสุด</div></div><div class="tot num">'+money(sc.a)+'</div></div>'+(rows.length?'<div class="tw"><table><thead><tr><th>รายชื่อ</th><th class="tr">ครั้ง</th><th class="tr">บาท</th></tr></thead><tbody>'+rows.map(r=>'<tr><td style="white-space:normal">'+esc(r.n)+'<div class="hb"><i style="width:'+(top?r.a/top*100:0)+'%;background:'+gvar(r.g)+'"></i></div></td><td class="tr num">'+r.c+'</td><td class="tr num">'+money(r.a)+'</td></tr>').join("")+'</tbody></table></div>':'<div class="empty">ไม่มีรายการ</div>')+'</div>'}
   }
-  return h+'<button class="btn" data-act="copym">คัดลอกสรุปเดือนนี้</button></div></div>';
+  return h+'<div class="two"><button class="btn" data-act="copym">คัดลอกสรุปเดือนนี้</button>'+(S.limited||S.asst?'':'<button class="btn" data-act="mpdf">'+IC.pdf+'PDF สรุปเดือน</button>')+'</div></div></div>';
 }
 
 /* popups */
@@ -2475,6 +2475,35 @@ async function makePdf(){
   const url=c.toDataURL("image/jpeg",.9);
   pop('<h3>ใบค่าใช้จ่ายวันนี้</h3><div class="popsub">บันทึกไฟล์ไม่ได้ในหน้าจอนี้ กดค้างที่รูปเพื่อบันทึก แล้วสั่งปริ้นจากแอปรูปภาพ</div><img src="'+url+'" alt="ใบค่าใช้จ่าย" style="width:100%;border:1px solid var(--line);border-radius:8px"><button class="btn block" id="x">ปิด</button>',p=>p.querySelector("#x").addEventListener("click",close));
 }
+async function makeMonthPdf(){
+  if(S.limited||S.asst)return;toast("กำลังสร้าง PDF…");
+  try{await document.fonts.ready}catch(e){}
+  const W=1240,H=1754,M=56;const cv=document.createElement("canvas");cv.width=W;cv.height=H;const x=cv.getContext("2d");
+  const F=(w,z)=>w+" "+z+'px "IBM Plex Sans Thai","Thonburi",sans-serif';
+  x.fillStyle="#fff";x.fillRect(0,0,W,H);x.textBaseline="middle";
+  const c=plCalc(),A=monthAgg(),T=A.tot,cs=A.cs;
+  x.fillStyle="#2A2410";x.font=F(700,38);x.fillText("สรุปรายเดือน "+thM(S.month),M,M+22);
+  x.font=F(400,16);x.fillStyle="#6F6647";x.textAlign="right";x.fillText("พิมพ์เมื่อ "+new Date().toLocaleString("th-TH"),W-M,M+22);x.textAlign="left";
+  const colW=(W-M*2-40)/2,lx=M,rx=M+colW+40;
+  const col=(X,Y,title,rows)=>{x.fillStyle="#806000";x.fillRect(X,Y,colW,6);x.fillStyle="#2A2410";x.font=F(700,26);x.fillText(title,X,Y+34);let y=Y+72;
+    rows.forEach(r=>{if(r==="-"){x.strokeStyle="#D9D2B8";x.beginPath();x.moveTo(X,y-16);x.lineTo(X+colW,y-16);x.stroke();return}
+      const [l,v,o]=r,b=o&&o.b,sub=o&&o.s;x.fillStyle=o&&o.c||"#2A2410";x.font=F(b?700:400,b?21:19);x.fillText(l,X+(sub?18:0),y);x.textAlign="right";x.fillText(v==null?"":money(v),X+colW,y);x.textAlign="left";
+      if(sub){x.font=F(400,14);x.fillStyle="#6F6647"}y+=b?40:34});return y};
+  const L=[];PL_SALES.forEach(([k,l],i)=>L.push([(i?"− ":"")+l,c.sales[k]]));
+  L.push("-",["ยอดขายร้าน",c.shop,{b:1}],["ค่าวัตถุดิบรายวัน (ซัพ+ตลาด+ค่าวิน)",c.buy],["− ต้นทุนสินค้าคงเหลือในสต๊อก",c.stock],["รวมต้นทุนวัตถุดิบจริง",c.cost,{b:1}],"-",["กำไรขั้นต้น",c.gross,{b:1}],"-");
+  c.exp.forEach(r=>L.push([r[0],r[1]]));
+  L.push("-",["รวมค่าใช้จ่ายทั้งหมด",c.total,{b:1}],"-",["กำไรสุทธิทั้งหมด",c.net,{b:1,c:c.net<0?"#B3261E":"#1B7F3B"}]);
+  const yL=col(lx,M+70,"งบกำไรสุทธิ",L);
+  const R=["sup",...CASHG].filter(g=>T[g]).map(g=>[GROUPS[g].t,T[g]]);
+  R.push("-",["รวมทุกอย่าง",T.all,{b:1}],["จ่ายโดยโอน",T.payT],["จ่ายเงินสด",T.payC],["ค่าใช้จ่ายร้าน (ซัพ+ตลาด+ค่าวิน)",T.core]);
+  if(T.till)R.push(["เงินในเก๊ะ (แยกต่างหาก)",T.till]);
+  if(cs.counted)R.push("-",["เงินหายรวม",cs.short,{c:cs.short?"#B3261E":null}],["เงินเกินรวม",cs.over]);
+  col(rx,M+70,"ค่าใช้จ่ายแยกตามหมวด (จากรายวัน)",R);
+  x.fillStyle="#6F6647";x.font=F(400,14);x.fillText("Guide Focus Tigger",M,H-M/2);
+  const blob=jpegPdf(cv),fname="สรุปเดือน-"+S.month+".pdf";
+  if(DL){try{await DL.save({filename:fname,data:blob});toast("บันทึก PDF แล้ว");return}catch(e){if(e&&e.code==="declined")return}}
+  const url=cv.toDataURL("image/jpeg",.9);
+  pop('<h3>สรุปรายเดือน</h3><div class="popsub">บันทึกไฟล์ไม่ได้ในหน้าจอนี้ กดค้างที่รูปเพื่อบันทึก</div><img src="'+url+'" alt="สรุปรายเดือน" style="width:100%;border-radius:8px"><button class="btn block" id="x">ปิด</button>',p=>p.querySelector("#x").addEventListener("click",close))}
 function jpegPdf(canvas){
   const b64=canvas.toDataURL("image/jpeg",.9).split(",")[1];const bin=atob(b64);const img=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)img[i]=bin.charCodeAt(i);
   const enc=s=>{const u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i)&255;return u};
@@ -2596,7 +2625,7 @@ function onClick(e){
   else if(a==="dnew")editPop(null);
   else if(a==="cat"){S.cat=S.cat===el.dataset.g?null:el.dataset.g;render()}else if(a==="goto"){S.tab="day";setDate(el.dataset.date);window.scrollTo(0,0)}
   else if(a==="copy")copy(dayText());else if(a==="copym")copy(monthText());
-  else if(a==="pdf")makePdf();
+  else if(a==="pdf")makePdf();else if(a==="mpdf")makeMonthPdf();
   else if(a==="mine")minePop(id);
   else if(a==="splitreq")splitReqPop(el.dataset.sp);
   else if(a==="splitmine")splitMinePop(el.dataset.sp);
