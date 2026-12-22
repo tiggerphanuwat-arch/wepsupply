@@ -1196,7 +1196,7 @@ function catHTML(){
   return '<div class="sec"><div class="sec-h"><div><h2>สรุปรายวันแยกหมวด</h2><div class="sub">วัตถุดิบ (ซัพอย่างเดียว) · แก๊ส · การตลาด · ซ่อมแซม</div></div></div>'+
     '<div class="tw"><table><thead><tr><th>วันที่</th><th class="tr">วัตถุดิบ</th><th class="tr">แก๊ส</th><th class="tr">การตลาด</th><th class="tr">ซ่อมแซม</th></tr></thead><tbody>'+
     c.rows.map(r=>'<tr><td>'+esc(thDs(r.date))+'</td><td class="tr num">'+nz(r.raw)+'</td><td class="tr num">'+nz(r.gas)+'</td><td class="tr num">'+nz(r.mkt)+'</td><td class="tr num">'+nz(r.rep)+'</td></tr>').join("")+
-    '<tr style="font-weight:700"><td>รวม</td><td class="tr num">'+money(c.tot.raw)+'</td><td class="tr num">'+money(c.tot.gas)+'</td><td class="tr num">'+money(c.tot.mkt)+'</td><td class="tr num">'+money(c.tot.rep)+'</td></tr></tbody></table></div></div>'+cat2HTML()}
+    '<tr style="font-weight:700"><td>รวม</td><td class="tr num">'+money(c.tot.raw)+'</td><td class="tr num">'+money(c.tot.gas)+'</td><td class="tr num">'+money(c.tot.mkt)+'</td><td class="tr num">'+money(c.tot.rep)+'</td></tr></tbody></table></div></div>'+cat2HTML()+'<div class="two" style="margin-bottom:14px"><button class="btn" data-act="cpdf">'+IC.pdf+'PDF สรุปรายวันแยกหมวด</button><button class="btn" data-act="cimg">🖼 บันทึกเป็นรูปภาพ</button></div>'}
 function plHTML(){
   if(S.limited||S.asst)return"";
   const c=plCalc(),pl=(S.mon&&S.mon.pl)||{};
@@ -2511,12 +2511,12 @@ async function makePdf(){
   const url=c.toDataURL("image/jpeg",.9);
   pop('<h3>ใบค่าใช้จ่ายวันนี้</h3><div class="popsub">บันทึกไฟล์ไม่ได้ในหน้าจอนี้ กดค้างที่รูปเพื่อบันทึก แล้วสั่งปริ้นจากแอปรูปภาพ</div><img src="'+url+'" alt="ใบค่าใช้จ่าย" style="width:100%;border:1px solid var(--line);border-radius:8px"><button class="btn block" id="x">ปิด</button>',p=>p.querySelector("#x").addEventListener("click",close));
 }
-async function makeMonthPdf(fmt){
+async function makeMonthPdf(fmt,only){
   if(S.limited||S.asst)return;toast("กำลังสร้าง PDF…");
   try{await document.fonts.ready}catch(e){}
   const W=1240,H=1754,M=56,RH=34,F=(w,z)=>w+" "+z+'px "IBM Plex Sans Thai","Thonburi",sans-serif',pages=[];
-  let cv,x,y;
-  const page=sub=>{cv=document.createElement("canvas");cv.width=W;cv.height=H;x=cv.getContext("2d");pages.push(cv);x.fillStyle="#fff";x.fillRect(0,0,W,H);x.textBaseline="middle";
+  let cv,x,y,lastT="";
+  const page=sub=>{if(sub!=="(ต่อ)")lastT=sub||"";cv=document.createElement("canvas");cv._t=lastT;cv.width=W;cv.height=H;x=cv.getContext("2d");pages.push(cv);x.fillStyle="#fff";x.fillRect(0,0,W,H);x.textBaseline="middle";
     x.fillStyle="#2A2410";x.font=F(700,34);x.fillText("สรุปรายเดือน "+thM(S.month),M,M+20);x.font=F(500,22);x.fillStyle="#806000";x.fillText(sub||"",M,M+62);x.fillStyle="#2A2410";y=M+110};
   const sec=t=>{if(y>H-M-RH*3)page("(ต่อ)");x.fillStyle="#806000";x.fillRect(M,y,W-M*2,5);x.fillStyle="#2A2410";x.font=F(700,24);x.fillText(t,M,y+30);y+=58};
   /* ตาราง: cols=[{h,w(ส่วน),l(ชิดซ้าย)}] */
@@ -2578,9 +2578,11 @@ async function makeMonthPdf(fmt){
   page("7. เงินเดือนลูกน้อง (หน้าเงินเดือน)");
   {const pp=plPay();table("เงินเดือนที่ต้องจ่าย",[{h:"ชื่อ",w:4,l:1},{h:"เบิกเงิน/เสื้อ",w:1.6},{h:"จ่ายสุทธิ",w:1.6}],(pp.list||[]).sort((a,b)=>b.net-a.net).map(r=>[r.name,nz(r.adv),nz(r.net)]),["รวม",nz(r2(pp.adv)),nz(r2(pp.net))]);
    if(pp.todo){x.fillStyle="#B3261E";x.font=F(500,18);x.fillText("⚠ ยังคิดเงินไม่ครบ "+pp.todo+" คน",M,y);y+=30}}
+  if(only==="cat"){const k=pages.filter(q=>/^2\.[12]/.test(q._t));pages.length=0;k.forEach(q=>pages.push(q))}
+  const tag=only==="cat"?"-รายวันแยกหมวด":"";
   pages.forEach((q,i)=>{const g=q.getContext("2d");g.fillStyle="#6F6647";g.font=F(400,14);g.textBaseline="middle";g.textAlign="left";g.fillText("Guide Focus Tigger · พิมพ์เมื่อ "+new Date().toLocaleString("th-TH"),M,H-M/2);g.textAlign="right";g.fillText("หน้า "+(i+1)+"/"+pages.length,W-M,H-M/2)});
-  if(fmt==="img"&&DL){try{for(let i=0;i<pages.length;i++){const b=await new Promise(r=>pages[i].toBlob(r,"image/jpeg",.92));await DL.save({filename:"สรุปเดือน-"+S.month+"-หน้า"+(i+1)+".jpg",data:b})}toast("บันทึกรูปแล้ว "+pages.length+" รูป");return}catch(e){if(e&&e.code==="declined")return}}
-  const blob=fmt==="img"?null:jpegPdf(pages),fname="สรุปเดือน-"+S.month+".pdf";
+  if(fmt==="img"&&DL){try{for(let i=0;i<pages.length;i++){const b=await new Promise(r=>pages[i].toBlob(r,"image/jpeg",.92));await DL.save({filename:"สรุปเดือน-"+S.month+tag+"-หน้า"+(i+1)+".jpg",data:b})}toast("บันทึกรูปแล้ว "+pages.length+" รูป");return}catch(e){if(e&&e.code==="declined")return}}
+  const blob=fmt==="img"?null:jpegPdf(pages),fname="สรุปเดือน-"+S.month+tag+".pdf";
   if(DL&&blob){try{await DL.save({filename:fname,data:blob});toast("บันทึก PDF แล้ว ("+pages.length+" หน้า)");return}catch(e){if(e&&e.code==="declined")return}}
   pop('<h3>สรุปรายเดือน · '+pages.length+' หน้า</h3><div class="popsub">บันทึกไฟล์ไม่ได้ในหน้าจอนี้ กดค้างที่รูปแต่ละหน้าเพื่อบันทึก</div>'+pages.map((q,i)=>'<img src="'+q.toDataURL("image/jpeg",.85)+'" alt="หน้า '+(i+1)+'" style="width:100%;border:1px solid var(--line);border-radius:8px;margin-bottom:8px">').join("")+'<button class="btn block" id="x">ปิด</button>',pp=>pp.querySelector("#x").addEventListener("click",close))}
 function jpegPdf(canvas){
@@ -2706,7 +2708,7 @@ function onClick(e){
   else if(a==="dnew")editPop(null);
   else if(a==="cat"){S.cat=S.cat===el.dataset.g?null:el.dataset.g;render()}else if(a==="goto"){S.tab="day";setDate(el.dataset.date);window.scrollTo(0,0)}
   else if(a==="copy")copy(dayText());else if(a==="copym")copy(monthText());
-  else if(a==="pdf")makePdf();else if(a==="mpdf")makeMonthPdf();else if(a==="mimg")makeMonthPdf("img");
+  else if(a==="pdf")makePdf();else if(a==="mpdf")makeMonthPdf();else if(a==="mimg")makeMonthPdf("img");else if(a==="cpdf")makeMonthPdf("pdf","cat");else if(a==="cimg")makeMonthPdf("img","cat");
   else if(a==="mine")minePop(id);
   else if(a==="splitreq")splitReqPop(el.dataset.sp);
   else if(a==="splitmine")splitMinePop(el.dataset.sp);
