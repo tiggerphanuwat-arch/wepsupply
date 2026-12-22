@@ -1208,11 +1208,11 @@ function catSheets(){
     const top=M+104,tw=W-M*2,sw=cols.reduce((a,c)=>a+c.w,0),cx=[M];cols.forEach(c=>cx.push(cx[cx.length-1]+tw*c.w/sw));
     const n=rows.length+(foot?1:0)+1,avail=H-top-70,rh=Math.max(26,Math.min(48,Math.floor(avail/n))),hh=Math.min(rh*1.5,64),fz=rh>=40?21:rh>=32?18:15;
     const fit=(t,w,z,b)=>{let q=z;x.font=F(b?700:400,q);while(q>12&&x.measureText(t).width>w){q--;x.font=F(b?700:400,q)}return t};
-    const put=(i,t,y,h,b)=>{t=String(t==null?"":t);if(!t)return;const w=cx[i+1]-cx[i]-16;fit(t,w,fz,b);if(cols[i].l){x.textAlign="left";x.fillText(t,cx[i]+8,y+h/2+fz*.34)}else{x.textAlign="right";x.fillText(t,cx[i+1]-8,y+h/2+fz*.34)}x.textAlign="left"};
+    const put=(i,t,y,h,b)=>{t=String(t==null?"":t);if(!t)return;const w=cx[i+1]-cx[i]-16;fit(t,w,fz,b);x.textAlign="left";x.fillText(t,cols[i].l?cx[i]+8:cx[i+1]-8-x.measureText(t).width,y+h/2+fz*.34)};
     /* หัวตาราง 2 บรรทัดถ้ายาว */
     x.fillStyle="#9CCB5E";x.fillRect(M,top,tw,hh);x.fillStyle="#1F2A10";
     cols.forEach((c,i)=>{const w=cx[i+1]-cx[i]-12;x.font=F(700,fz+1);const parts=x.measureText(c.h).width>w&&c.h.includes(" ")?c.h.split(" "):[c.h];
-      parts.forEach((t,k)=>{fit(t,w,fz+1,true);{const L=cols[i].l;x.textAlign=L?"left":"right";x.fillText(t,L?cx[i]+8:cx[i+1]-8,top+hh*(parts.length===1?.5:(k?.72:.28))+(fz+1)*.34);x.textAlign="left"}})});
+      parts.forEach((t,k)=>{fit(t,w,fz+1,true);{const L=cols[i].l,yy=top+hh*(parts.length===1?.5:(k?.72:.28))+(fz+1)*.34;x.textAlign="left";x.fillText(t,L?cx[i]+8:cx[i+1]-8-x.measureText(t).width,yy)}})});
     let y=top+hh;
     rows.forEach((r,ri)=>{const b=boldRows&&boldRows.has(ri);x.fillStyle=b?"#EFE8CC":ri%2?"#F7F3E4":"#fff";x.fillRect(M,y,tw,rh);x.fillStyle="#2A2410";r.forEach((t,i)=>put(i,t,y,rh,b));y+=rh});
     if(foot){x.fillStyle="#D9E8C0";x.fillRect(M,y,tw,rh);x.fillStyle="#1F2A10";foot.forEach((t,i)=>put(i,t,y,rh,true));y+=rh}
